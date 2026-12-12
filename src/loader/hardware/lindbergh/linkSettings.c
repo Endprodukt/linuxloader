@@ -508,12 +508,59 @@ static void applyNirin(int id)
     }
 }
 
+// Whether a copy of Nirin's testmode_game.lua has both its sums right
+static bool nirinSettingsValid(const char *path)
+{
+    long size = 0;
+    unsigned char *data = loadFile(path, &size);
+    uint16_t sum = 0;
+    for (long i = 2; data && i < size - 2; i++)
+        sum = (uint16_t)(sum + (signed char)data[i]);
+    bool valid = data && size >= 8 && (data[0] | data[1] << 8) == sum && (data[size - 2] | data[size - 1] << 8) == sum;
+    free(data);
+    return valid;
+}
+
+// Nirin started alone for the first time: without saved settings it takes data/save/testmode/testmode_game.lua, which
+// says OPERATION TYPE MULTI (IS_BATTLE), and "LINK ERROR, NETWORK TIMED OUT" stays over its whole attract. The same
+// settings with SINGLE, saved as its test menu does; settings already saved are left as they are
+static void nirinSingleByDefault(void)
+{
+    static const char text[] = "--define\nTRUE = 1\nFALSE = 0\nPCB_ID = 1\nIS_BATTLE = FALSE\nGAME_DIFFICULTY = 1\n"
+                               "LAP = 3\nSELECT_TIME = 1\nCHECK_SUM = 6\n";
+    if (nirinSettingsValid("save0/testmode/testmode_game.lua") || nirinSettingsValid("save1/testmode/testmode_game.lua"))
+        return;
+    unsigned char file[sizeof(text) + 3];
+    const long length = (long)sizeof(text) - 1;
+    uint16_t sum = 0;
+    for (long i = 0; i < length; i++)
+        sum = (uint16_t)(sum + (signed char)text[i]);
+    memcpy(file + 2, text, (size_t)length);
+    file[0] = file[length + 2] = (unsigned char)sum;
+    file[1] = file[length + 3] = (unsigned char)(sum >> 8);
+    for (int save = 0; save < 2; save++)
+    {
+        char path[64];
+        snprintf(path, sizeof(path), "save%d", save);
+        sharedMkdir(path, 0755);
+        snprintf(path, sizeof(path), "save%d/testmode", save);
+        sharedMkdir(path, 0755);
+        snprintf(path, sizeof(path), "save%d/testmode/testmode_game.lua", save);
+        if (saveFile(path, file, length + 4))
+            log_info("Nirin: no saved settings, OPERATION TYPE SINGLE written to %s", path);
+        else
+            log_warn("Nirin: %s could not be written", path);
+    }
+}
+
 // --- the games
 
 void linkSettingsApply(void)
 {
     EmulatorConfig *config = getConfig();
     int id = config->linkId, cabinets = config->linkCabinets;
+    if (config->crc32 == NIRIN && id <= 0)
+        nirinSingleByDefault();
     if (id <= 0 && cabinets <= 0)
         return;
 

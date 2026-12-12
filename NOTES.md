@@ -92,6 +92,11 @@ Légende : ✅ fait et vérifié · 🔄 en cours · ⏳ à faire · ⚠️ fait
 | 90 | 23/10 | Tableau des jeux faits et restant à faire | ✅ donné dans la conversation ; `BILAN.md` à jour |
 | 93 | 23/10 | Reste-t-il des jeux ? | ✅ deux jeux incomplets : R-Tuned (course entière, plantage MSVC) et Initial D 4 Japon (carte servo, FFB) |
 | 94 | 23/10 | Les faire | ✅ R-Tuned : plus de plantage MSVC, course entière, FFB, menu de test, vJoy ; Initial D 4 Japon : FFB par défaut, course, vJoy (voir journal) |
+| 230 | 13/12 | Nirin est-il dans la liste Bike3D ; des motos dans les listes voiture ? Les faire ranger par Image borne | ✅ Nirin y était ; Image borne a retiré les motos d'ArcadeLoaders (et variantes), Keisho, Supermodel et MAME3D, et passé 7 motos d'ArcadeLoadersMulti à BikeMulti (10 jeux) ; listes relues, identiques dans l'image et sur les deux bornes ; LinuxLoaderRaw laissée (pas de liste moto Raw) ; affichage dans AttractPlus pas vérifié |
+| 229 | 12/12 | Deux demandes d'Image borne (accord du propriétaire) : « LINK ERROR, NETWORK TIMED OUT » de Nirin en solo, « MOTION SYSTEM ERROR! » de Tokyo Cop | ✅ Nirin : sans réglage sauvé et sans `LINK_ID`, le loader écrit `IS_BATTLE = FALSE` (SINGLE) ; Tokyo Cop : plateforme toujours coupée, comme MOTION SYSTEM OFF ; vérifié ici (builds MinGW, MSVC compile), pas essayé sur les bornes ; ni commité ni publié (voir journal) |
+| 228 | 11/12 | Notifier Image borne pour déployer la -16 ; faire une release sur GitHub | ✅ release GitHub `v3.0.15-ffbedition-16` (tag annoté sur `5843e26`, poussé) avec le zip (18 651 248 octets) et les notes : https://github.com/njz3/linuxloader/releases/tag/v3.0.15-ffbedition-16 ; Image borne injoignable (sa session n'apparaît pas dans la liste) : pas prévenue |
+| 227 | 11/12 | Que apportent les pull requests de Legired, cassent-elles quelque chose ? | ✅ réponse : ArcServer (cartes d'Initial D 4 / 5 et de Maximum Tune par le code Aime, Initial D en ligne), `[Network] ID_SEAT`, `LINK = AUTO` (bornes trouvées sur le réseau, UDP 50766) pour 12 jeux, lecteurs de cartes réels (PC/SC, PN532, Sega, AIC Pico) ; tout désactivé par défaut ; rien de cassé vu ici après la fusion (LINK_ID, 60 i/s, gain FFB, Cruis'n Blast) ; pas essayé : leurs fonctions elles-mêmes ; NOTES.md repassé en CRLF par leur commit (corrigé à la fusion) |
+| 226 | 11/12 | Release avec le gain FFB par jeu | ✅ `f1a6020` ; la poussée a révélé `origin` en avance (PR 1 et 2 de Legired fusionnées le 09/12) : fusion `3b3b795` (seul NOTES.md en conflit), RELEASE.txt complété (`5843e26`) ; `emulateurs/releases/linuxloader-v3.0.15-ffbedition-20261211-16-njz3-win32.zip`, 18 651 248 octets, SHA-256 du zip `b9c0aed1…`, de l'exe `09fd97e3…` ; vérifiée depuis le zip ; Image borne injoignable (sa session n'est pas lancée) : pas prévenue |
 | 225 | 11/12 | Ajouter le réglage du gain global par jeu, mis d'office à la valeur qui compense le gain demandé à la servoboard (50 % demandé = 200 % par défaut) | ✅ `[Game.<nom court>] FFB_GAIN` (page Options du jeu, 0 à 400 %), pour tous les jeux qui passent par le modèle de carte servo ; 0 = Auto (défaut) : × 127 / gain `83` demandé par le jeu, recalculé à chaque changement ; le plafond `81` du jeu reste appliqué avant ; vérifié en mode agent sur Race TV (gain 0x40 en attract) : couple max 0,127 à 100 %, 0,252 en Auto (×2), 0,381 à 300 % ; traduit ; pas commité |
 | 224 | 11/12 | Le FFB est très faible sur OutRun 2 et Hummer : pourquoi ? | ✅ réponse : ces jeux envoient surtout ressort, amortisseur et secousses ou vibrations, presque pas de couple ; OutRun demande un gain `83 40` (50 %) et un plafond `81 30` (38 %), Hummer ni l'un ni l'autre (défauts 50 %) ; le loader reproduit ces réductions, faites pour le moteur puissant d'une borne ; rien remesuré (jeux absents de ce PC) |
 | 223 | 26/11 | Release -15 (RELEASE.txt dans l'archive) | ✅ entrée -15 ajoutée à RELEASE.txt ; `e992861` (RELEASE.txt, `pack-release.py`) et `fee34e1` (NOTES) poussés ; `emulateurs/releases/linuxloader-v3.0.15-ffbedition-20261126-15-njz3-win32.zip` : 22 fichiers (la -14 et `RELEASE.txt`), 18 611 991 octets, SHA-256 du zip `01624510…`, de l'exe `b230ac41…` (le code de la -13) ; vérifiée depuis le zip (`--list-games` comme la -14, LINK_ID 2 = cab2 pour Race TV et Initial D 4 / 5, Cruis'n Blast à 60 i/s) ; Image borne prévenue ; posée sur les deux bornes à la demande de njz3 (`Emulators\linuxloader` et `linuxloader LINK`, 22 fichiers, MD5 relus, `--version` vérifié dans les quatre dossiers ; la -14 sauvegardée dans `_sauvegardes\linuxloader-3.0.15-14-avant-15-20261126` ; RELEASE.txt à côté du README et dans `gameassets`) ; pas relancée en jeu |
@@ -254,6 +259,24 @@ Nouveaux jeux (build MinGW, mode agent, GPU NVIDIA, au 22/10 ; détail dans `BIL
 | Gaelco Championship Tuning Race | ✅ course, boîte manuelle, FFB, menu Test | son émulé ; joué par vJoy |
 
 ## Journal de développement
+
+### Écrans d'erreur de Nirin en solo et de Tokyo Cop (demande 229)
+- **Nirin** : l'erreur ne vient pas de `-netuse` seul mais d'OPERATION TYPE MULTI (`IS_BATTLE = TRUE`). Avec SINGLE et
+  `-netuse`, ni « Network Checking » ni erreur. Sans sauvegarde valide, le jeu prend `data/save/testmode/
+  testmode_game.lua` (livré avec lui, en MULTI), pas `clTestModeManager::initialize` (qui sert au retour aux réglages
+  d'usine du menu de test). `nirinSingleByDefault` (`linkSettings.c`) : sans `LINK_ID`, si ni `save0` ni `save1` n'ont de
+  `testmode_game.lua` valide, les deux sont écrits en SINGLE ; `initialize` passe aussi à SINGLE (octet `0x083250CA`).
+  Un réglage déjà sauvé n'est jamais changé : un dossier créé par une version d'avant garde MULTI (à passer en SINGLE au
+  menu de test, ou fichier à effacer dans `save0` et `save1`).
+- « BACKUP ERROR / SOME BACKUP DATA INITIALIZED » : seulement au premier lancement sans sauvegarde, parti au second.
+- **Tokyo Cop** : `ProcesaPlataforma` (`0x080C0268`) attend que la plateforme atteigne sa place (état 4) et, après 1 800
+  images, passe à l'erreur (état 8, `bloqueoPlataforma`). Le réglage MOTION SYSTEM du menu de test (`sw` + 0x24 =
+  `0x87938a4`, `switch.bin` 0x34 : 0 ON, 1 OFF) la met à l'état 9, arrêtée sans message ; le saut qui le lit est annulé
+  (`0x080C027E`) : toujours l'état 9. Les bits 4 à 7 de `RawLamps` (la plateforme) ne bougent donc plus.
+- Vérifié : Nirin sans aucune sauvegarde (deux lancements), avec une sauvegarde illisible, avec `LINK_ID=1` (MULTI gardé),
+  avec le modèle de link de la borne 1 (fichier inchangé) ; Tokyo Cop en attract et en poursuite, état 9 contre 8 avec la
+  -16 ; `regress.py` (Race TV, Initial D 4 et 5, Dead Heat, Nirin, Cruis'n Blast) comme la -16. Tokyo Cop recopié de
+  racecab1 dans `games/tokyocop` (149 Mo). Pas relancé : une bataille de Nirin à deux copies.
 
 ### Release 3.0.15 -13 du 25/11 (demande 217)
 - `43c83c7` (LINK_ID et LINK_CABINETS) et `042b890` (NOTES 213 à 216) poussés. Depuis `042b890`, dans un worktree

@@ -3540,6 +3540,10 @@ int initPatch()
             sharedMkdir("save1", 0755);
             deadHeatIoInstall(); // the N2 I/O board, as Dead Heat's
             detourFunction(0x08084B80, nirinGetIPString); // the cabinets' addresses for its link
+            // Its test menu's return to the factory settings (clTestModeManager::initialize) sets OPERATION TYPE MULTI
+            // (IS_BATTLE, +0x10), an error alone: SINGLE, as its first settings (linkSettings.c), unless LINK_ID is set
+            if (getConfig()->linkId <= 0)
+                patchMemoryFromString(0x083250CA, "00");
             nirinBattleUpdateOriginal = trampolineHook((void *)0x080DD510, nirinBattleUpdate, 0); // its battle's traces
         }
         break;
@@ -3594,6 +3598,10 @@ int initPatch()
         {
             gaelcoIoInstall(); // their interface board, reached through Gaelco's system calls
             gaelcoLinkAuto();  // [Game.tokyocop] / [Game.gaelcotuning] LINK = AUTO
+            // Tokyo Cop's motion platform is not there: ProcesaPlataforma waits for it to reach its place and, after
+            // 1800 frames, shows "MOTION SYSTEM ERROR!" for good. Always its state of the test menu's MOTION SYSTEM OFF
+            if (gId == TOKYO_COP)
+                patchMemoryFromString(0x080C027E, "9090");
         }
         break;
         case CRUISN_BLAST:

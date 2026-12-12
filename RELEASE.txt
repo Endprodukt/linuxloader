@@ -8,6 +8,14 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
 (linuxloader.exe --create config <folder>).
 
 
+3.0.15 -17 (2026-12-13)
+-----------------------
+- Nirin played alone no longer shows "LINK ERROR, NETWORK TIMED OUT" over its attract: without
+  saved settings and without LINK_ID, the loader writes OPERATION TYPE SINGLE before the first
+  start. Settings already saved are never changed: if yours say MULTI, set SINGLE in the test menu.
+- Tokyo Cop no longer stops on "MOTION SYSTEM ERROR!": its motion platform is always off, as with
+  MOTION SYSTEM OFF in its test menu.
+
 3.0.15 -16 (2026-12-11)
 -----------------------
 - A force feedback gain for each game: FFB_GAIN in its [Game.<short name>] section, also on its
