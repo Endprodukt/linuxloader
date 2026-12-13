@@ -861,6 +861,40 @@ char *bridgeCgCreateProgram(uint32_t context, int program_type, const char *prog
     return _cgCreateProgram(context, program_type, program, profile, entry, args);
 }
 
+/**
+ * Blanks the comments of a GLSL source, in place, its lines kept. SEGA Race TV's hold Shift-JIS text and disabled code
+ * whose lines end with a backslash: GLSL 1.20 has no line continuation, a strict compiler (older Intel drivers) refuses
+ * the shader for it, and the road and the cars are white.
+ */
+static void blankGlslComments(char *src)
+{
+    char *out = src;
+    while (*src)
+    {
+        if (src[0] == '/' && src[1] == '/')
+        {
+            while (*src && *src != '\n')
+                src++;
+        }
+        else if (src[0] == '/' && src[1] == '*')
+        {
+            *out++ = ' ';
+            src += 2;
+            while (*src && !(src[0] == '*' && src[1] == '/'))
+            {
+                if (*src == '\n')
+                    *out++ = '\n';
+                src++;
+            }
+            if (*src)
+                src += 2;
+        }
+        else
+            *out++ = *src++;
+    }
+    *out = '\0';
+}
+
 void gl_ShaderSourceARB(GLhandleARB shaderObj, GLsizei count, const GLcharARB **const string, const GLint *length)
 {
 
@@ -899,6 +933,7 @@ void gl_ShaderSourceARB(GLhandleARB shaderObj, GLsizei count, const GLcharARB **
             {
                 sprintf(tmp, "#version 120\r\n%s", *string);
                 newProgram = replaceInBlock(tmp, srtvVsMesa, srtvVsMesaCount, "", "");
+                blankGlslComments(newProgram);
             }
             else
             {
@@ -912,6 +947,7 @@ void gl_ShaderSourceARB(GLhandleARB shaderObj, GLsizei count, const GLcharARB **
             {
                 sprintf(tmp, "#version 120\r\n%s", *string);
                 newProgram = replaceInBlock(tmp, srtvFsMesa, srtvFsMesaCount, "", "");
+                blankGlslComments(newProgram);
             }
             else
             {

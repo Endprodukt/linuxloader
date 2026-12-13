@@ -92,6 +92,8 @@ Légende : ✅ fait et vérifié · 🔄 en cours · ⏳ à faire · ⚠️ fait
 | 90 | 23/10 | Tableau des jeux faits et restant à faire | ✅ donné dans la conversation ; `BILAN.md` à jour |
 | 93 | 23/10 | Reste-t-il des jeux ? | ✅ deux jeux incomplets : R-Tuned (course entière, plantage MSVC) et Initial D 4 Japon (carte servo, FFB) |
 | 94 | 23/10 | Les faire | ✅ R-Tuned : plus de plantage MSVC, course entière, FFB, menu de test, vJoy ; Initial D 4 Japon : FFB par défaut, course, vJoy (voir journal) |
+| 240 | 13/12 | (Essai de la -18 par Image borne) Race TV encore blanc sur le HD 4600 de Racecab2 | 🔄 décor réparé, route et voitures encore blanches ; cause probable trouvée (commentaires GLSL finissant par `\`) et corrigée (`shaderPatches.c`), refus des shaders écrits dans le journal (`glHooks.cpp`) ; version d'essai donnée à Image borne, résultat attendu |
+| 239 | 13/12 | Corriger le cadrage de Race TV en 1920x1080 | ✅ `patchResolution.c` : course entière quand la résolution demandée dépasse la fenêtre (rendu hors écran), et en 854x480 ; vérifié de 640x360 à 3840x2160, caché, en fenêtre et BORDERLESS, NVIDIA et Intel ; MSVC compile, pas lancée ; pas dans la -18 |
 | 238 | 13/12 | Release -18 (Intel, Cruis'n Blast) | ✅ `0edc066` et `8a57eb8` poussés ; `emulateurs/releases/linuxloader-v3.0.15-ffbedition-20261213-18-njz3-win32.zip`, 18 709 237 octets, SHA-256 du zip `0ea0d336…`, de l'exe `64340881…` ; seuls l'exe et RELEASE.txt changent depuis la -17 ; vérifiée depuis le zip : `--list-games` comme la -17, LINK_ID 2 = cab2 pour 5 jeux, FFB de Race TV, et sur l'Intel UHD d'ici Race TV et Cruis'n Blast en course, l'attract des trois jeux Gaelco et de Nirin ; pas essayée sur les bornes ni sur AMD ; pas publiée sur GitHub |
 | 237 | 13/12 | (Bilan d'Image borne, -17 en link) Sur Racecab2 (Intel HD 4600) : décor de Race TV tout blanc en course, Cruis'n Blast qui se ferme au démarrage | ✅ reproduits et corrigés sur l'Intel UHD d'ici (`srtv.c`, `nvProgramToArb.c`, `glHooks.cpp`) : image complète en début de course dans les deux jeux, MinGW et MSVC ; pas essayé sur Racecab2 ni sur AMD (voir journal) |
 | 236 | 13/12 | Corriger la luminosité de Cruis'n Blast, puis commiter avec les corrections Intel | ✅ conversion sRGB coupée pendant les copies du loader, et le jeu dessine toujours dans un FBO sRGB (`blitStretching.c`) : même image en fenêtre, hors écran et agrandie ; défaut reproduit ici puis parti ; commité, pas poussé ; pas essayé sur les bornes (voir journal) |
@@ -273,6 +275,13 @@ Nouveaux jeux (build MinGW, mode agent, GPU NVIDIA, au 22/10 ; détail dans `BIL
   1.30. Un compilateur strict le refuse (193 shaders sur 295 sur la NVIDIA d'ici, forcée sur le chemin Intel : même image
   blanche que la capture de Racecab2) ; l'Intel récent l'accepte. Le HD 4600 le refuse donc sans doute, son journal n'a
   pas été lu. La somme vaut 6 : borne retirée (`srtvVsMesa`).
+- **Race TV, route et voitures encore blanches sur le HD 4600 avec la -18** (demande 240) : `glslangValidator` refuse 163 shaders de
+  sommets sur les 392 relevés : du code commenté dont les lignes finissent par `\`, sans valeur en GLSL 1.20 même dans un
+  commentaire. Sans les commentaires, il n'en refuse plus aucun (restent 30 shaders de fragments, pour `sampler2DRect` et
+  l'absence de `#version`, sans rapport). `blankGlslComments` les retire hors NVIDIA. `logRefused` écrit désormais les
+  raisons du pilote (« GLSL: shader … refused »).
+- Essai de la -18 sur Racecab2 (HD 4600, solo, par Image borne) : Cruis'n Blast 30 à 40 i/s en course, Tuning Race 60,
+  Ring Riders 48 à 57, Tokyo Cop 57, images bonnes ; Nirin 60 à l'accueil, course pas atteinte.
 - **Race TV, décor noir** (Intel UHD d'ici, caché par le premier défaut sur la borne) : les programmes vp40 de cgc lisent
   `vertex.attrib[2]`, `[3]`, `[8]`..., le jeu donne normale, couleur et textures par les fonctions classiques. NVIDIA confond
   les deux, Intel non. `nvProgramToArb` écrit maintenant `vertex.normal`, `vertex.color`, `vertex.texcoord[n]`.
@@ -280,8 +289,12 @@ Nouveaux jeux (build MinGW, mode agent, GPU NVIDIA, au 22/10 ; détail dans `BIL
   Racecab2 : `imgLoad` (`0x0833b1a0`) essaie chaque texture en `GL_PROXY_TEXTURE_2D` et s'arrête si la taille revient à 0. Ses
   textures grises (textes, carrosseries) sont en LATC, absent des pilotes Intel : envoyées en RGTC (mêmes blocs), canaux
   remis en ordre par `GL_TEXTURE_SWIZZLE` (`latcFormat`). Rien ne change quand le pilote a LATC (NVIDIA).
-- Vu en passant, déjà là dans la -17, sur NVIDIA aussi : Race TV avec `WIDTH = 1920` et `HEIGHT = 1080` fixés dessine sa
-  course décalée et coupée ; bon en `AUTO`. Pas cherché.
+- Race TV avec `WIDTH = 1920` et `HEIGHT = 1080` fixés : course décalée et coupée, jusqu'à la -18 comprise, sur NVIDIA aussi.
+  Corrigé (demande 239). Le jeu recopie 640x480 depuis l'origine de l'écran ; `bridgeglCopyTexSubImage2D` prend à la place
+  la zone agrandie, mais seulement si le tampon lu était la fenêtre (0). Quand l'image demandée dépasse la fenêtre, ou en
+  agent caché, le jeu dessine dans `fboId` : `blitRedirectFramebuffer(0)` maintenant. 1920x1080 dans une fenêtre aussi
+  grande, ou sur un écran plus grand, était déjà bon ; 3840x2160 sur l'écran d'ici ne l'était pas.
+- Même demande : en 854x480 (une seule des deux dimensions différente de 640x480), le viewport n'était pas agrandi.
 
 ### Luminosité de Cruis'n Blast selon la carte (demande 235)
 - `RenderInit` (`0x0831b9d0`) active `GL_FRAMEBUFFER_SRGB` sans condition, les textures étant en sRGB : tout compte sur la

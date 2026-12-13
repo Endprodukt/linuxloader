@@ -1637,10 +1637,33 @@ extern "C" void __attribute__((cdecl)) wrap_glShaderSourceARB(GLhandleARB shader
     glad_glShaderSourceARB(shader, count, string, length);
 }
 
+// The driver's reasons for a shader it refuses or a program it does not link, in the log: each reason once, the first
+// ones. Without them the game goes on with the fixed pipeline, and the scenery is white.
+static void logRefused(GLhandleARB object, GLenum status, const char *what)
+{
+    static std::string seen[12];
+    static int logged = 0;
+    GLint ok = 1;
+    if (logged >= 12 || !glad_glGetObjectParameterivARB || !glad_glGetInfoLogARB)
+        return;
+    glad_glGetObjectParameterivARB(object, status, &ok);
+    if (ok)
+        return;
+    char info[900] = "";
+    glad_glGetInfoLogARB(object, sizeof(info), NULL, info);
+    for (int i = 0; i < logged; i++)
+        if (seen[i] == info)
+            return;
+    seen[logged++] = info;
+    log_warn("GLSL: %s %u refused: %s", what, (unsigned)object, info);
+}
+
 extern "C" void __attribute__((cdecl)) wrap_glCompileShaderARB(GLhandleARB shader)
 {
-    if (glad_glCompileShaderARB)
-        glad_glCompileShaderARB(shader);
+    if (!glad_glCompileShaderARB)
+        return;
+    glad_glCompileShaderARB(shader);
+    logRefused(shader, GL_OBJECT_COMPILE_STATUS_ARB, "shader");
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glUseProgramObjectARB(GLhandleARB program)
@@ -1651,8 +1674,10 @@ extern "C" void __attribute__((cdecl)) wrap_glUseProgramObjectARB(GLhandleARB pr
 
 extern "C" void __attribute__((cdecl)) wrap_glLinkProgramARB(GLhandleARB program)
 {
-    if (glad_glLinkProgramARB)
-        glad_glLinkProgramARB(program);
+    if (!glad_glLinkProgramARB)
+        return;
+    glad_glLinkProgramARB(program);
+    logRefused(program, GL_OBJECT_LINK_STATUS_ARB, "program");
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glDeleteObjectARB(GLhandleARB obj)

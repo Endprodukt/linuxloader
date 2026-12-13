@@ -8,6 +8,16 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
 (linuxloader.exe --create config <folder>).
 
 
+3.0.15 -19 (2026-12-13)
+-----------------------
+- SEGA Race TV on older Intel graphics: with -18 the road and the cars were still white on an
+  Intel HD 4600. The shaders its driver most likely refuses are corrected; not confirmed on that
+  card yet.
+- SEGA Race TV's races are whole when WIDTH and HEIGHT are larger than the window or the screen,
+  and no longer shifted in 854x480.
+- The log says why the driver refuses a shader ("GLSL: shader ... refused"): please send these
+  lines with a report of a white or black picture.
+
 3.0.15 -18 (2026-12-13)
 -----------------------
 - Games that needed an NVIDIA card, now drawn properly on Intel (AMD not tried yet):
@@ -18,8 +28,8 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
   - Nirin: the scenery is no longer too dark.
 - Cruis'n Blast was too bright on some displays, when its picture was enlarged to fill the screen:
   it now looks the same in a window and in full screen.
-- Known: SEGA Race TV's races are shifted and cut with WIDTH = 1920 and HEIGHT = 1080 set by hand;
-  leave both on AUTO.
+- Known: SEGA Race TV's races are shifted and cut when WIDTH and HEIGHT are set larger than the
+  window or the screen; leave both on AUTO.
 
 3.0.15 -17 (2026-12-13)
 -----------------------

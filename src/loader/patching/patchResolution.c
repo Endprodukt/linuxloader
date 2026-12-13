@@ -17,6 +17,7 @@
 #include <unistd.h>
 
 #include "../config/config.h"
+#include "../graphics/blitStretching.h"
 #include "../graphics/customCursor.h"
 #include "../graphics/glxBridge.h"
 #include "../graphics/overlayMsgs.h"
@@ -296,7 +297,8 @@ static bool srtvScratchBound = false;
 
 // CDriveFilter's blur draws a fullscreen quad into the back buffer for Render() to copy out.
 // Stretched it paints over the scene, unstretched it shows in the corner, so hand it an offscreen
-// target seeded with the scene.
+// target seeded with the scene. The scene is in the window, or in the loader's framebuffer when the game is drawn
+// offscreen (a window smaller than the game's picture): blitRedirectFramebuffer(0) is the one in use.
 static void srtvBindScratch(GLsizei width, GLsizei height)
 {
     if (srtvFbo == 0)
@@ -314,7 +316,7 @@ static void srtvBindScratch(GLsizei width, GLsizei height)
 
     glad_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, srtvFbo);
     glad_glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, srtvScratchTex, 0);
-    glad_glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glad_glBindFramebuffer(GL_READ_FRAMEBUFFER, blitRedirectFramebuffer(0));
     glad_glBlitFramebuffer(srtvX, 0, srtvX + srtvW, srtvH, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_LINEAR);
     glad_glBindFramebuffer(GL_FRAMEBUFFER, srtvFbo);
     srtvScratchBound = true;
@@ -334,7 +336,7 @@ void bridgeglCopyTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint 
     if (srtvScratchBound)
     {
         glad_glCopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
-        glad_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glad_glBindFramebuffer(GL_FRAMEBUFFER, blitRedirectFramebuffer(0));
         srtvScratchBound = false;
         return;
     }
@@ -346,7 +348,7 @@ void bridgeglCopyTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint 
         glad_glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &readFbo);
         glad_glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFbo);
 
-        if (tex != 0 && readFbo == 0)
+        if (tex != 0 && (GLuint)readFbo == blitRedirectFramebuffer(0))
         {
             if (srtvFbo == 0)
                 glad_glGenFramebuffers(1, &srtvFbo);
@@ -407,7 +409,7 @@ void bridgeglViewport(GLint x, GLint y, GLsizei width, GLsizei height)
     }
     else if (gId == SEGA_RACE_TV_SBPF)
     {
-        if (gWidth != 640 && gHeight != 480)
+        if (gWidth != 640 || gHeight != 480)
         {
             // The filters call glViewport() directly with the game's 640x480 screen, so they land
             // in the corner instead of over the stretched scene.
