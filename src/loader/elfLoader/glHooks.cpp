@@ -5,6 +5,7 @@
 #include <string>
 #include <windows.h>
 #include "glHooks.hpp"
+#include "nvEmulation.hpp"
 #include "../log/log.h"
 #include "../graphics/shaderPatches.h"
 #include "../patching/patchResolution.h"
@@ -27,6 +28,7 @@ static void intelSyncTextureUpload()
 
 extern "C" void __attribute__((cdecl)) wrap_glBegin(GLenum mode)
 {
+    nvBeforeDraw();
     if (glad_glBegin)
         glad_glBegin(mode);
 }
@@ -47,6 +49,18 @@ extern "C" void __attribute__((cdecl)) wrap_glColor4f(GLfloat r, GLfloat g, GLfl
 {
     if (glad_glColor4f)
         glad_glColor4f(r, g, b, a);
+}
+
+static void __attribute__((cdecl)) nvGlEnable(GLenum cap)
+{
+    if (!nvEmulated() || !nvEnable(cap, true))
+        bridgeglEnable(cap);
+}
+
+static void __attribute__((cdecl)) nvGlDisable(GLenum cap)
+{
+    if (!nvEmulated() || !nvEnable(cap, false))
+        bridgeglDisable(cap);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glDisable(GLenum cap)
@@ -351,6 +365,8 @@ extern "C" void __attribute__((cdecl)) wrap_glTexCoord2fv(const GLfloat *v)
 
 extern "C" void __attribute__((cdecl)) wrap_glActiveTexture(GLenum texture)
 {
+    if (nvEmulated())
+        nvActiveTexture(texture);
     if (glad_glActiveTexture)
         glad_glActiveTexture(texture);
 }
@@ -369,6 +385,8 @@ extern "C" void __attribute__((cdecl)) wrap_glMultiTexCoord2fv(GLenum target, co
 
 extern "C" void __attribute__((cdecl)) wrap_glActiveTextureARB(GLenum texture)
 {
+    if (nvEmulated())
+        nvActiveTexture(texture);
     if (glad_glActiveTextureARB)
         glad_glActiveTextureARB(texture);
 }
@@ -453,24 +471,32 @@ extern "C" void __attribute__((cdecl)) wrap_glRecti(GLint x1, GLint y1, GLint x2
 
 extern "C" void __attribute__((cdecl)) wrap_glNewList(GLuint list, GLenum mode)
 {
+    if (nvEmulated())
+        nvNewList(list, mode);
     if (glad_glNewList)
         glad_glNewList(list, mode);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glEndList()
 {
+    if (nvEmulated())
+        nvEndList();
     if (glad_glEndList)
         glad_glEndList();
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glCallList(GLuint list)
 {
+    if (nvEmulated())
+        nvCallList(list);
     if (glad_glCallList)
         glad_glCallList(list);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glDeleteLists(GLuint list, GLsizei range)
 {
+    if (nvEmulated())
+        nvDeleteLists(list, range);
     if (glad_glDeleteLists)
         glad_glDeleteLists(list, range);
 }
@@ -512,16 +538,54 @@ extern "C" void __attribute__((cdecl)) wrap_glColorPointer(GLint size, GLenum ty
         glad_glColorPointer(size, type, stride, pointer);
 }
 
+// Nirin (and the other games of its engine) leaves GL_COLOR_MATERIAL on while its shaders draw with a colour array, and
+// multiplies gl_Color by gl_FrontMaterial.ambient. NVIDIA's driver keeps the material at the colour set before the draw;
+// Intel's gives it the vertices' colours, which then count twice: a scenery two to four times too dark. Off for the
+// draw, the material at the colour of before.
+struct ShaderColorMaterial
+{
+    bool off = false;
+    ShaderColorMaterial()
+    {
+        if (gGrp != GROUP_DEAD_HEAT || getConfig()->GPUVendor == NVIDIA_GPU || !glad_glIsEnabled || !glad_glMaterialfv ||
+            !glad_glIsEnabled(GL_COLOR_MATERIAL))
+            return;
+        GLint program = 0, parameter = GL_AMBIENT_AND_DIFFUSE;
+        glad_glGetIntegerv(GL_CURRENT_PROGRAM, &program);
+        if (!program)
+            return;
+        GLfloat color[4];
+        glad_glGetFloatv(GL_CURRENT_COLOR, color);
+        glad_glGetIntegerv(GL_COLOR_MATERIAL_PARAMETER, &parameter);
+        glad_glDisable(GL_COLOR_MATERIAL);
+        glad_glMaterialfv(GL_FRONT_AND_BACK, (GLenum)parameter, color);
+        off = true;
+    }
+    ~ShaderColorMaterial()
+    {
+        if (off)
+            glad_glEnable(GL_COLOR_MATERIAL);
+    }
+};
+
 extern "C" void __attribute__((cdecl)) wrap_glDrawArrays(GLenum mode, GLint first, GLsizei count)
 {
+    nvBeforeDraw();
     if (glad_glDrawArrays)
+    {
+        ShaderColorMaterial colorMaterial;
         glad_glDrawArrays(mode, first, count);
+    }
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glDrawElements(GLenum mode, GLsizei count, GLenum type, const GLvoid *indices)
 {
+    nvBeforeDraw();
     if (glad_glDrawElements)
+    {
+        ShaderColorMaterial colorMaterial;
         glad_glDrawElements(mode, count, type, indices);
+    }
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glTexEnvf(GLenum target, GLenum pname, GLfloat param)
@@ -562,18 +626,24 @@ extern "C" void __attribute__((cdecl)) wrap_glColorMaterial(GLenum face, GLenum 
 
 extern "C" void __attribute__((cdecl)) wrap_glFogf(GLenum pname, GLfloat param)
 {
+    if (nvEmulated())
+        nvFog(pname, (GLint)param);
     if (glad_glFogf)
         glad_glFogf(pname, param);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glFogfv(GLenum pname, const GLfloat *params)
 {
+    if (nvEmulated())
+        nvFog(pname, (GLint)params[0]);
     if (glad_glFogfv)
         glad_glFogfv(pname, params);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glFogi(GLenum pname, GLint param)
 {
+    if (nvEmulated())
+        nvFog(pname, param);
     if (glad_glFogi)
         glad_glFogi(pname, param);
 }
@@ -1716,6 +1786,7 @@ extern "C" void __attribute__((cdecl)) wrap_glWindowPos2sARB(GLshort x, GLshort 
 extern "C" void __attribute__((cdecl)) wrap_glDrawRangeElements(GLenum mode, GLuint start, GLuint end, GLsizei count, GLenum type,
                                                                 const GLvoid *indices)
 {
+    nvBeforeDraw();
     if (glad_glDrawRangeElements)
         glad_glDrawRangeElements(mode, start, end, count, type, indices);
 }
@@ -1869,7 +1940,10 @@ extern "C" void __attribute__((cdecl)) wrap_glMultiDrawElements(GLenum mode, con
                                                                 const GLvoid *const *indices, GLsizei drawcount)
 {
     if (glad_glMultiDrawElements)
+    {
+        ShaderColorMaterial colorMaterial;
         glad_glMultiDrawElements(mode, count, type, indices, drawcount);
+    }
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glUnlockArraysEXT()
@@ -1929,30 +2003,52 @@ extern "C" void __attribute__((cdecl)) wrap_glColor3fv(const GLfloat *v)
 
 extern "C" void __attribute__((cdecl)) wrap_glGenProgramsNV(GLsizei n, GLuint *programs)
 {
+    if (nvEmulated())
+    {
+        nvGenPrograms(n, programs);
+        return;
+    }
     if (glad_glGenProgramsNV)
         glad_glGenProgramsNV(n, programs);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glDeleteProgramsNV(GLsizei n, const GLuint *programs)
 {
+    if (nvEmulated())
+    {
+        nvDeletePrograms(n, programs);
+        return;
+    }
     if (glad_glDeleteProgramsNV)
         glad_glDeleteProgramsNV(n, programs);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glBindProgramNV(GLenum target, GLuint program)
 {
+    if (nvEmulated())
+    {
+        nvBindProgram(target, program);
+        return;
+    }
     if (glad_glBindProgramNV)
         glad_glBindProgramNV(target, program);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glLoadProgramNV(GLenum target, GLuint id, GLsizei len, const GLubyte *program)
 {
+    if (nvEmulated())
+    {
+        nvLoadProgram(target, id, len, program);
+        return;
+    }
     if (glad_glLoadProgramNV)
         glad_glLoadProgramNV(target, id, len, program);
 }
 
 extern "C" GLboolean __attribute__((cdecl)) wrap_glIsProgramNV(GLuint program)
 {
+    if (nvEmulated())
+        return nvIsProgram(program);
     if (glad_glIsProgramNV)
         return glad_glIsProgramNV(program);
     return (GLboolean)0;
@@ -1960,18 +2056,33 @@ extern "C" GLboolean __attribute__((cdecl)) wrap_glIsProgramNV(GLuint program)
 
 extern "C" void __attribute__((cdecl)) wrap_glTrackMatrixNV(GLenum target, GLuint address, GLenum matrix, GLenum transform)
 {
+    if (nvEmulated())
+    {
+        nvTrackMatrix(target, address, matrix, transform);
+        return;
+    }
     if (glad_glTrackMatrixNV)
         glad_glTrackMatrixNV(target, address, matrix, transform);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glProgramParameter4fNV(GLenum target, GLuint index, GLfloat x, GLfloat y, GLfloat z, GLfloat w)
 {
+    if (nvEmulated())
+    {
+        nvProgramParameter4f(target, index, x, y, z, w);
+        return;
+    }
     if (glad_glProgramParameter4fNV)
         glad_glProgramParameter4fNV(target, index, x, y, z, w);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glProgramParameter4fvNV(GLenum target, GLuint index, const GLfloat *v)
 {
+    if (nvEmulated())
+    {
+        nvProgramParameter4f(target, index, v[0], v[1], v[2], v[3]);
+        return;
+    }
     if (glad_glProgramParameter4fvNV)
         glad_glProgramParameter4fvNV(target, index, v);
 }
@@ -1986,24 +2097,32 @@ extern "C" void __attribute__((cdecl)) wrap_glGenOcclusionQueriesNV(GLsizei n, G
 {
     if (glad_glGenOcclusionQueriesNV)
         glad_glGenOcclusionQueriesNV(n, ids);
+    else if (glad_glGenQueriesARB) // not NVIDIA's driver: ARB's queries, the same names of results
+        glad_glGenQueriesARB(n, ids);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glBeginOcclusionQueryNV(GLuint id)
 {
     if (glad_glBeginOcclusionQueryNV)
         glad_glBeginOcclusionQueryNV(id);
+    else if (glad_glBeginQueryARB) // not NVIDIA's driver: ARB's queries, the same names of results
+        glad_glBeginQueryARB(GL_SAMPLES_PASSED, id);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glEndOcclusionQueryNV()
 {
     if (glad_glEndOcclusionQueryNV)
         glad_glEndOcclusionQueryNV();
+    else if (glad_glEndQueryARB) // not NVIDIA's driver: ARB's queries, the same names of results
+        glad_glEndQueryARB(GL_SAMPLES_PASSED);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glGetOcclusionQueryuivNV(GLuint id, GLenum pname, GLuint *params)
 {
     if (glad_glGetOcclusionQueryuivNV)
         glad_glGetOcclusionQueryuivNV(id, pname, params);
+    else if (glad_glGetQueryObjectuivARB) // not NVIDIA's driver: ARB's queries, the same names of results
+        glad_glGetQueryObjectuivARB(id, pname, params);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glProgramEnvParameters4fvEXT(GLenum target, GLuint index, GLsizei count, const GLfloat *params)
@@ -2372,6 +2491,7 @@ extern "C" void __attribute__((cdecl)) wrap_glUniform3fvARB(GLhandleARB location
 
 extern "C" void __attribute__((cdecl)) wrap_glDrawPixels(GLsizei width, GLsizei height, GLenum format, GLenum type, const void *pixels)
 {
+    nvBeforeDraw();
     if (glad_glDrawPixels)
         glad_glDrawPixels(width, height, format, type, pixels);
 }
@@ -2464,64 +2584,74 @@ extern "C" void __attribute__((cdecl)) wrap_glRenderbufferStorageMultisampleEXT(
 }
 
 // Gaelco's games were written for the GeForce: their register combiners pass through where the driver has them
-// (NVIDIA's), and are left out elsewhere, the textures then drawn without their combining
-static void registerCombinersMissing()
-{
-    static bool s_logged = false;
-    if (!s_logged)
-        log_warn("GL_NV_register_combiners not in this driver: the game's combiners are left out");
-    s_logged = true;
-}
-
+// (NVIDIA's), and are translated elsewhere (nvEmulation.cpp)
 extern "C" void __attribute__((cdecl)) wrap_glCombinerInputNV(GLenum stage, GLenum portion, GLenum variable, GLenum input, GLenum mapping,
                                                               GLenum componentUsage)
 {
+    if (nvEmulated())
+    {
+        nvCombinerInput(stage, portion, variable, input, mapping, componentUsage);
+        return;
+    }
     if (glad_glCombinerInputNV)
         glad_glCombinerInputNV(stage, portion, variable, input, mapping, componentUsage);
-    else
-        registerCombinersMissing();
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glCombinerOutputNV(GLenum stage, GLenum portion, GLenum abOutput, GLenum cdOutput,
                                                                GLenum sumOutput, GLenum scale, GLenum bias, GLboolean abDotProduct,
                                                                GLboolean cdDotProduct, GLboolean muxSum)
 {
+    if (nvEmulated())
+    {
+        nvCombinerOutput(stage, portion, abOutput, cdOutput, sumOutput, scale, bias, abDotProduct, cdDotProduct, muxSum);
+        return;
+    }
     if (glad_glCombinerOutputNV)
         glad_glCombinerOutputNV(stage, portion, abOutput, cdOutput, sumOutput, scale, bias, abDotProduct, cdDotProduct, muxSum);
-    else
-        registerCombinersMissing();
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glCombinerParameterfvNV(GLenum pname, const GLfloat *params)
 {
+    if (nvEmulated())
+    {
+        nvCombinerParameterfv(pname, params);
+        return;
+    }
     if (glad_glCombinerParameterfvNV)
         glad_glCombinerParameterfvNV(pname, params);
-    else
-        registerCombinersMissing();
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glCombinerParameteriNV(GLenum pname, GLint param)
 {
+    if (nvEmulated())
+    {
+        nvCombinerParameteri(pname, param);
+        return;
+    }
     if (glad_glCombinerParameteriNV)
         glad_glCombinerParameteriNV(pname, param);
-    else
-        registerCombinersMissing();
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glCombinerStageParameterfvNV(GLenum stage, GLenum pname, const GLfloat *params)
 {
+    if (nvEmulated())
+    {
+        nvCombinerStageParameterfv(stage, pname, params);
+        return;
+    }
     if (glad_glCombinerStageParameterfvNV)
         glad_glCombinerStageParameterfvNV(stage, pname, params);
-    else
-        registerCombinersMissing();
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glFinalCombinerInputNV(GLenum variable, GLenum input, GLenum mapping, GLenum componentUsage)
 {
+    if (nvEmulated())
+    {
+        nvFinalCombinerInput(variable, input, mapping, componentUsage);
+        return;
+    }
     if (glad_glFinalCombinerInputNV)
         glad_glFinalCombinerInputNV(variable, input, mapping, componentUsage);
-    else
-        registerCombinersMissing();
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glVertexWeightPointerEXT(GLint size, GLenum type, GLsizei stride, const void *pointer)
@@ -2550,7 +2680,10 @@ extern "C" void __attribute__((cdecl)) wrap_glGetQueryiv(GLenum target, GLenum p
 extern "C" void __attribute__((cdecl)) wrap_glMultiDrawArrays(GLenum mode, const GLint *first, const GLsizei *count, GLsizei drawcount)
 {
     if (glad_glMultiDrawArrays)
+    {
+        ShaderColorMaterial colorMaterial;
         glad_glMultiDrawArrays(mode, first, count, drawcount);
+    }
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glStencilFuncSeparate(GLenum face, GLenum func, GLint ref, GLuint mask)
@@ -2625,9 +2758,9 @@ void *GLHooks_GetProcAddress(const char *procName)
     if (strcmp(procName, "glTexParameteri") == 0)
         return (void *)&bridgeglTexParameteri;
     if (strcmp(procName, "glEnable") == 0)
-        return (void *)&bridgeglEnable;
+        return (void *)&nvGlEnable;
     if (strcmp(procName, "glDisable") == 0)
-        return (void *)&bridgeglDisable;
+        return (void *)&nvGlDisable;
     if (strcmp(procName, "glGenFencesNV") == 0)
         return (void *)&bridgeglGenFencesNV;
     if (strcmp(procName, "glDeleteFencesNV") == 0)

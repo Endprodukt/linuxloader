@@ -321,6 +321,17 @@ void blitSetWidthandHeightSize()
     renderHeight = blitHeight;
 }
 
+// Cruis'n Blast leaves the sRGB conversion to its writes in the window (GL_FRAMEBUFFER_SRGB), which some drivers' windows
+// make and others' not. It draws in fboId instead, in sRGB: the same picture everywhere, whatever the window is.
+static bool blitGameSrgb(void)
+{
+#ifdef _WIN32
+    return gId == CRUISN_BLAST && (GLAD_GL_ARB_framebuffer_sRGB || GLAD_GL_EXT_framebuffer_sRGB);
+#else
+    return false; // no offscreen rendering there
+#endif
+}
+
 int blitInitializeFbo()
 {
     fboId = 0; // Will be lazily initialized in blitStretch on the correct context
@@ -341,7 +352,10 @@ int blitInitializeFbo()
     }
 
     glad_glBindTexture(GL_TEXTURE_2D, fboTextureId);
-    glad_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, blitWidth, blitHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    glad_glTexImage2D(GL_TEXTURE_2D, 0, blitGameSrgb() ? GL_SRGB8_ALPHA8 : GL_RGBA8, blitWidth, blitHeight, 0, GL_RGBA,
+                      GL_UNSIGNED_BYTE, NULL);
+    if (blitGameSrgb() && GLAD_GL_EXT_texture_sRGB_decode) // the bent picture draws it as it is
+        glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SRGB_DECODE_EXT, GL_SKIP_DECODE_EXT);
     glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     glad_glBindTexture(GL_TEXTURE_2D, 0);
@@ -718,7 +732,8 @@ void blitStretch()
         // The game's picture larger than the window (a window bigger than the screen shrunk to it, a smaller window,
         // OutRun's Chihiro mode): from now on the game draws in fboId at its own size, through the redirections of
         // glHooks, and the window shows it scaled
-        if (!blitOffscreen && (gameIsOutrunChihiroMode || drawableW < renderWidth || drawableH < renderHeight || agentHidden()))
+        if (!blitOffscreen && (gameIsOutrunChihiroMode || drawableW < renderWidth || drawableH < renderHeight || agentHidden() ||
+                                blitGameSrgb()))
         {
             blitOffscreen = 1;
             log_info("Offscreen rendering: game %dx%d, window %dx%d", renderWidth, renderHeight, drawableW, drawableH);
@@ -745,6 +760,13 @@ void blitStretch()
         CHECK_GL("glGetIntegerv GL_READ_FRAMEBUFFER_BINDING");
         glad_glGetFloatv(GL_COLOR_CLEAR_VALUE, oldClearColor);
         CHECK_GL("glGetFloatv GL_COLOR_CLEAR_VALUE");
+
+        // The game's sRGB conversion off for the copies: with it, some drivers convert the picture again at each one
+        GLboolean oldSrgb = GL_FALSE;
+        if (GLAD_GL_ARB_framebuffer_sRGB || GLAD_GL_EXT_framebuffer_sRGB)
+            oldSrgb = glad_glIsEnabled(GL_FRAMEBUFFER_SRGB);
+        if (oldSrgb)
+            glad_glDisable(GL_FRAMEBUFFER_SRGB);
 
         // FORCE STATE FOR FULLSCREEN BLITS
         glad_glDisable(GL_SCISSOR_TEST);
@@ -788,6 +810,8 @@ void blitStretch()
 #endif
 
         // RESTORE STATE
+        if (oldSrgb)
+            glad_glEnable(GL_FRAMEBUFFER_SRGB);
         if (oldScissorTest)
             glad_glEnable(GL_SCISSOR_TEST);
         glad_glScissor(oldScissorBox[0], oldScissorBox[1], oldScissorBox[2], oldScissorBox[3]);

@@ -45,7 +45,7 @@
 #include "redirections/writeDir.h"
 
 // On a laptop with two GPUs (NVIDIA Optimus, AMD PowerXpress), the dedicated one: the games were written for NVIDIA's
-// (Gaelco's draw with its register combiners, which Intel's driver has not)
+// (Gaelco's draw with its register combiners, translated for the others by nvEmulation.cpp)
 extern "C"
 {
     __declspec(dllexport) DWORD NvOptimusEnablement = 1;

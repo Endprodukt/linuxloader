@@ -92,6 +92,11 @@ Légende : ✅ fait et vérifié · 🔄 en cours · ⏳ à faire · ⚠️ fait
 | 90 | 23/10 | Tableau des jeux faits et restant à faire | ✅ donné dans la conversation ; `BILAN.md` à jour |
 | 93 | 23/10 | Reste-t-il des jeux ? | ✅ deux jeux incomplets : R-Tuned (course entière, plantage MSVC) et Initial D 4 Japon (carte servo, FFB) |
 | 94 | 23/10 | Les faire | ✅ R-Tuned : plus de plantage MSVC, course entière, FFB, menu de test, vJoy ; Initial D 4 Japon : FFB par défaut, course, vJoy (voir journal) |
+| 236 | 13/12 | Corriger la luminosité de Cruis'n Blast, puis commiter avec les corrections Intel | ✅ conversion sRGB coupée pendant les copies du loader, et le jeu dessine toujours dans un FBO sRGB (`blitStretching.c`) : même image en fenêtre, hors écran et agrandie ; défaut reproduit ici puis parti ; commité, pas poussé ; pas essayé sur les bornes (voir journal) |
+| 235 | 13/12 | (Utilisateur) Cruis'n Blast trop clair au choix de la voiture et en course sur une RTX 3050, bon sur une GTX 1080 : comment est-ce possible ? | ✅ réponse : le jeu demande la conversion sRGB à l'écriture (`GL_FRAMEBUFFER_SRGB`) et la surface où il dessine l'applique ou non, selon le pilote et la fenêtre ; les deux rendus obtenus ici sur la même RTX 3050 (voir journal) ; corrigé à la demande 236 |
+| 234 | 13/12 | Des bornes sont en Intel et en AMD : traduire les effets NVIDIA des jeux Gaelco | ✅ `nvEmulation.cpp` : register combiners et programmes de sommets NVIDIA traduits en programmes ARB ; Tokyo Cop, Ring Riders (blanc avant) et Tuning Race (noir avant) jouables sur l'Intel UHD d'ici ; pas essayé sur AMD ni sur le HD 4600 (voir journal) |
+| 233 | 13/12 | Chercher la cause des défauts d'image de Racecab2 (Intel HD 4600), par son log ou en forçant l'Intel de ce PC | ✅ pas de log gardé sur la borne ; reproduits ici sur l'UHD (exe à `NvOptimusEnablement` = 0). Nirin : `GL_COLOR_MATERIAL` laissé actif, la couleur des sommets compte deux fois sur Intel ; corrigé dans `glHooks.cpp` (`ShaderColorMaterial`). Tokyo Cop : register combiners NVIDIA absents d'Intel ; cause prouvée, pas corrigé (voir journal) |
+| 232 | 13/12 | Prévenir Image borne pour la -17, sans la publier sur GitHub | ✅ posée par Image borne sur les deux bornes (solo et LINK) ; vu par elle : Nirin solo et Tokyo Cop sans leurs erreurs, course de Nirin à deux bornes (LINK_ID 1 et 2) ; course de Tokyo Cop pas jouée ; défauts d'image sur Racecab2 seulement, qui n'a en ce moment qu'un Intel HD 4600 (pilote 20.19.15.5126) : Nirin très sombre en course, Tokyo Cop avec une mauvaise texture sur la console et un sol bleu ; pas urgent, pas cherché |
 | 231 | 13/12 | Commit, poussée et release -17 (Nirin en solo, Tokyo Cop) | ✅ `e5e4d28` poussé ; `emulateurs/releases/linuxloader-v3.0.15-ffbedition-20261213-17-njz3-win32.zip`, 18 651 887 octets, SHA-256 du zip `d50068d6…`, de l'exe `fc912da2…` ; seuls l'exe et RELEASE.txt changent depuis la -16 ; vérifiée depuis le zip (Nirin sans sauvegarde : SINGLE ; modèle link inchangé ; Tokyo Cop : plateforme coupée, 57 i/s ; `--list-games` comme la -16 ; LINK_ID 2 = cab2 pour 5 jeux ; FFB de Race TV ; Cruis'n Blast à 60 i/s) ; pas essayée sur les bornes ; pas publiée sur GitHub |
 | 230 | 13/12 | Nirin est-il dans la liste Bike3D ; des motos dans les listes voiture ? Les faire ranger par Image borne | ✅ Nirin y était ; Image borne a retiré les motos d'ArcadeLoaders (et variantes), Keisho, Supermodel et MAME3D, et passé 7 motos d'ArcadeLoadersMulti à BikeMulti (10 jeux) ; listes relues, identiques dans l'image et sur les deux bornes ; LinuxLoaderRaw laissée (pas de liste moto Raw) ; affichage dans AttractPlus pas vérifié |
 | 229 | 12/12 | Deux demandes d'Image borne (accord du propriétaire) : « LINK ERROR, NETWORK TIMED OUT » de Nirin en solo, « MOTION SYSTEM ERROR! » de Tokyo Cop | ✅ Nirin : sans réglage sauvé et sans `LINK_ID`, le loader écrit `IS_BATTLE = FALSE` (SINGLE) ; Tokyo Cop : plateforme toujours coupée, comme MOTION SYSTEM OFF ; vérifié ici (builds MinGW, MSVC compile), pas essayé sur les bornes ; dans la -17 (voir journal) |
@@ -260,6 +265,56 @@ Nouveaux jeux (build MinGW, mode agent, GPU NVIDIA, au 22/10 ; détail dans `BIL
 | Gaelco Championship Tuning Race | ✅ course, boîte manuelle, FFB, menu Test | son émulé ; joué par vJoy |
 
 ## Journal de développement
+
+### Luminosité de Cruis'n Blast selon la carte (demande 235)
+- `RenderInit` (`0x0831b9d0`) active `GL_FRAMEBUFFER_SRGB` sans condition, les textures étant en sRGB : tout compte sur la
+  conversion à l'écriture dans la fenêtre. Le loader ne demande pas de fenêtre sRGB : c'est le pilote qui en donne une
+  ou non. Sur la RTX 3050 d'ici (pilote 610.62), la fenêtre convertit, tout en se disant `GL_LINEAR` à
+  `GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING`.
+- Rendu hors écran (fenêtre plus petite que 1360x768, ou agent caché) : `fboId` est en `GL_RGBA8`, pas de conversion :
+  image nettement plus sombre et contrastée. La même carte donne donc les deux images. Copies de l'image par le
+  loader : moyennes égales avant et après, pas de seconde conversion ici.
+- **Racecab1 (GTX 1050 Ti, 1920x1080, capture d'Image borne, -17) : convertie deux fois.** Gris du bouton PRESS START : 12
+  sans conversion, 61 avec une, 138 sur la borne ; une seconde conversion de 61 donne 134. Les copies du loader
+  (fenêtre vers `fboId`, puis `fboId` vers la fenêtre) se font avec `GL_FRAMEBUFFER_SRGB` actif : ce pilote y convertit
+  encore, celui d'ici non. L'image trop claire vient donc sans doute du loader.
+- Reproduit ici (RTX 3050) : `DISPLAY_MODE=BORDERLESS`, image agrandie de 1360x768 à 3072x1920 : gris 135 à 137. À taille
+  égale (fenêtre, FULLSCREEN), 61 : ce pilote ne convertit que les copies qui changent la taille. C'est donc l'affichage
+  plus que la carte qui fait la différence ; la GTX 1080 de l'utilisateur n'a pas été vue.
+- Correction (demande 236, `blitStretching.c`) : `GL_FRAMEBUFFER_SRGB` coupé pendant les copies, rendu ensuite ; et pour ce
+  jeu, `fboId` en `GL_SRGB8_ALPHA8` et toujours le rendu hors écran, quelle que soit la fenêtre. Gris 61 à 64 en fenêtre,
+  agent caché et BORDERLESS ; menu Tab ouvert puis fermé : pas d'assombrissement.
+- Vu en passant, pareil avant la correction : avec `ASPECT_RATIO=4:3_CROP` et `CROP_BARREL`, Cruis'n Blast sort tout blanc.
+  Pas cherché ; la luminosité dans ce mode n'est donc pas vérifiée.
+- Sur l'Intel UHD d'ici, Cruis'n Blast s'arrête seul au démarrage (« An uncaught lockup has occured ») : pas cherché.
+
+### Effets NVIDIA des jeux Gaelco sur Intel et AMD (demande 234)
+- Les trois jeux dessinent avec NV_register_combiners (1 et 2) ; Ring Riders et Tuning Race aussi avec NV_vertex_program
+  (1.0 et 1.1, matrices suivies par `glTrackMatrixNV`). Sans eux : Tokyo Cop sans ses textures justes, Ring Riders
+  blanc, Tuning Race noir. `elfLoader/nvEmulation.cpp` garde l'état de ces appels et, avant chaque dessin, lie le
+  programme ARB de fragments (un par état des combiners) et de sommets (un par programme et matrices suivies).
+- Tuning Race enregistre ces appels dans des listes d'affichage : gardés par liste, refaits à `glCallList`.
+- Intel ne calcule pas les coordonnées générées (`glTexGen`, les reflets) sous un programme de fragments, ARB ou GLSL :
+  elles restent à 0. Pour ces seuls dessins, la fonction fixe des sommets est refaite en programme ARB (éclairage,
+  matière, reflets, matrices de texture).
+- Requêtes d'occlusion NV : celles d'ARB à la place.
+- Actif seulement pour les Gaelco, et si le pilote n'a pas les extensions ; `LL_NV_EMULATION=1` le force sur NVIDIA, pour
+  comparer. Écart moyen par canal avec l'original, sur six images d'attract : 0,00 sur NVIDIA traduit, 0,06 à 0,61
+  sur Intel (sur 255), MinGW et MSVC.
+- Courses jouées en mode agent sur l'Intel : les trois, mêmes images que la NVIDIA, vitesses proches.
+- La fonction `NvOptimusEnablement` reste : les portables à deux cartes gardent la NVIDIA.
+
+### Défauts d'image sur une carte Intel (demande 233)
+- **Forcer l'Intel sur un portable Optimus** : copier l'exe et mettre à 0 ses exports `NvOptimusEnablement` et
+  `AmdPowerXpressRequestHighPerformance` ; le journal dit alors « GPU VENDOR: Intel ». Les mêmes défauts que Racecab2.
+- **Nirin sombre** : les shaders du décor calculent `gl_Color * gl_FrontMaterial.ambient`, et le jeu laisse
+  `GL_COLOR_MATERIAL` (AMBIENT_AND_DIFFUSE) actif avec un tableau de couleurs. NVIDIA garde la matière à la couleur
+  d'avant le dessin (1,0), Intel lui donne celle des sommets, comptée alors deux fois. Image HDR moyenne en attract :
+  0,30 sur NVIDIA, 0,14 sur Intel, 0,295 sur Intel avec `GL_COLOR_MATERIAL` coupé pendant le dessin. Ni le halo, ni
+  l'écrêtage des couleurs (`glClampColorARB`) n'y sont pour rien.
+- **Tokyo Cop** : `GL_NV_register_combiners` n'existe que chez NVIDIA ; le loader les ignore ailleurs (un
+  avertissement au journal). La NVIDIA avec ses combiners coupés donne exactement l'image de l'Intel. Il faudrait les
+  traduire en shader (aussi pour Ring Riders, blanc sur Intel, et Tuning Race).
 
 ### Écrans d'erreur de Nirin en solo et de Tokyo Cop (demande 229)
 - **Nirin** : l'erreur ne vient pas de `-netuse` seul mais d'OPERATION TYPE MULTI (`IS_BATTLE = TRUE`). Avec SINGLE et
