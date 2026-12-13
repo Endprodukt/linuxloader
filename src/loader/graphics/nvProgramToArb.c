@@ -699,6 +699,35 @@ static int processStatement(NvCtx *c, char *stmt)
     return emitInstruction(c, keyword, rest);
 }
 
+// cgc's vp40 programs read the generic attributes, the game gives the conventional ones (glNormalPointer, glColorPointer,
+// glTexCoordPointer...): they are the same on NVIDIA only. Elsewhere normal, colour and texture coordinates would stay at
+// their defaults and the scenery is black. 1 and 5 to 7 (weights, matrix indices, tangents) are generic for the game too.
+static void sbAppendAttribs(StrBuf *sb, const char *s)
+{
+    static const char *const name = "vertex.attrib[";
+    const char *p;
+    while ((p = strstr(s, name)) != NULL)
+    {
+        char *end;
+        long index = strtol(p + strlen(name), &end, 10);
+        sbAppendN(sb, s, (size_t)(p - s));
+        s = *end == ']' ? end + 1 : end;
+        if (*end == ']' && index == 0)
+            sbAppend(sb, "vertex.position");
+        else if (*end == ']' && index == 2)
+            sbAppend(sb, "vertex.normal");
+        else if (*end == ']' && index == 3)
+            sbAppend(sb, "vertex.color");
+        else if (*end == ']' && index == 4)
+            sbAppend(sb, "vertex.color.secondary");
+        else if (*end == ']' && index >= 8 && index <= 15)
+            sbPrintf(sb, "vertex.texcoord[%ld]", index - 8);
+        else
+            sbAppendN(sb, p, (size_t)(s - p));
+    }
+    sbAppend(sb, s);
+}
+
 char *nvProgramToArb(const char *program, int len, int isFragment)
 {
     if (!program)
@@ -784,7 +813,7 @@ char *nvProgramToArb(const char *program, int len, int isFragment)
         if (usesName(body, "_nvk"))
             sbAppend(&out, "PARAM _nvk = { 0, 1, -1, 0 };\n");
 
-        sbAppend(&out, body);
+        sbAppendAttribs(&out, body);
         sbAppend(&out, "END\n");
         result = out.data;
     }

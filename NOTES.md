@@ -92,6 +92,7 @@ Légende : ✅ fait et vérifié · 🔄 en cours · ⏳ à faire · ⚠️ fait
 | 90 | 23/10 | Tableau des jeux faits et restant à faire | ✅ donné dans la conversation ; `BILAN.md` à jour |
 | 93 | 23/10 | Reste-t-il des jeux ? | ✅ deux jeux incomplets : R-Tuned (course entière, plantage MSVC) et Initial D 4 Japon (carte servo, FFB) |
 | 94 | 23/10 | Les faire | ✅ R-Tuned : plus de plantage MSVC, course entière, FFB, menu de test, vJoy ; Initial D 4 Japon : FFB par défaut, course, vJoy (voir journal) |
+| 237 | 13/12 | (Bilan d'Image borne, -17 en link) Sur Racecab2 (Intel HD 4600) : décor de Race TV tout blanc en course, Cruis'n Blast qui se ferme au démarrage | ✅ reproduits et corrigés sur l'Intel UHD d'ici (`srtv.c`, `nvProgramToArb.c`, `glHooks.cpp`) : image complète en début de course dans les deux jeux, MinGW et MSVC ; pas essayé sur Racecab2 ni sur AMD (voir journal) |
 | 236 | 13/12 | Corriger la luminosité de Cruis'n Blast, puis commiter avec les corrections Intel | ✅ conversion sRGB coupée pendant les copies du loader, et le jeu dessine toujours dans un FBO sRGB (`blitStretching.c`) : même image en fenêtre, hors écran et agrandie ; défaut reproduit ici puis parti ; commité, pas poussé ; pas essayé sur les bornes (voir journal) |
 | 235 | 13/12 | (Utilisateur) Cruis'n Blast trop clair au choix de la voiture et en course sur une RTX 3050, bon sur une GTX 1080 : comment est-ce possible ? | ✅ réponse : le jeu demande la conversion sRGB à l'écriture (`GL_FRAMEBUFFER_SRGB`) et la surface où il dessine l'applique ou non, selon le pilote et la fenêtre ; les deux rendus obtenus ici sur la même RTX 3050 (voir journal) ; corrigé à la demande 236 |
 | 234 | 13/12 | Des bornes sont en Intel et en AMD : traduire les effets NVIDIA des jeux Gaelco | ✅ `nvEmulation.cpp` : register combiners et programmes de sommets NVIDIA traduits en programmes ARB ; Tokyo Cop, Ring Riders (blanc avant) et Tuning Race (noir avant) jouables sur l'Intel UHD d'ici ; pas essayé sur AMD ni sur le HD 4600 (voir journal) |
@@ -266,6 +267,21 @@ Nouveaux jeux (build MinGW, mode agent, GPU NVIDIA, au 22/10 ; détail dans `BIL
 
 ## Journal de développement
 
+### Race TV et Cruis'n Blast sur Intel (demande 237)
+- **Race TV, décor blanc** : le shader de sommets fait `min( 8, 3 + 3 + 0 )` avec des entiers, qui n'existe qu'à partir de GLSL
+  1.30. Un compilateur strict le refuse (193 shaders sur 295 sur la NVIDIA d'ici, forcée sur le chemin Intel : même image
+  blanche que la capture de Racecab2) ; l'Intel récent l'accepte. Le HD 4600 le refuse donc sans doute, son journal n'a
+  pas été lu. La somme vaut 6 : borne retirée (`srtvVsMesa`).
+- **Race TV, décor noir** (Intel UHD d'ici, caché par le premier défaut sur la borne) : les programmes vp40 de cgc lisent
+  `vertex.attrib[2]`, `[3]`, `[8]`..., le jeu donne normale, couleur et textures par les fonctions classiques. NVIDIA confond
+  les deux, Intel non. `nvProgramToArb` écrit maintenant `vertex.normal`, `vertex.color`, `vertex.texcoord[n]`.
+- **Cruis'n Blast, « An uncaught lockup has occured »** : `pmuser/gamelog.txt` donne `LOCKUP: 1169`, le même ici et sur
+  Racecab2 : `imgLoad` (`0x0833b1a0`) essaie chaque texture en `GL_PROXY_TEXTURE_2D` et s'arrête si la taille revient à 0. Ses
+  textures grises (textes, carrosseries) sont en LATC, absent des pilotes Intel : envoyées en RGTC (mêmes blocs), canaux
+  remis en ordre par `GL_TEXTURE_SWIZZLE` (`latcFormat`). Rien ne change quand le pilote a LATC (NVIDIA).
+- Vu en passant, déjà là dans la -17, sur NVIDIA aussi : Race TV avec `WIDTH = 1920` et `HEIGHT = 1080` fixés dessine sa
+  course décalée et coupée ; bon en `AUTO`. Pas cherché.
+
 ### Luminosité de Cruis'n Blast selon la carte (demande 235)
 - `RenderInit` (`0x0831b9d0`) active `GL_FRAMEBUFFER_SRGB` sans condition, les textures étant en sRGB : tout compte sur la
   conversion à l'écriture dans la fenêtre. Le loader ne demande pas de fenêtre sRGB : c'est le pilote qui en donne une
@@ -286,7 +302,7 @@ Nouveaux jeux (build MinGW, mode agent, GPU NVIDIA, au 22/10 ; détail dans `BIL
   agent caché et BORDERLESS ; menu Tab ouvert puis fermé : pas d'assombrissement.
 - Vu en passant, pareil avant la correction : avec `ASPECT_RATIO=4:3_CROP` et `CROP_BARREL`, Cruis'n Blast sort tout blanc.
   Pas cherché ; la luminosité dans ce mode n'est donc pas vérifiée.
-- Sur l'Intel UHD d'ici, Cruis'n Blast s'arrête seul au démarrage (« An uncaught lockup has occured ») : pas cherché.
+- Sur l'Intel UHD d'ici, Cruis'n Blast s'arrêtait seul au démarrage : corrigé à la demande 237.
 
 ### Effets NVIDIA des jeux Gaelco sur Intel et AMD (demande 234)
 - Les trois jeux dessinent avec NV_register_combiners (1 et 2) ; Ring Riders et Tuning Race aussi avec NV_vertex_program

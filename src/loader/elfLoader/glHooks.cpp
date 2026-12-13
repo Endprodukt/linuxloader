@@ -2326,11 +2326,47 @@ extern "C" GLhandleARB __attribute__((cdecl)) wrap_glCreateShaderObjectARB(GLenu
     return (GLhandleARB)0;
 }
 
+// Cruis'n Blast's grey textures (its texts, its cars' paint) are in LATC, that Intel's driver does not have: it refuses
+// them, and the game stops at the first one ("An uncaught lockup has occured"). RGTC holds the same blocks: given as
+// such, with the channels put back at sampling (luminance in red, alpha in green). Returns the format to upload.
+static GLenum latcFormat(GLenum target, GLint level, GLenum format)
+{
+    static const struct
+    {
+        GLenum latc, rgtc;
+        GLint alpha;
+    } formats[] = {{0x8C70, 0x8DBB, GL_ONE},    // COMPRESSED_LUMINANCE_LATC1 -> COMPRESSED_RED_RGTC1
+                   {0x8C71, 0x8DBC, GL_ONE},    // the signed one
+                   {0x8C72, 0x8DBD, GL_GREEN},  // COMPRESSED_LUMINANCE_ALPHA_LATC2 -> COMPRESSED_RG_RGTC2
+                   {0x8C73, 0x8DBE, GL_GREEN}}; // the signed one
+    for (const auto &f : formats)
+    {
+        if (format != f.latc)
+            continue;
+        static int native = -1;
+        if (native < 0)
+            native = SDL_GL_ExtensionSupported("GL_EXT_texture_compression_latc");
+        if (native)
+            return format;
+        if (level == 0 && target != GL_PROXY_TEXTURE_2D && glad_glTexParameteri)
+        {
+            GLenum texture = target == GL_TEXTURE_2D ? GL_TEXTURE_2D : GL_TEXTURE_CUBE_MAP;
+            glad_glTexParameteri(texture, 0x8E42, GL_RED); // GL_TEXTURE_SWIZZLE_R, G, B, A
+            glad_glTexParameteri(texture, 0x8E43, GL_RED);
+            glad_glTexParameteri(texture, 0x8E44, GL_RED);
+            glad_glTexParameteri(texture, 0x8E45, f.alpha);
+        }
+        return f.rgtc;
+    }
+    return format;
+}
+
 extern "C" void __attribute__((cdecl)) wrap_glCompressedTexImage2DARB(GLenum target, GLint level, GLenum internalformat, GLsizei width,
                                                                       GLsizei height, GLint border, GLsizei imageSize, const void *data)
 {
     if (glad_glCompressedTexImage2DARB)
     {
+        internalformat = latcFormat(target, level, internalformat);
         glad_glCompressedTexImage2DARB(target, level, internalformat, width, height, border, imageSize, data);
         glTally("compressed texture", (size_t)imageSize);
         intelSyncTextureUpload();
@@ -2350,7 +2386,10 @@ extern "C" void __attribute__((cdecl)) wrap_glCompressedTexSubImage2DARB(GLenum 
                                                                          const void *data)
 {
     if (glad_glCompressedTexSubImage2DARB)
+    {
+        format = latcFormat(GL_PROXY_TEXTURE_2D, level, format); // the proxy: only the format, not the channels
         glad_glCompressedTexSubImage2DARB(target, level, xoffset, yoffset, width, height, format, imageSize, data);
+    }
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glCompressedTexImage2D(GLenum target, GLint level, GLenum internalformat, GLsizei width,
@@ -2358,6 +2397,7 @@ extern "C" void __attribute__((cdecl)) wrap_glCompressedTexImage2D(GLenum target
 {
     if (glad_glCompressedTexImage2D)
     {
+        internalformat = latcFormat(target, level, internalformat);
         glad_glCompressedTexImage2D(target, level, internalformat, width, height, border, imageSize, data);
         glTally("compressed texture", (size_t)imageSize);
         intelSyncTextureUpload();
@@ -2395,7 +2435,10 @@ extern "C" void __attribute__((cdecl)) wrap_glCompressedTexSubImage2D(GLenum tar
                                                                       const void *data)
 {
     if (glad_glCompressedTexSubImage2D)
+    {
+        format = latcFormat(GL_PROXY_TEXTURE_2D, level, format); // the proxy: only the format, not the channels
         glad_glCompressedTexSubImage2D(target, level, xoffset, yoffset, width, height, format, imageSize, data);
+    }
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glGetCompressedTexImage(GLenum target, GLint level, void *img)

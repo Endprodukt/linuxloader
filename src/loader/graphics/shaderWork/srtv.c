@@ -114,6 +114,10 @@ int srtvVsNvidiaCount = sizeof(srtvVsNvidia) / sizeof(SearchReplace);
 
 SearchReplace srtvVsMesa[] = {
     {"attribute ivec4", "attribute vec4"},
+    // min(int, int) only exists from GLSL 1.30: a strict compiler (NVIDIA's with a #version, older Intel drivers)
+    // refuses the whole shader and the scenery is drawn white. The sum is 6, under the 8 lights of OpenGL.
+    {"min( 8, NNGLD_PROF_MAX_PARALLEL_LIGHT + NNGLD_PROF_MAX_POINT_LIGHT + NNGLD_PROF_MAX_SPOT_LIGHT )",
+     "( NNGLD_PROF_MAX_PARALLEL_LIGHT + NNGLD_PROF_MAX_POINT_LIGHT + NNGLD_PROF_MAX_SPOT_LIGHT )"},
     {"nnglCalcVertexWeight( nnglaMtxIdx.x", "nnglCalcVertexWeight( int(nnglaMtxIdx.x)"},
     {"nnglCalcVertexWeight( nnglaMtxIdx.y", "nnglCalcVertexWeight( int(nnglaMtxIdx.y)"},
     {"nnglCalcVertexWeight( nnglaMtxIdx.z", "nnglCalcVertexWeight( int(nnglaMtxIdx.z)"},
