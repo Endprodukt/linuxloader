@@ -271,8 +271,8 @@ static void raceEffects(const CarState *car, uint64_t now, float dt, const Outru
         }
         phys.gear = car->gear;
     }
-    if (phys.shiftMs && now - phys.shiftMs < 80)
-        *right += engine * 0.15f * (float)phys.shiftSign * (now - phys.shiftMs < 40 ? 1.0f : -1.0f);
+    if (phys.shiftMs && now - phys.shiftMs < 100) // one smooth swing there and back, not a hard knock
+        *right += engine * 0.10f * (float)phys.shiftSign * SDL_sinf((float)(now - phys.shiftMs) * 2.0f * SDL_PI_F / 100.0f);
 
     // The impact's kick, fading in 120 ms, and its rattle
     if (phys.impactMs && now - phys.impactMs < 500)
