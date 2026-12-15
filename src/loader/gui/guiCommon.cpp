@@ -695,6 +695,23 @@ void drawSettings(bool *open, std::string &configFile, bool inGame)
                 cfg->fpsLimiter = limiter;
             ImGui::SliderFloat(tr("Target frame rate"), &cfg->fpsTarget, 30.0f, 120.0f, "%.1f");
             restartNote(inGame);
+
+            // VSYNC: in game the settings are drawn on the game's thread with its GL context current, so the swap
+            // interval changes at once; at the next start applyVsync sets it from the config. Ticked again, it comes
+            // back as it was (adaptive, -1, stays adaptive)
+            static int vsyncOn = 1;
+            if (cfg->vsync != 0)
+                vsyncOn = cfg->vsync;
+            bool vsync = cfg->vsync != 0;
+            if (ImGui::Checkbox(tr("Vertical sync"), &vsync))
+            {
+                cfg->vsync = vsync ? vsyncOn : 0;
+                if (inGame && !(vsync && vsyncOn < 0 && SDL_GL_SetSwapInterval(-1)))
+                    SDL_GL_SetSwapInterval(vsync ? 1 : 0);
+            }
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", tr("Removes tearing. Keep the target frame rate at the screen's rate (60 Hz); on a faster screen turn the limit off, or the game may run slow."));
+            ImGui::PopTextWrapPos();
             bool overlay = cfg->fpsOverlayEnabled != 0;
             if (ImGui::Checkbox(tr("Show the frame rate (F12)"), &overlay))
             {
@@ -922,6 +939,7 @@ bool saveSettings(const std::string &configFile)
                                      {"Display", "SCALING_FILTER", cfg->scalingFilterNearest ? "NEAREST" : "LINEAR"},
                                      {"Display", "FPS_LIMITER_ENABLED", cfg->fpsLimiter ? "true" : "false"},
                                      {"Display", "FPS_TARGET", number},
+                                     {"Display", "VSYNC", cfg->vsync < 0 ? "-1" : (cfg->vsync ? "true" : "false")},
                                      {"Display", "FPS_OVERLAY_ENABLED", cfg->fpsOverlayEnabled ? "true" : "false"},
                                      {"Display", "HIDE_CURSOR", cfg->hideCursor ? "true" : "false"},
                                      {"Input", "BUTTONS_FROM_ONE", cfg->buttonsFromOne ? "true" : "false"},

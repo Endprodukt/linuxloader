@@ -154,6 +154,8 @@ bool bridgeGlxMakeContextCurrent(Display *dpy, GLXDrawable drawable, GLXDrawable
     // Needs the context that just became current, so it belongs here.
     pbufferBindDrawable(drawable);
 
+    applyVsync((SDL_GLContext)ctx);
+
     return 1;
 }
 
@@ -547,6 +549,7 @@ int bridgeGlxGetRefreshRateSGI(unsigned int *rate)
 
 int bridgeGlxSwapIntervalSGI(int interval)
 {
+    // The game's own request is ignored, the VSYNC option of the config decides.
     return 0;
 }
 

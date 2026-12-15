@@ -2,10 +2,14 @@
 #include <unistd.h>
 #include <string.h>
 #include <stdio.h>
+#include <math.h>
+#include <SDL3/SDL.h>
 
 #include "../config/config.h"
 #include "../graphics/fpsLimiter.h"
 #include "../graphics/overlayMsgs.h"
+#include "../log/log.h"
+#include "sdlCalls.h"
 
 FpsLimit fpsLimit;
 double lastTime = 0.0;
@@ -67,8 +71,39 @@ long clockNow()
     return time_now.tv_sec * 1000000L + time_now.tv_usec;
 }
 
+// The refresh rate of the screen the game is on (DISPLAY_INDEX), the primary one without a window; 0 when unknown
+static float screenRefreshRate(void)
+{
+    SDL_Window *window = getSDLWindow();
+    SDL_DisplayID display = window ? SDL_GetDisplayForWindow(window) : 0;
+    const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(display ? display : SDL_GetPrimaryDisplay());
+    return mode ? mode->refresh_rate : 0.0f;
+}
+
+// With VSYNC on (also switched in game) the limiter stays, at FPS_TARGET itself:
+// - while the swap does not wait (VSync not yet in effect at the start, refused or forced off by the driver, a hidden
+//   window) it keeps the game at its speed;
+// - while it does, the limiter takes most of the frame asleep and the swap has little left to wait. OutRun 2 needs
+//   this: with the game's thread waiting in the swap for the screen its sprites stop loading at the start (System_Ctrl
+//   step 3, a black screen). Measured on Windows/NVIDIA at 59.97 Hz: limiter skipped or set 5 % shorter (63 fps) hung
+//   at every start, at FPS_TARGET none did; 59.96-59.99 fps, no drift, its sleep being measured from the last swap.
+// At another rate (60 on a 144 Hz screen) a frame lands on every third refresh, about 48 fps: a warning, once.
+static void vsyncRateWarning(void)
+{
+    static bool warned = false;
+    if (warned || getConfig()->vsync == 0)
+        return;
+    warned = true;
+    float rate = screenRefreshRate();
+    if (rate > 0.0f && fabsf(rate - getConfig()->fpsTarget) > 1.0f)
+        log_warn("VSync on with the frame rate limit at %.2f on a %.2f Hz screen: the game may run slower than its "
+                 "speed. Set FPS_TARGET to the screen's rate, or turn FPS_LIMITER_ENABLED off.",
+                 getConfig()->fpsTarget, rate);
+}
+
 void frameTiming()
 {
+    vsyncRateWarning();
     fpsLimit.frameStart = clockNow();
     fpsLimiter(&fpsLimit);
     fpsLimit.frameEnd = clockNow();

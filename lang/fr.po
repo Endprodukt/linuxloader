@@ -254,6 +254,14 @@ msgid "Target frame rate"
 msgstr "Fréquence visée"
 
 #: src/loader/gui/guiCommon.cpp
+msgid "Vertical sync"
+msgstr "Synchronisation verticale"
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Removes tearing. Keep the target frame rate at the screen's rate (60 Hz); on a faster screen turn the limit off, or the game may run slow."
+msgstr "Supprime le déchirement de l'image. Gardez la fréquence cible à celle de l'écran (60 Hz) ; sur un écran plus rapide, désactivez la limite, sinon le jeu peut ralentir."
+
+#: src/loader/gui/guiCommon.cpp
 msgid "Show the frame rate (F12)"
 msgstr "Afficher la fréquence d'images (F12)"
 

@@ -128,6 +128,9 @@ int createDefaultIni(const char *filePath)
     iniOut(&out, "# Set to false if you don't want to limit the FPS\n");
     iniOut(&out, "FPS_LIMITER_ENABLED = %s\n\n", defaults.fpsLimiter ? "true" : "false");
     iniOut(&out, "# Set the target FPS (will only work if FPS_LIMITER_ENABLED = 1)\nFPS_TARGET = %.1f\n\n", defaults.fpsTarget);
+    iniOut(&out, "# Vertical sync, removes tearing (false: left to the driver, true: on, -1: adaptive)\n");
+    iniOut(&out, "#  With a 60Hz screen you can set FPS_LIMITER_ENABLED = false when this is on\n");
+    iniOut(&out, "VSYNC = %s\n\n", defaults.vsync == -1 ? "-1" : (defaults.vsync ? "true" : "false"));
     iniOut(&out, "# Set to true to enable the FPS overlay\n");
     iniOut(&out, "FPS_OVERLAY_ENABLED = %s\n\n", defaults.fpsOverlayEnabled ? "true" : "false");
     iniOut(&out, "# Set the position of the FPS overlay (0: TOP_LEFT, 1: TOP_RIGHT, 2: BOTTOM_LEFT, 3: BOTTOM_RIGHT)\n");

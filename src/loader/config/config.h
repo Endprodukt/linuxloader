@@ -358,6 +358,7 @@ typedef struct
     int scalingFilterNearest;
     int fpsLimiter;
     float fpsTarget;
+    int vsync;
     int lgjRenderWithMesa;
     int ramboGunsSwitch;
     int harleyAnalogRemap;

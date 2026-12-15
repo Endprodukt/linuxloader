@@ -12,6 +12,7 @@ SDL_DisplayID getTargetDisplayID();
 SDL_Window* getSDLWindow();
 SDL_GLContext getSDLContext();
 int makeSDLCurrent(SDL_Window *win, SDL_GLContext ctx);
+void applyVsync(SDL_GLContext ctx);
 void sdlQuit();
 void pollEvents();
 void refreshResizedDrawable();
