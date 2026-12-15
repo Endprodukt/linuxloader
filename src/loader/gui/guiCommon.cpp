@@ -968,7 +968,10 @@ bool switchOutputs(bool on, const std::string &configFile, std::string *saved)
     getConfig()->outputsNetwork = on; // the choice, kept even when the port could not be opened
     const char *value = on ? "true" : "false";
     char message[1200];
-    if (settingsPrepare(configFile) && settingsUpdate(configFile, {{"Outputs", "OUTPUTS_NETWORK", value}}))
+    bool written = settingsPrepare(configFile);
+    if (written)
+        written = settingsUpdate(configFile, {{"Outputs", "OUTPUTS_NETWORK", value}});
+    if (written)
         snprintf(message, sizeof(message), tr("[Outputs] OUTPUTS_NETWORK = %s, saved to %s"), value, configFile.c_str());
     else
         snprintf(message, sizeof(message), tr("Cannot write %s"), configFile.c_str());
