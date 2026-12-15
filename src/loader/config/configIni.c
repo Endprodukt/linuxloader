@@ -97,7 +97,8 @@ int createDefaultIni(const char *filePath)
     iniOut(&out, "# Shape of the picture: ORIGINAL (the game's render resolution); 4:3 or 16:9 (that frame, the picture whole\n");
     iniOut(&out, "# inside at its own shape, black bars where the shapes differ; 4:3_LETTERBOX is 4:3); 4:3_STRETCH or 16:9_STRETCH\n");
     iniOut(&out, "# (the picture fills the frame, deformed); 4:3_CROP or 16:9_CROP (the picture fills the frame, cut on the\n");
-    iniOut(&out, "# sides or above and below)\nASPECT_RATIO = ORIGINAL\n\n");
+    iniOut(&out, "# sides or above and below); 21:9 (as ORIGINAL; in Cruis'n Blast, with WIDTH and HEIGHT wider than 16:9,\n");
+    iniOut(&out, "# more shown on the sides, else they are made 16:9)\nASPECT_RATIO = ORIGINAL\n\n");
     iniOut(&out, "# The part a cropped aspect ratio keeps: -100 (left or top) to 100 (right or bottom), 0 the middle\n");
     iniOut(&out, "CROP_POSITION = 0\n\n");
     iniOut(&out, "# Cropped aspect ratios: true bends the parts they would cut onto the frame's edges, as on a cylinder seen from\n");

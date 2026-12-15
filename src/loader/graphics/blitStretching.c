@@ -8,6 +8,7 @@
 #include <stdbool.h>
 
 #include "blitStretching.h"
+#include "renderScale.h"
 #include "../config/config.h"
 #include "../log/log.h"
 #include "../patching/patchResolution.h"
@@ -205,6 +206,8 @@ static bool blitStretched(void)
 // deformed or fills it cut, as the aspect ratio says (blitPresent)
 static float blitDisplayAspect(int renderW, int renderH)
 {
+    if (renderScaleWiden() > 1.0f)
+        return renderScaleAspect(renderW, renderH); // the ultra wide frame (renderScale.c): shown at its own shape
     switch (getConfig()->aspectRatio)
     {
         case ASPECT_4_3:
@@ -219,7 +222,7 @@ static float blitDisplayAspect(int renderW, int renderH)
         default:
             if (gameIsOutrunChihiroMode)
                 return 640.0f / 480.0f; // post-crop aspect (center 640px of 800-wide game)
-            return (float)renderW / (float)renderH;
+            return renderScaleAspect(renderW, renderH); // a scaled frame (renderScale.c): the game's shape; ULTRA_WIDE too
     }
 }
 
@@ -319,6 +322,15 @@ void blitSetWidthandHeightSize()
 
     renderWidth = blitWidth;
     renderHeight = blitHeight;
+
+    // Cruis'n Blast at WIDTH x HEIGHT: it keeps its own size, and what it draws in the window is drawn here at that size
+    // (renderScale.c)
+    int drawW, drawH;
+    if (renderScaleSetup(gWidth, gHeight, &drawW, &drawH))
+    {
+        blitWidth = renderWidth = drawW;
+        blitHeight = renderHeight = drawH;
+    }
 }
 
 // Cruis'n Blast leaves the sRGB conversion to its writes in the window (GL_FRAMEBUFFER_SRGB), which some drivers' windows
@@ -594,8 +606,18 @@ static void blitPresent(void)
     GLint srcX0 = gameIsOutrunChihiroMode ? 80 : 0, srcY0 = 0; // Chihiro's 640 px in the middle of its 800
     GLint srcX1 = gameIsOutrunChihiroMode ? 720 : blitWidth, srcY1 = blitHeight;
     float frameAspect = blitDisplayAspect(blitWidth, blitHeight);
-    float pictureAspect = (float)(srcX1 - srcX0) / (float)(srcY1 - srcY0);
-    if (aspectRatio == ASPECT_4_3 || aspectRatio == ASPECT_4_3_LETTERBOX || aspectRatio == ASPECT_16_9)
+    float pictureAspect = gameIsOutrunChihiroMode ? (float)(srcX1 - srcX0) / (float)(srcY1 - srcY0)
+                                                  : renderScaleAspect(blitWidth, blitHeight); // a scaled frame: the game's shape
+    // The ultra wide frame cut to its middle at the game's shape (Cruis'n Blast's car choice), black on the sides
+    bool narrowed = !gameIsOutrunChihiroMode && renderScaleNarrowed();
+    if (narrowed)
+    {
+        pictureAspect = (float)gWidth / (float)gHeight;
+        GLint w = (GLint)((float)(srcY1 - srcY0) * pictureAspect + 0.5f);
+        srcX0 = (blitWidth - w) / 2;
+        srcX1 = srcX0 + w;
+    }
+    if (aspectRatio == ASPECT_4_3 || aspectRatio == ASPECT_4_3_LETTERBOX || aspectRatio == ASPECT_16_9 || narrowed)
     {
         if (pictureAspect > frameAspect)
         {
@@ -626,13 +648,13 @@ static void blitPresent(void)
         float kept = (getConfig()->cropPosition + 100) / 200.0f; // 0 left or top, 1 right or bottom
         if (pictureAspect > frameAspect)                           // too wide: the sides go
         {
-            GLint w = (GLint)((float)(srcY1 - srcY0) * frameAspect + 0.5f);
+            GLint w = (GLint)((float)(srcX1 - srcX0) * frameAspect / pictureAspect + 0.5f);
             srcX0 += (GLint)((float)(srcX1 - srcX0 - w) * kept + 0.5f);
             srcX1 = srcX0 + w;
         }
         else if (pictureAspect < frameAspect) // too tall: above and below go (the framebuffer's rows bottom up)
         {
-            GLint h = (GLint)((float)(srcX1 - srcX0) / frameAspect + 0.5f);
+            GLint h = (GLint)((float)(srcY1 - srcY0) * pictureAspect / frameAspect + 0.5f);
             srcY0 += (GLint)((float)(srcY1 - srcY0 - h) * (1.0f - kept) + 0.5f);
             srcY1 = srcY0 + h;
         }
@@ -722,7 +744,10 @@ void blitStretch()
             if (!gameIsOutrunChihiroMode)
             {
                 int windowW, windowH;
-                blitWindowedSize(gWidth, gHeight, &windowW, &windowH);
+                if (renderScaleActive())
+                    blitWindowedSize(renderWidth, renderHeight, &windowW, &windowH);
+                else
+                    blitWindowedSize(gWidth, gHeight, &windowW, &windowH);
                 SDL_SetWindowSize(g_SdlWindow, windowW, windowH);
             }
             firstTime = 0;
@@ -733,7 +758,7 @@ void blitStretch()
         // OutRun's Chihiro mode): from now on the game draws in fboId at its own size, through the redirections of
         // glHooks, and the window shows it scaled
         if (!blitOffscreen && (gameIsOutrunChihiroMode || drawableW < renderWidth || drawableH < renderHeight || agentHidden() ||
-                                blitGameSrgb()))
+                                blitGameSrgb() || renderScaleActive()))
         {
             blitOffscreen = 1;
             log_info("Offscreen rendering: game %dx%d, window %dx%d", renderWidth, renderHeight, drawableW, drawableH);

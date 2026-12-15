@@ -16,6 +16,8 @@
 #define ASPECT_16_9_STRETCH 5  // a 16:9 frame the picture fills, deformed (a 4:3 game widened)
 #define ASPECT_4_3_CROP 6      // a 4:3 frame the picture fills, cut on the sides (CROP_POSITION)
 #define ASPECT_16_9_CROP 7     // a 16:9 frame the picture fills, cut above and below (CROP_POSITION)
+#define ASPECT_ULTRA_WIDE 8    // 21:9: as ORIGINAL; a game in ultraWideGame() with an internal resolution wider than 16:9
+                               // shows more on the sides, in a frame of that shape (renderScale.c)
 
 // DISPLAY_MODE
 #define DISPLAY_WINDOW 0             // a window at the aspect ratio, square pixels
@@ -454,6 +456,8 @@ int loadConfigFile(const char *configFilePath);
 // The settings of the game crc32 names as it reads them from configFilePath, [Game.<short name>] included (the picker's
 // "Game options" window): 1 for a game not known
 int loadGameConfigFile(const char *configFilePath, uint32_t crc32);
+// A game whose ultra wide picture (an internal resolution wider than 16:9) was tested; the others get a 16:9 one
+int ultraWideGame(void);
 char *getGameName();
 char *getDvpName();
 void formatWindowTitle(char *buffer, size_t size, double fps);
