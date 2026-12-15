@@ -73,6 +73,8 @@ void drawOutputsList();
 // configFile, *saved telling where. The settings' box and the agent's "menu outputs" (guiOutputsSwitch). False when
 // the server did not start
 bool switchOutputs(bool on, const std::string &configFile, std::string *saved);
+// OUTPUTS_MODE changed in game: saved at once as switchOutputs does, the outputs started again the new way when on
+bool switchOutputsMode(int mode, const std::string &configFile, std::string *saved);
 // The network outputs' state, in a sentence
 std::string outputsState();
 

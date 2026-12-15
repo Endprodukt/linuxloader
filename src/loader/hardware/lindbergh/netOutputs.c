@@ -8,6 +8,12 @@
 //  - "mame_stop = 1\r" when the loader exits, or when the server is turned off.
 // The server starts with the game when [Outputs] OUTPUTS_NETWORK is on, and is turned on and off while it runs (the
 // settings' box, the agent's "menu outputs"). The values are kept either way, for the settings' list and the next start.
+//
+// With [Outputs] OUTPUTS_MODE = WINDOWS (Windows only) the same values go out instead as MAME's Windows version sends
+// them, for the older tools that read only those (MAMEHooker...): a hidden window "MAMEOutput", the registered messages
+// MAMEOutputStart/Stop broadcast at the start and the end, a tool registering (MAMEOutputRegister, its window and id)
+// gets every known value and then each change as MAMEOutputUpdateState (output id, value), and an id's name with
+// MAMEOutputGetIDString (WM_COPYDATA, id 0 the game's name). One or the other, never both.
 
 #ifdef _WIN32
 #include <winsock2.h>
@@ -88,6 +94,7 @@ static char gameName[64] = "lindbergh";
 static int tcpPort;
 static int udpPort;
 static int lastError = 0; // why the last start failed, 0 when it did not
+static bool windowsMode = false; // the running sender is the Windows one (OUTPUTS_MODE = WINDOWS)
 
 // Known output values, sent to clients that connect later. Protected by stateMutex.
 static uint8_t gpo[NET_GPO_BYTES];
@@ -323,6 +330,30 @@ static void acceptClients(void)
     }
 }
 
+// The lines produced since last time, into *batch (grown as needed); *stop when the sender is to end after them
+static size_t takePending(char **batch, size_t *batchCap, bool *stop)
+{
+    SDL_LockMutex(stateMutex);
+    *stop = stopping;
+    size_t batchLen = pendingLen;
+    if (batchLen > *batchCap)
+    {
+        char *grown = (char *)SDL_realloc(*batch, batchLen);
+        if (grown)
+        {
+            *batch = grown;
+            *batchCap = batchLen;
+        }
+        else
+            batchLen = 0;
+    }
+    if (batchLen)
+        memcpy(*batch, pending, batchLen);
+    pendingLen = 0;
+    SDL_UnlockMutex(stateMutex);
+    return batchLen;
+}
+
 static int SDLCALL serverThreadMain(void *data)
 {
     (void)data;
@@ -334,24 +365,8 @@ static int SDLCALL serverThreadMain(void *data)
         acceptClients();
 
         // Take the lines produced since last time
-        SDL_LockMutex(stateMutex);
-        bool stop = stopping;
-        size_t batchLen = pendingLen;
-        if (batchLen > batchCap)
-        {
-            char *grown = (char *)SDL_realloc(batch, batchLen);
-            if (grown)
-            {
-                batch = grown;
-                batchCap = batchLen;
-            }
-            else
-                batchLen = 0;
-        }
-        if (batchLen)
-            memcpy(batch, pending, batchLen);
-        pendingLen = 0;
-        SDL_UnlockMutex(stateMutex);
+        bool stop;
+        size_t batchLen = takePending(&batch, &batchCap, &stop);
 
         int connected = 0;
         for (int i = 0; i < NET_MAX_CLIENTS; i++)
@@ -394,10 +409,246 @@ static void announceStart(void)
     netCloseSocket(s);
 }
 
+#ifdef _WIN32
+// MAME's Windows outputs (src/osd/windows/output.cpp): only the window's thread touches what follows
+#define WIN_OUTPUT_WINDOW "MAMEOutput"
+#define WIN_COPYDATA_ID_STRING 1
+#define WIN_NAME_MAX 32
+
+typedef struct
+{
+    HWND hwnd;
+    LPARAM id;
+} WinClient;
+
+static UINT omStart, omStop, omUpdateState, omRegister, omUnregister, omGetIdString;
+static HWND outputWindow = NULL;
+static SDL_Semaphore *windowReady = NULL; // the window made (or not), for the start
+static WinClient winClients[NET_MAX_CLIENTS];
+static int winClientCount = 0;
+static char (*winNames)[WIN_NAME_MAX] = NULL; // an output's id is its index + 1, given in the order first sent
+static int winNameCount = 0;
+static int winNameCapacity = 0;
+
+static int winNameId(const char *name)
+{
+    for (int i = 0; i < winNameCount; i++)
+        if (strcmp(winNames[i], name) == 0)
+            return i + 1;
+    if (winNameCount == winNameCapacity)
+    {
+        int capacity = winNameCapacity ? winNameCapacity * 2 : 64;
+        char(*grown)[WIN_NAME_MAX] = SDL_realloc(winNames, (size_t)capacity * WIN_NAME_MAX);
+        if (!grown)
+            return 0;
+        winNames = grown;
+        winNameCapacity = capacity;
+    }
+    SDL_strlcpy(winNames[winNameCount], name, WIN_NAME_MAX);
+    return ++winNameCount;
+}
+
+// Lines "name = value\r" as MAMEOutputUpdateState, to one client or (only NULL) to all; mame_start and mame_stop are
+// the window's broadcasts instead
+static void winSendLines(const char *lines, size_t len, HWND only)
+{
+    size_t start = 0;
+    while (start < len)
+    {
+        size_t end = start;
+        while (end < len && lines[end] != '\r')
+            end++;
+        char line[96];
+        size_t lineLen = end - start < sizeof(line) - 1 ? end - start : sizeof(line) - 1;
+        memcpy(line, lines + start, lineLen);
+        line[lineLen] = '\0';
+        start = end + 1;
+
+        char *equals = strstr(line, " = ");
+        if (!equals)
+            continue;
+        *equals = '\0';
+        if (strcmp(line, "mame_start") == 0 || strcmp(line, "mame_stop") == 0)
+            continue;
+        int id = winNameId(line);
+        LPARAM value = (LPARAM)SDL_atoi(equals + 3);
+        if (id == 0)
+            continue;
+        if (only)
+            PostMessageA(only, omUpdateState, (WPARAM)id, value);
+        else
+            for (int i = 0; i < winClientCount; i++)
+                PostMessageA(winClients[i].hwnd, omUpdateState, (WPARAM)id, value);
+    }
+}
+
+static void winSendIdString(HWND to, LPARAM id)
+{
+    const char *name = id == 0 ? gameName : (id > 0 && id <= winNameCount ? winNames[id - 1] : "");
+    struct
+    {
+        UINT32 id;
+        char string[WIN_NAME_MAX + 64];
+    } data;
+    data.id = (UINT32)id;
+    SDL_strlcpy(data.string, name, sizeof(data.string));
+    COPYDATASTRUCT copy;
+    copy.dwData = WIN_COPYDATA_ID_STRING;
+    copy.cbData = (DWORD)(sizeof(UINT32) + strlen(data.string) + 1);
+    copy.lpData = &data;
+    SendMessageA(to, WM_COPYDATA, (WPARAM)outputWindow, (LPARAM)&copy);
+}
+
+static LRESULT CALLBACK winOutputProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam)
+{
+    if (message == omRegister && message != 0)
+    {
+        HWND client = (HWND)wparam;
+        bool known = false;
+        for (int i = 0; i < winClientCount; i++)
+            known |= winClients[i].hwnd == client && winClients[i].id == lparam;
+        if (!known && winClientCount < NET_MAX_CLIENTS)
+        {
+            winClients[winClientCount].hwnd = client;
+            winClients[winClientCount].id = lparam;
+            winClientCount++;
+            log_info("Windows outputs: client registered");
+        }
+        char state[2048];
+        SDL_LockMutex(stateMutex);
+        size_t len = buildState(state, sizeof(state));
+        SDL_UnlockMutex(stateMutex);
+        winSendLines(state, len, client);
+        return 1;
+    }
+    if (message == omUnregister && message != 0)
+    {
+        for (int i = 0; i < winClientCount; i++)
+        {
+            if (winClients[i].hwnd == (HWND)wparam && winClients[i].id == lparam)
+            {
+                winClients[i] = winClients[--winClientCount];
+                log_info("Windows outputs: client unregistered");
+                break;
+            }
+        }
+        return 1;
+    }
+    if (message == omGetIdString && message != 0)
+    {
+        winSendIdString((HWND)wparam, lparam);
+        return 1;
+    }
+    return DefWindowProcA(hwnd, message, wparam, lparam);
+}
+
+static int SDLCALL windowThreadMain(void *data)
+{
+    (void)data;
+    HINSTANCE instance = GetModuleHandleA(NULL);
+    WNDCLASSA windowClass;
+    memset(&windowClass, 0, sizeof(windowClass));
+    windowClass.lpfnWndProc = winOutputProc;
+    windowClass.hInstance = instance;
+    windowClass.lpszClassName = WIN_OUTPUT_WINDOW;
+    if (!RegisterClassA(&windowClass) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+        lastError = (int)GetLastError();
+    else
+    {
+        outputWindow = CreateWindowExA(0, WIN_OUTPUT_WINDOW, WIN_OUTPUT_WINDOW, WS_OVERLAPPEDWINDOW, 0, 0, 1, 1, NULL,
+                                       NULL, instance, NULL);
+        if (!outputWindow)
+            lastError = (int)GetLastError();
+    }
+    SDL_SignalSemaphore(windowReady);
+    if (!outputWindow)
+        return 0;
+
+    winClientCount = 0;
+    PostMessageA(HWND_BROADCAST, omStart, (WPARAM)outputWindow, 0);
+    char *batch = NULL;
+    size_t batchCap = 0;
+    for (;;)
+    {
+        MSG message;
+        while (PeekMessageA(&message, NULL, 0, 0, PM_REMOVE))
+        {
+            TranslateMessage(&message);
+            DispatchMessageA(&message);
+        }
+        bool stop;
+        size_t batchLen = takePending(&batch, &batchCap, &stop);
+        if (batchLen)
+            winSendLines(batch, batchLen, NULL);
+        SDL_LockMutex(stateMutex);
+        clientCount = winClientCount;
+        SDL_UnlockMutex(stateMutex);
+        if (stop)
+            break;
+        MsgWaitForMultipleObjects(0, NULL, FALSE, NET_POLL_MS, QS_ALLINPUT);
+    }
+    PostMessageA(HWND_BROADCAST, omStop, (WPARAM)outputWindow, 0);
+    DestroyWindow(outputWindow);
+    outputWindow = NULL;
+    winClientCount = 0;
+    SDL_free(batch);
+    return 0;
+}
+#endif
+
+// The Windows sender's start: its window made on a thread of its own, which runs its messages
+static bool startWindows(void)
+{
+#ifdef _WIN32
+    omStart = RegisterWindowMessageA("MAMEOutputStart");
+    omStop = RegisterWindowMessageA("MAMEOutputStop");
+    omUpdateState = RegisterWindowMessageA("MAMEOutputUpdateState");
+    omRegister = RegisterWindowMessageA("MAMEOutputRegister");
+    omUnregister = RegisterWindowMessageA("MAMEOutputUnregister");
+    omGetIdString = RegisterWindowMessageA("MAMEOutputGetIDString");
+    if (!windowReady)
+        windowReady = SDL_CreateSemaphore(0);
+    lastError = 0;
+
+    SDL_LockMutex(stateMutex);
+    pendingLen = 0; // the clients get the known values when they register
+    clientCount = 0;
+    stopping = false;
+    running = true;
+    SDL_UnlockMutex(stateMutex);
+    serverThread = windowReady ? SDL_CreateThread(windowThreadMain, "WinOutputs", NULL) : NULL;
+    if (serverThread)
+        SDL_WaitSemaphore(windowReady);
+    if (!serverThread || !outputWindow)
+    {
+        log_error("Windows outputs: cannot make the MAMEOutput window (error %d)", lastError);
+        SDL_LockMutex(stateMutex);
+        stopping = true;
+        running = false;
+        SDL_UnlockMutex(stateMutex);
+        if (serverThread)
+            SDL_WaitThread(serverThread, NULL);
+        serverThread = NULL;
+        if (!lastError)
+            lastError = -1;
+        return false;
+    }
+    log_warn("Windows outputs: window MAMEOutput (game \"%s\")", gameName);
+    return true;
+#else
+    log_warn("Windows outputs (OUTPUTS_MODE = WINDOWS) exist only in the Windows version: no outputs sent");
+    lastError = -1;
+    return false;
+#endif
+}
+
 // The server's start: the ports read again from the settings, which the settings window may have changed
 static bool startServer(void)
 {
     EmulatorConfig *config = getConfig();
+    windowsMode = config->outputsMode == OUTPUTS_MODE_WINDOWS;
+    if (windowsMode)
+        return startWindows();
     tcpPort = config->outputsNetworkPort;
     udpPort = config->outputsNetworkUdpPort;
     lastError = 0;
@@ -499,15 +750,18 @@ static void stopServer(void)
     SDL_WaitThread(serverThread, NULL); // the thread flushes mame_stop before it ends
     serverThread = NULL;
 
-    for (int i = 0; i < NET_MAX_CLIENTS; i++)
-        closeClient(&clients[i]);
-    netCloseSocket(listenSocket);
-    listenSocket = NET_INVALID_SOCKET;
+    if (!windowsMode)
+    {
+        for (int i = 0; i < NET_MAX_CLIENTS; i++)
+            closeClient(&clients[i]);
+        netCloseSocket(listenSocket);
+        listenSocket = NET_INVALID_SOCKET;
+    }
     SDL_LockMutex(stateMutex);
     pendingLen = 0;
     clientCount = 0;
     SDL_UnlockMutex(stateMutex);
-    log_warn("Network outputs: stopped");
+    log_warn(windowsMode ? "Windows outputs: stopped" : "Network outputs: stopped");
 }
 
 void netOutputsInit(void)
@@ -556,6 +810,7 @@ void netOutputsGetStatus(NetOutputsStatus *status)
     status->running = running;
     status->clients = clientCount;
     SDL_UnlockMutex(stateMutex);
+    status->windows = running || lastError ? windowsMode : getConfig()->outputsMode == OUTPUTS_MODE_WINDOWS;
     status->tcpPort = running || lastError ? tcpPort : getConfig()->outputsNetworkPort;
     status->udpPort = running ? udpPort : getConfig()->outputsNetworkUdpPort;
     status->error = lastError;

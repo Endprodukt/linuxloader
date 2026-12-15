@@ -250,7 +250,40 @@ msgid "Outputs and network"
 msgstr ""
 
 #: src/loader/gui/guiCommon.cpp
-msgid "Send the network outputs (OUTPUTS_NETWORK)"
+msgid "Send the outputs (OUTPUTS_NETWORK)"
+msgstr ""
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Network (TCP/UDP)"
+msgstr ""
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Windows (MAME window messages)"
+msgstr ""
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Outputs sent by (OUTPUTS_MODE)"
+msgstr ""
+
+#: src/loader/gui/guiCommon.cpp
+msgid ""
+"Windows: the outputs as MAME's Windows version sends them, for older tools "
+"that read only those (MAMEHooker...). Windows version only. One or the "
+"other, not both."
+msgstr ""
+
+#: src/loader/gui/guiCommon.cpp
+#, c-format
+msgid "[Outputs] OUTPUTS_MODE = %s, saved to %s"
+msgstr ""
+
+#: src/loader/gui/guiCommon.cpp
+#, c-format
+msgid "Windows outputs on: window MAMEOutput, %d tool(s) registered."
+msgstr ""
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Windows outputs off: the MAMEOutput window could not be made."
 msgstr ""
 
 #: src/loader/gui/guiCommon.cpp
