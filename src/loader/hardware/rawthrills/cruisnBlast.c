@@ -19,6 +19,7 @@
 #include <windows.h>
 
 #include <direct.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -550,8 +551,152 @@ static void setViewProjHook(uint8_t *camera)
     projection[12] = saved[3];
 }
 
+// Cars put in the Lamborghinis' places by a data mod ("2.31": the same program as 1.25, its veneno, diablo and
+// countach.g5 and translation.csv replaced: a Cadillac Eldorado, Corvettes of 1959 and the Sting Ray), their driver
+// still placed by the Lamborghini's seat animation (jakeanim.g5, RTCar::AddCarCharacter) and the inside view by its
+// eye (RTCarCamera::NonStep's table, per car type): both too low in these taller cars. Raised here, the cars told by
+// their name in translation.csv (STR_CAR_SEL2_LOGO_<car>_LINE1 no longer "Lamborghini").
+#define CB_RAISE_TYPES 23
+static float raiseBy[CB_RAISE_TYPES], forwardBy[CB_RAISE_TYPES]; // the driver, metres up and forward, per car type
+static void *(*racerAtId)(unsigned int id);
+static int (*racerCarType)(void *racer);
+static void (*addCarCharacterOrig)(uint8_t *car, char *a, char *b, char *c, char *d, char *e, unsigned long seat);
+static struct
+{
+    uint8_t *car;
+    unsigned long seat;
+    void *odr;
+    float up, forward;
+} raised[16];
+
+static int raisedOdr(uint8_t *odr)
+{
+    for (int i = 0; i < 16; i++)
+        if (raised[i].odr == odr && *(void **)(raised[i].car + 0xf0 + raised[i].seat * 4) == odr)
+            return i;
+    return -1;
+}
+
+static void addCarCharacterHook(uint8_t *car, char *a, char *b, char *c, char *d, char *e, unsigned long seat)
+{
+    addCarCharacterOrig(car, a, b, c, d, e, seat);
+    if (!car || seat > 4)
+        return;
+    void *odr = *(void **)(car + 0xf0 + seat * 4);
+    unsigned int id = *(unsigned int *)(car + 0xfa0);
+    void *racer = id <= 0x3f ? racerAtId(id) : NULL;
+    int type = racer ? racerCarType(racer) : -1;
+    int known = type >= 0 && type < CB_RAISE_TYPES;
+    float up = known ? raiseBy[type] : 0.0f, forward = known ? forwardBy[type] : 0.0f;
+    static int next = 0;
+    for (int i = 0; i < 16; i++)
+        if (raised[i].odr == odr || (raised[i].car == car && raised[i].seat == seat))
+            raised[i].odr = NULL; // a character made again, or another in that seat
+    if (!odr || (up == 0.0f && forward == 0.0f))
+        return;
+    raised[next].car = car;
+    raised[next].seat = seat;
+    raised[next].odr = odr;
+    raised[next].up = up;
+    raised[next].forward = forward;
+    next = (next + 1) % 16;
+}
+
+// The name of each Lamborghini place in the game's English texts (UTF-16): raised when it is no longer one
+static void installRaisedCars(void)
+{
+    static const struct
+    {
+        int type;
+        const char *key;
+        // Metres, tried in the Eldorado: the driver's hands at the wheel, the inside view showing a strip of the
+        // car's front as in the others (not through its windscreen)
+        float driver, driverForward, eye, eyeForward;
+    } places[] = {{16, "STR_CAR_SEL2_LOGO_DIABLO_LINE1,", 0.3f, 0.2f, 0.6f, 0.3f},
+                  {17, "STR_CAR_SEL2_LOGO_VENENO_LINE1,", 0.3f, 0.2f, 0.6f, 0.3f},
+                  {18, "STR_CAR_SEL2_LOGO_COUNTACH_LINE1,", 0.3f, 0.2f, 0.6f, 0.3f}};
+    char path[1200];
+    snprintf(path, sizeof(path), "%s\\g5\\race\\data\\translation\\english\\translation.csv", gameDir);
+    FILE *file = fopen(path, "rb");
+    if (!file)
+        return;
+    static char text[1 << 19];
+    size_t length = 0;
+    int c0, c1;
+    while (length < sizeof(text) - 1 && (c0 = fgetc(file)) != EOF && (c1 = fgetc(file)) != EOF)
+        text[length++] = c1 ? '?' : (char)c0; // UTF-16LE, the ASCII kept
+    text[length] = 0;
+    fclose(file);
+    float eyeUp[CB_RAISE_TYPES] = {0}, eyeForward[CB_RAISE_TYPES] = {0};
+    int any = 0;
+    for (size_t i = 0; i < sizeof(places) / sizeof(places[0]); i++)
+    {
+        const char *line = strstr(text, places[i].key);
+        if (!line || strncmp(line + strlen(places[i].key), "Lamborghini", 11) == 0)
+            continue;
+        raiseBy[places[i].type] = places[i].driver;
+        forwardBy[places[i].type] = places[i].driverForward;
+        eyeUp[places[i].type] = places[i].eye;
+        eyeForward[places[i].type] = places[i].eyeForward;
+        any = 1;
+        char name[64];
+        sscanf(line + strlen(places[i].key), "%63[^,]", name);
+        log_warn("Cruis'n Blast: car type %d is a %s, its driver and inside view moved to its seat", places[i].type, name);
+    }
+    if (!any)
+        return;
+    *(void **)&racerAtId = findStaticFnAddr("_ZN5Racer4atIdEm");
+    *(void **)&racerCarType = findStaticFnAddr("_ZN5Racer7carTypeEv");
+    void *add = findStaticFnAddr("_ZN5RTCar15AddCarCharacterEPcS0_S0_S0_S0_m");
+    // push ebp, edi, esi, ebx; sub esp, imm32: 10 bytes
+    if (racerAtId && racerCarType && add && memcmp(add, "\x55\x57\x56\x53\x81\xec", 6) == 0)
+        *(void **)&addCarCharacterOrig = trampolineHook(add, (void *)addCarCharacterHook, 10);
+    if (!addCarCharacterOrig)
+        log_warn("Cruis'n Blast: RTCar::AddCarCharacter not hooked, the drivers left as they are");
+    // The inside view's eye per car type: RTCarCamera::NonStep's "mov esi, table" (23 x, y, z; Aventador 0, 1, 0.8)
+    const uint8_t *step = findStaticFnAddr("_ZN11RTCarCamera7NonStepEv");
+    float *eye = step && step[0x34] == 0xbe ? *(float **)(step + 0x35) : NULL;
+    if (!eye || eye[1] != 1.0f || eye[2] != 0.8f)
+    {
+        log_warn("Cruis'n Blast: the inside view's table not found, left as it is");
+        return;
+    }
+    DWORD old;
+    if (VirtualProtect(eye, CB_RAISE_TYPES * 3 * sizeof(float), PAGE_READWRITE, &old))
+    {
+        for (int type = 0; type < CB_RAISE_TYPES; type++)
+        {
+            eye[type * 3 + 1] += eyeUp[type];
+            eye[type * 3 + 2] += eyeForward[type];
+        }
+        VirtualProtect(eye, CB_RAISE_TYPES * 3 * sizeof(float), old, &old);
+    }
+}
+
 static void setModelOdrHook(uint8_t *odr)
 {
+    // A raised driver (installRaisedCars): moved up along its own up axis while its matrix is given
+    int found = odr && addCarCharacterOrig && *(uint32_t *)(odr + 0x510) ? raisedOdr(odr) : -1;
+    if (found >= 0)
+    {
+        // Along its own axes: up (the matrix's 2nd column) and forward (its 3rd)
+        float *m = (float *)(odr + 0x4d0);
+        float saved[3] = {m[12], m[13], m[14]};
+        float shift[2] = {raised[found].up, raised[found].forward};
+        for (int axis = 0; axis < 2; axis++)
+        {
+            const float *v = m + 4 + axis * 4;
+            float length = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+            if (length > 0.0f)
+                for (int k = 0; k < 3; k++)
+                    m[12 + k] += v[k] / length * shift[axis];
+        }
+        setModelOdrOrig(odr);
+        m[12] = saved[0];
+        m[13] = saved[1];
+        m[14] = saved[2];
+        return;
+    }
     float *model = (odr && hudLayer && *(uint32_t *)(odr + 0x510)) ? (float *)(odr + 0x4d0) : NULL;
     float x = model ? model[12] : 0.0f, width = model ? model[0] : 0.0f, shift = 0.0f;
     if (model)
@@ -653,6 +798,7 @@ void cruisnBlastInstall(void)
     hook("Wheel_Set", (void *)wheelSet);
     installControls();
     installUltraWide();
+    installRaisedCars();
     static const char *const wheel[] = {"Wheel_Init",      "Wheel_EnablePWM",  "Wheel_DisablePWM", "Wheel_Shutdown", "Wheel_EnableWDT",
                                         "Wheel_DisableWDT", "Wheel_TwiddleWDT", "Wheel_SetData",    "Wheel_SetControl"};
     for (size_t i = 0; i < sizeof(wheel) / sizeof(wheel[0]); i++)
