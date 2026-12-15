@@ -140,7 +140,7 @@ bool scanGame(const fs::directory_entry &dir, const fs::path &programDir, GameEn
             break;
         }
     }
-    const std::string folderName = dir.path().filename().string();
+    const std::string folderName = dir.path().filename().u8string(); // UTF-8, as the titles: fs::u8path of it later
     if (data)
     {
         entry.title = data->gameTitle;
@@ -158,7 +158,7 @@ bool scanGame(const fs::directory_entry &dir, const fs::path &programDir, GameEn
     }
     entry.config = firstExisting({dir.path() / "linuxloader.ini",
                                   entry.shortTitle.empty() ? fs::path() : programDir / (entry.shortTitle + ".ini"),
-                                  programDir / (folderName + ".ini")});
+                                  programDir / fs::u8path(folderName + ".ini")});
     return true;
 }
 
@@ -591,7 +591,9 @@ struct Picker
                 selected = sel;
                 scrollToSelected = true;
             }
-            if (pressed(ImGuiKey_Enter) || pressed(ImGuiKey_KeypadEnter) || pressed(ImGuiKey_GamepadFaceDown))
+            // Without repeat: an Enter held on a menu item would otherwise launch the game once the menu is closed
+            auto pressedOnce = [](ImGuiKey key) { return ImGui::IsKeyPressed(key, false); };
+            if (pressedOnce(ImGuiKey_Enter) || pressedOnce(ImGuiKey_KeypadEnter) || pressedOnce(ImGuiKey_GamepadFaceDown))
                 launch = selected;
             if ((ImGui::IsKeyPressed(ImGuiKey_O, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceUp, false)) && entries[selected].crc)
                 optionsRequest = selected;
