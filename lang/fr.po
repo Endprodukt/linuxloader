@@ -258,8 +258,8 @@ msgid "Vertical sync"
 msgstr "Synchronisation verticale"
 
 #: src/loader/gui/guiCommon.cpp
-msgid "Removes tearing. On a 60 Hz screen the frame rate limit can then be turned off."
-msgstr "Supprime le déchirement de l'image. Sur un écran à 60 Hz, la limite de la fréquence d'images peut alors être désactivée."
+msgid "Removes tearing. With the screen at the target frame rate (60 Hz) the limit is then left out; on a faster screen turn the limit off, or the game may run slow."
+msgstr "Supprime le déchirement de l'image. Si l'écran est à la fréquence cible (60 Hz), la limite est alors ignorée ; sur un écran plus rapide, désactivez la limite, sinon le jeu peut ralentir."
 
 #: src/loader/gui/guiCommon.cpp
 msgid "Show the frame rate (F12)"
