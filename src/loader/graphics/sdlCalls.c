@@ -508,15 +508,19 @@ static void sdlFullscreenMode(void)
     int mode = getConfig()->displayMode;
     if (mode == DISPLAY_FULLSCREEN || mode == DISPLAY_FULLSCREEN_STRETCH)
     {
+        // The screen at the internal resolution chosen (WIDTH x HEIGHT, AUTO: the game's own), whatever size the game
+        // draws at: a game that keeps its own size is fitted to it (blitPresent)
+        int width = getConfig()->width > 0 ? getConfig()->width : gWidth;
+        int height = getConfig()->height > 0 ? getConfig()->height : gHeight;
         SDL_DisplayMode closest;
-        if (SDL_GetClosestFullscreenDisplayMode(SDL_GetDisplayForWindow(g_SdlWindow), gWidth, gHeight, 0.0f, false,
+        if (SDL_GetClosestFullscreenDisplayMode(SDL_GetDisplayForWindow(g_SdlWindow), width, height, 0.0f, false,
                                                 &closest) &&
             SDL_SetWindowFullscreenMode(g_SdlWindow, &closest))
         {
             log_info("Full screen at %dx%d, %.2f Hz", closest.w, closest.h, closest.refresh_rate);
             return;
         }
-        log_warn("No screen mode for %dx%d (%s): borderless full screen at the desktop's resolution", gWidth, gHeight,
+        log_warn("No screen mode for %dx%d (%s): borderless full screen at the desktop's resolution", width, height,
                  SDL_GetError());
     }
     SDL_SetWindowFullscreenMode(g_SdlWindow, NULL);
