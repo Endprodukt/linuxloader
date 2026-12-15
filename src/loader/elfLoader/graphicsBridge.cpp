@@ -267,7 +267,6 @@ namespace GraphicsBridge
         MAP("glXGetProcAddressARB", bridgeGlxGetProcAddress);
         MAP("glXGetProcAddress", bridgeGlxGetProcAddress);
         MAP("glXQueryExtension", bridgeGlxQueryExtension);
-        MAP("glXSwapIntervalSGI", bridgeGlxSwapInterval);
         MAP("glXQueryExtension", bridgeGlxQueryExtension);
         MAP("glXQueryExtensionsString", bridgeGlxQueryExtensionsString);
         MAP("glXQueryServerString", bridgeGlxQueryServerString);

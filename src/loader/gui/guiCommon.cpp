@@ -667,6 +667,19 @@ void drawSettings(bool *open, std::string &configFile, bool inGame)
                 cfg->fpsLimiter = limiter;
             ImGui::SliderFloat(tr("Target frame rate"), &cfg->fpsTarget, 30.0f, 120.0f, "%.1f");
             restartNote(inGame);
+
+            // VSYNC: in game the settings are drawn on the game's thread with its GL context current, so the swap
+            // interval changes at once; at the next start applyVsync sets it from the config
+            bool vsync = cfg->vsync != 0;
+            if (ImGui::Checkbox(tr("Vertical sync"), &vsync))
+            {
+                cfg->vsync = vsync;
+                if (inGame)
+                    SDL_GL_SetSwapInterval(vsync ? 1 : 0);
+            }
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", tr("Removes tearing. On a 60 Hz screen the frame rate limit can then be turned off."));
+            ImGui::PopTextWrapPos();
             bool overlay = cfg->fpsOverlayEnabled != 0;
             if (ImGui::Checkbox(tr("Show the frame rate (F12)"), &overlay))
             {
@@ -894,6 +907,7 @@ bool saveSettings(const std::string &configFile)
                                      {"Display", "SCALING_FILTER", cfg->scalingFilterNearest ? "NEAREST" : "LINEAR"},
                                      {"Display", "FPS_LIMITER_ENABLED", cfg->fpsLimiter ? "true" : "false"},
                                      {"Display", "FPS_TARGET", number},
+                                     {"Display", "VSYNC", cfg->vsync < 0 ? "-1" : (cfg->vsync ? "true" : "false")},
                                      {"Display", "FPS_OVERLAY_ENABLED", cfg->fpsOverlayEnabled ? "true" : "false"},
                                      {"Display", "HIDE_CURSOR", cfg->hideCursor ? "true" : "false"},
                                      {"Input", "BUTTONS_FROM_ONE", cfg->buttonsFromOne ? "true" : "false"},

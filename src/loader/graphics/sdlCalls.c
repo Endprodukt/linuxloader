@@ -278,10 +278,11 @@ void startSDL()
         log_error("OpenGL context could not be created! SDL_Error: %s\n", SDL_GetError());
         exit(EXIT_FAILURE);
     }
+    applyVsync(g_SdlContext);
 
     // With the FPS limiter on it is the only frame clock; driver vsync on top of it would drift
-    // against it and drop frames.
-    if (getConfig()->fpsLimiter)
+    // against it and drop frames. The VSYNC option, when set, takes precedence over this.
+    if (getConfig()->fpsLimiter && getConfig()->vsync == 0)
         SDL_GL_SetSwapInterval(0);
 
     if (getConfig()->showDebugMessages)
@@ -460,6 +461,30 @@ SDL_GLContext getSDLContext()
 int makeSDLCurrent(SDL_Window *win, SDL_GLContext ctx)
 {
     return SDL_GL_MakeCurrent(win, ctx);
+}
+
+/* Sets the VSYNC option of the config on the current context (once per context).
+   Does nothing when VSYNC is false, so the driver keeps deciding as before. */
+void applyVsync(SDL_GLContext ctx)
+{
+    static SDL_GLContext lastCtx = NULL;
+    int vsync = getConfig()->vsync;
+
+    if (vsync == 0 || ctx == NULL || ctx == lastCtx)
+        return;
+    lastCtx = ctx;
+
+    if (vsync < 0 && !SDL_GL_SetSwapInterval(-1))
+    {
+        log_warn("Adaptive VSync not supported (%s), using normal VSync", SDL_GetError());
+        vsync = 1;
+    }
+    if (vsync > 0 && !SDL_GL_SetSwapInterval(1))
+    {
+        log_warn("Could not enable VSync: %s", SDL_GetError());
+        return;
+    }
+    log_info("VSync %s on GL context %p", vsync < 0 ? "adaptive" : "on", ctx);
 }
 
 void sdlQuit()
