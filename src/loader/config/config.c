@@ -32,10 +32,11 @@ const char *GameRegionStrings[] = {"Japan", "US", "Export"};
 const char *GpuTypeStrings[] = {"Auto Detection", "NVIDIA", "AMD", "ATI", "INTEL", "Unknown", "ERROR_GPU"};
 
 // The games whose ultra wide picture was tested (renderScale.c): their 3D view as wide as the internal resolution,
-// their HUD and menus at 16:9 in the middle
+// their HUD and menus at the game's own shape in the middle
 int ultraWideGame(void)
 {
-    return getConfig()->crc32 == CRUISN_BLAST;
+    uint32_t crc = getConfig()->crc32;
+    return crc == CRUISN_BLAST || crc == OUTRUN_2_SP_SDX_SBMB || crc == OUTRUN_2_SP_SDX_SBMB_REVA; // OutRun: patchResolution.c
 }
 
 // In a game whose ultra wide picture was tested (ultraWideGame), an internal resolution wider than 16:9 (the
