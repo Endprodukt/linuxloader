@@ -669,16 +669,20 @@ void drawSettings(bool *open, std::string &configFile, bool inGame)
             restartNote(inGame);
 
             // VSYNC: in game the settings are drawn on the game's thread with its GL context current, so the swap
-            // interval changes at once; at the next start applyVsync sets it from the config
+            // interval changes at once; at the next start applyVsync sets it from the config. Ticked again, it comes
+            // back as it was (adaptive, -1, stays adaptive)
+            static int vsyncOn = 1;
+            if (cfg->vsync != 0)
+                vsyncOn = cfg->vsync;
             bool vsync = cfg->vsync != 0;
             if (ImGui::Checkbox(tr("Vertical sync"), &vsync))
             {
-                cfg->vsync = vsync;
-                if (inGame)
+                cfg->vsync = vsync ? vsyncOn : 0;
+                if (inGame && !(vsync && vsyncOn < 0 && SDL_GL_SetSwapInterval(-1)))
                     SDL_GL_SetSwapInterval(vsync ? 1 : 0);
             }
             ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextDisabled("%s", tr("Removes tearing. On a 60 Hz screen the frame rate limit can then be turned off."));
+            ImGui::TextDisabled("%s", tr("Removes tearing. With the screen at the target frame rate (60 Hz) the limit is then left out; on a faster screen turn the limit off, or the game may run slow."));
             ImGui::PopTextWrapPos();
             bool overlay = cfg->fpsOverlayEnabled != 0;
             if (ImGui::Checkbox(tr("Show the frame rate (F12)"), &overlay))
