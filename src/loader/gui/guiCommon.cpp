@@ -53,6 +53,7 @@ std::string g_outputsSaved; // where the network outputs' box wrote its choice
 // LOG_FILE as the next run reads it (log/logFile.c), read once: the write folder's root, the settings file, the choice
 std::string g_logRoot, g_logSettings, g_logSaved;
 int g_logFileShown = -1;
+SettingsForGame *g_forGame = nullptr; // the picker's window for one game, while drawSettings draws it
 
 // The list's tooltip: the games patchResolution.c resizes, and their limits
 const char *internalResolutionGames = N_(
@@ -498,7 +499,7 @@ void renderFrame(int width, int height)
     ImGui_ImplOpenGL2_RenderDrawData(ImGui::GetDrawData());
 }
 
-void drawSettings(bool *open, std::string &configFile, bool inGame, bool forGame)
+void drawSettings(bool *open, std::string &configFile, bool inGame, SettingsForGame *forGame)
 {
     EmulatorConfig *cfg = getConfig();
     const ImGuiViewport *viewport = ImGui::GetMainViewport();
@@ -517,6 +518,13 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, bool forGame
     {
         ImGui::End();
         return;
+    }
+    g_forGame = forGame;
+    // LOG_FILE read again for the file of this opening (another game's in the picker)
+    if (ImGui::IsWindowAppearing())
+    {
+        g_logFileShown = -1;
+        g_logSaved.clear();
     }
     // Kept inside the game's window: one made smaller after the settings opened left them out of sight
     {
@@ -693,7 +701,7 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, bool forGame
         // The options of the game being run, from its module's table (config/gameOptions.c)
         if ((inGame || forGame) && ImGui::BeginTabItem(tr("Game options")))
         {
-            drawGameOptionsTab(configFile, forGame);
+            drawGameOptionsTab(configFile, forGame != nullptr);
             ImGui::EndTabItem();
         }
 
@@ -825,16 +833,22 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, bool forGame
     ImGui::EndChild();
 
     ImGui::Separator();
+    const bool readOnly = forGame && forGame->readOnly;
+    ImGui::BeginDisabled(readOnly);
     if (ImGui::Button(tr("Save")))
     {
         char message[1200];
         bool controlsWritten = false;
-        if (!saveSettings(configFile))
+        if (!settingsPrepare(configFile) || !saveSettings(configFile))
             snprintf(message, sizeof(message), tr("Cannot write %s"), configFile.c_str());
         else if (!controlsSave(inGame, &controlsWritten))
             snprintf(message, sizeof(message), tr("Cannot write %s"), "controls.ini");
         else
+        {
             snprintf(message, sizeof(message), controlsWritten ? tr("Saved to %s and controls.ini") : tr("Saved to %s"), configFile.c_str());
+            if (forGame)
+                forGame->saved = true;
+        }
         g_status = message;
     }
     // The game's own file, <short name>.ini beside the settings file: a copy of it the first time (its other settings
@@ -848,8 +862,10 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, bool forGame
             namespace fs = std::filesystem;
             fs::path own = fs::path(configFile).parent_path() / (std::string(shortTitle) + ".ini");
             std::error_code error;
-            if (!fs::exists(own, error) && fs::exists(configFile, error))
-                fs::copy_file(configFile, own, error);
+            // A copy of the settings file, or of the one the write folder's copy would be made from
+            const std::string from = forGame && !forGame->copyFrom.empty() && !fs::exists(configFile, error) ? forGame->copyFrom : configFile;
+            if (!fs::exists(own, error) && fs::exists(from, error))
+                fs::copy_file(from, own, error);
             char message[1200];
             bool controlsWritten = false;
             if (error || !saveSettings(own.string()))
@@ -857,12 +873,24 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, bool forGame
             else
             {
                 configFile = own.string(); // the next saves go there too
+                if (forGame)
+                {
+                    forGame->copyFrom.clear();
+                    forGame->saved = true;
+                }
                 controlsSave(inGame, &controlsWritten);
                 snprintf(message, sizeof(message), tr("Saved to %s (this game only)"), configFile.c_str());
             }
             g_status = message;
         }
     }
+    ImGui::EndDisabled();
+    if (readOnly)
+    {
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", tr("Nothing is saved: the write folder cannot be written."));
+    }
+    g_forGame = nullptr;
     ImGui::SameLine();
     if (ImGui::Button(tr("Close")))
         *open = false;
@@ -915,13 +943,32 @@ bool saveSettings(const std::string &configFile)
     return settingsUpdate(configFile, values);
 }
 
+bool settingsPrepare(const std::string &configFile)
+{
+    if (!g_forGame)
+        return true;
+    if (g_forGame->readOnly)
+        return false;
+    namespace fs = std::filesystem;
+    std::error_code error;
+    if (!g_forGame->copyFrom.empty() && !fs::exists(configFile, error))
+    {
+        fs::copy_file(g_forGame->copyFrom, configFile, error);
+        if (error)
+            return false;
+    }
+    g_forGame->copyFrom.clear();
+    g_forGame->saved = true;
+    return true;
+}
+
 bool switchOutputs(bool on, const std::string &configFile, std::string *saved)
 {
     bool started = netOutputsEnable(on);
     getConfig()->outputsNetwork = on; // the choice, kept even when the port could not be opened
     const char *value = on ? "true" : "false";
     char message[1200];
-    if (settingsUpdate(configFile, {{"Outputs", "OUTPUTS_NETWORK", value}}))
+    if (settingsPrepare(configFile) && settingsUpdate(configFile, {{"Outputs", "OUTPUTS_NETWORK", value}}))
         snprintf(message, sizeof(message), tr("[Outputs] OUTPUTS_NETWORK = %s, saved to %s"), value, configFile.c_str());
     else
         snprintf(message, sizeof(message), tr("Cannot write %s"), configFile.c_str());

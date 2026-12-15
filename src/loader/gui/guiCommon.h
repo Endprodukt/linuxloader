@@ -33,9 +33,18 @@ void useLanguage(const char *language);
 // becomes the game's own file once "Save for this game" wrote it.
 // forGame: the picker's window for one game (its settings loaded, loadGameConfigFile), not running: its Game options
 // and "Save for this game" as in the game, the picker's own page left out
-void drawSettings(bool *open, std::string &configFile, bool inGame, bool forGame = false);
+struct SettingsForGame
+{
+    std::string copyFrom; // the write folder's copy of the settings not made yet: made from this file at the first save
+    bool readOnly = false; // the write folder cannot be written: nothing is saved
+    bool saved = false;    // set once a save wrote a file
+};
+void drawSettings(bool *open, std::string &configFile, bool inGame, SettingsForGame *forGame = nullptr);
 // Writes the settings to configFile, keeping its other lines and comments.
 bool saveSettings(const std::string &configFile);
+// Before a write to configFile from the settings window: in the picker's window for one game, false when its write
+// folder cannot be written, else the write folder's copy of the settings made the first time (SettingsForGame)
+bool settingsPrepare(const std::string &configFile);
 
 // Sets section/key = value in an ini file, keeping its other lines and comments.
 struct IniValue
