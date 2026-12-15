@@ -518,7 +518,7 @@ static void hook(const char *name, void *replacement)
 //   set; not the bars and backgrounds scaled up from their texture) in the frame's outer quarters moved to that side
 //   by the room gained: the HUD at the screen's edges. A picture over the whole frame is widened to the wide one.
 // - Before it (attract, the first menus, whose pictures slide in from beyond the frame): the 2D at 16:9 in the
-//   middle, the rest black.
+//   middle, the rest black. The attract movies and titles are not drawn there: still stretched to the full width.
 // The game's own copies of the matrices are left as they were.
 static void (*setViewProjOrig)(uint8_t *camera);
 static int (*renderLayerOrig)(uint8_t *layer, int arg);

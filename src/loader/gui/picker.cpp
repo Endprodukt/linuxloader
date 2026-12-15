@@ -37,6 +37,7 @@ extern "C" SDLControllers sdlJoysticks;
 
 #ifdef _WIN32
 #include <windows.h>
+#include <shellapi.h> // ShellExecuteW, left out by WIN32_LEAN_AND_MEAN
 #endif
 
 namespace fs = std::filesystem;
@@ -325,7 +326,7 @@ void launchGame(const GameEntry &entry, const std::string &programPath, const fs
 bool writeLaunchFile(const GameEntry &entry, const fs::path &programPath, const fs::path &programDir, std::string &message)
 {
     std::string name;
-    for (char c : entry.title.empty() ? fs::path(entry.folder).filename().string() : entry.title)
+    for (char c : entry.title.empty() ? fs::path(entry.folder).filename().u8string() : entry.title)
         if (!strchr("<>:\"/\\|?*", c) && (unsigned char)c >= 32)
             name += c;
     while (!name.empty() && (name.back() == ' ' || name.back() == '.'))
@@ -341,7 +342,7 @@ bool writeLaunchFile(const GameEntry &entry, const fs::path &programPath, const 
             out += c == '%' ? std::string("%%") : std::string(1, c);
         return out + "\"";
     };
-    const fs::path file = programDir / fs::u8path(name + ".bat");
+    const std::string extension = ".bat";
     std::string body = "@echo off\r\nchcp 65001 >nul\r\ncd /d \"%~dp0\"\r\nstart \"\" \"%~dp0" +
                        programPath.filename().u8string() + "\"";
     if (!entry.config.empty())
@@ -354,18 +355,32 @@ bool writeLaunchFile(const GameEntry &entry, const fs::path &programPath, const 
             out += c == '\'' ? std::string("'\\''") : std::string(1, c);
         return out + "'";
     };
-    const fs::path file = programDir / fs::u8path(name + ".sh");
+    const std::string extension = ".sh";
     std::string body = "#!/bin/sh\ncd \"$(dirname \"$0\")\" || exit 1\nexec ./" + programPath.filename().u8string();
     if (!entry.config.empty())
         body += " -c " + quoted(fs::path(entry.config).u8string());
     body += " " + quoted(fs::path(entry.elf).u8string()) + "\n";
 #endif
+    // Another game's file of that name (the same title) or one changed by hand is kept: "<name> (2)" and so on. The
+    // same game's own file, unchanged, is written again.
+    fs::path file;
+    for (int n = 1;; n++)
+    {
+        file = programDir / fs::u8path(n == 1 ? name + extension : name + " (" + std::to_string(n) + ")" + extension);
+        std::error_code ec;
+        if (!fs::exists(file, ec))
+            break;
+        std::ifstream in(file, std::ios::binary);
+        std::string existing((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        if (existing == body)
+            break;
+    }
     std::ofstream out(file, std::ios::binary | std::ios::trunc);
     out << body;
     out.close();
     if (!out)
     {
-        snprintf(text, sizeof(text), gui::tr("Cannot write %s"), file.string().c_str());
+        snprintf(text, sizeof(text), gui::tr("Cannot write %s"), file.u8string().c_str());
         message = text;
         return false;
     }
@@ -373,7 +388,7 @@ bool writeLaunchFile(const GameEntry &entry, const fs::path &programPath, const 
     std::error_code ec;
     fs::permissions(file, fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec, fs::perm_options::add, ec);
 #endif
-    snprintf(text, sizeof(text), gui::tr("Launch file created: %s"), file.string().c_str());
+    snprintf(text, sizeof(text), gui::tr("Launch file created: %s"), file.u8string().c_str());
     message = text;
     return true;
 }
@@ -405,10 +420,10 @@ struct Picker
     int optionsRequest = -1;
     bool optionsOpen = false;
     bool optionsFocus = false;
-    std::string optionsFile;     // the file read and written
-    std::string optionsCopyFrom; // the write folder's copy not made yet: made from this file at the first save
+    std::string optionsFile; // the file read and written
     std::string optionsWriteRoot;
-    bool optionsReadOnly = false; // the write folder cannot be written: nothing is saved
+    gui::SettingsForGame optionsSave; // the write folder's copy made at the first save, nothing saved when it is unusable
+    std::string pickerConfigFile;     // the picker's own settings file, read again when the window saved
     EmulatorConfig pickerConfig;
 
     // <short name>.ini beside a linuxloader.ini, the game's own settings, read in its place when it is there (config.c)
@@ -435,9 +450,8 @@ struct Picker
     {
         std::error_code ec;
         const std::string first = !entry.config.empty() ? entry.config : fs::is_regular_file(configFile, ec) ? configFile : std::string();
-        optionsCopyFrom.clear();
+        optionsSave = gui::SettingsForGame();
         optionsWriteRoot.clear();
-        optionsReadOnly = false;
         char root[1024];
         if (!writeDirRootFor(NULL, first.c_str(), root, sizeof(root)))
         {
@@ -449,7 +463,7 @@ struct Picker
         char reason[160];
         if (!writeDirUsable(root, reason, sizeof(reason)))
         {
-            optionsReadOnly = true;
+            optionsSave.readOnly = true;
             readFile = gameOwnFile(first, entry.shortTitle);
             optionsFile = readFile;
             return;
@@ -461,7 +475,7 @@ struct Picker
         else
         {
             readFile = first; // the copy, not made yet, would be this file
-            optionsCopyFrom = first;
+            optionsSave.copyFrom = first;
         }
         optionsFile = own;
     }
@@ -471,6 +485,7 @@ struct Picker
         if (optionsOpen || entry.crc == 0)
             return;
         pickerConfig = *getConfig();
+        pickerConfigFile = configFile;
         std::string readFile;
         findOptionsFile(entry, configFile, readFile);
         if (loadGameConfigFile(readFile.c_str(), entry.crc) != 0)
@@ -487,27 +502,25 @@ struct Picker
         if (!optionsOpen)
             return;
         *getConfig() = pickerConfig;
+        // A save may have written the picker's own file (a game without its own): read again, so that a later save
+        // of the picker's settings keeps it
+        if (optionsSave.saved)
+            loadConfigFile(pickerConfigFile.c_str());
         optionsOpen = false;
         ImGui::GetIO().ClearInputKeys(); // the key that closed it does nothing more in the picker
     }
 
     // The settings window of the game, as Tab shows it in the game (Display, Controls, Game options, Outputs), its
     // settings loaded from the file it reads: Save writes there, "Save for this game" its own <short name>.ini.
-    // Escape or B closes it. The write folder's copy is made first, as the game's start would.
+    // Escape or B closes it. The write folder's copy is made at the first save, as before; nothing is saved when the
+    // write folder cannot be written.
     void drawOptions()
     {
-        if (!optionsCopyFrom.empty())
-        {
-            std::error_code ec;
-            if (!fs::exists(optionsFile, ec))
-                fs::copy_file(optionsCopyFrom, optionsFile, ec);
-            optionsCopyFrom.clear();
-        }
         const bool listOpen = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId);
         bool open = true;
         if (optionsFocus)
             ImGui::SetNextWindowFocus();
-        gui::drawSettings(&open, optionsFile, false, true);
+        gui::drawSettings(&open, optionsFile, false, &optionsSave);
         optionsFocus = false;
         if (!listOpen && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)))
             open = false;
@@ -559,7 +572,8 @@ struct Picker
         const int count = (int)entries.size();
 
         // The picker drives the selection itself, so the pane and the launch follow the highlighted tile
-        if (!settingsOpen && !optionsOpen)
+        // Not while a menu is open: Enter is the menu's
+        if (!settingsOpen && !optionsOpen && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId))
         {
             auto pressed = [](ImGuiKey key) { return ImGui::IsKeyPressed(key, true); };
             int sel = selected;
@@ -771,7 +785,7 @@ extern "C" int guiRunPicker(const char *programPath)
         SDL_Event event;
         while (SDL_PollEvent(&event))
         {
-            if (picker.settingsOpen && gui::controlsCaptureEvent(&event))
+            if ((picker.settingsOpen || picker.optionsOpen) && gui::controlsCaptureEvent(&event))
                 continue;
             gui::processEvent(&event);
             if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)

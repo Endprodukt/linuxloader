@@ -978,20 +978,6 @@ extern "C" void __attribute__((cdecl)) wrap_glBlitFramebuffer(GLint srcX0, GLint
         glad_glBlitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter);
 }
 
-// glViewport and glTexImage2D: the render scaling (renderScale.c), then the resolution patches
-static void __attribute__((cdecl)) scaledGlViewport(GLint x, GLint y, GLsizei width, GLsizei height)
-{
-    rsViewport(&x, &y, &width, &height);
-    bridgeglViewport(x, y, width, height);
-}
-
-static void __attribute__((cdecl)) scaledGlTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height,
-                                                      GLint border, GLenum format, GLenum type, const void *pixels)
-{
-    rsTexImage2D(target, level, &width, &height, pixels);
-    bridgeglTexImage2D(target, level, internalformat, width, height, border, format, type, pixels);
-}
-
 extern "C" void __attribute__((cdecl)) wrap_glDeleteRenderbuffers(GLsizei n, const GLuint *renderbuffers)
 {
     rsDeleteRenderbuffers(n, renderbuffers);
@@ -2880,9 +2866,9 @@ void *GLHooks_GetProcAddress(const char *procName)
     if (strcmp(procName, "glOrtho") == 0)
         return (void *)&bridgeglOrtho;
     if (strcmp(procName, "glViewport") == 0)
-        return (void *)&scaledGlViewport;
+        return (void *)&bridgeglViewport;
     if (strcmp(procName, "glTexImage2D") == 0)
-        return (void *)&scaledGlTexImage2D;
+        return (void *)&bridgeglTexImage2D;
     if (strcmp(procName, "glRenderbufferStorageMultisample") == 0)
         return (void *)&wrap_glRenderbufferStorageMultisample;
     if (strcmp(procName, "glGetRenderbufferParameteriv") == 0)

@@ -1217,6 +1217,10 @@ msgstr ""
 msgid "Open game ini"
 msgstr ""
 
+#: src/loader/gui/guiCommon.cpp
+msgid "Nothing is saved: the write folder cannot be written."
+msgstr ""
+
 #: src/loader/gui/picker.cpp
 #, c-format
 msgid ""
