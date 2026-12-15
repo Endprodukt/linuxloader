@@ -109,8 +109,9 @@ sudo ln -s /lib/i386-linux-gnu/libglut.so /lib/i386-linux-gnu/libglut.so.3
   and off at once) works the wheel's forces out from the car instead of the drive board, whatever the cabinet type:
   the pull back to the line growing with the speed, the counter-steer of a drift, kerbs, grass and sand (each side;
   off the road the wheel is drawn out to the side the car left it by), the engine's shake and the gear changes,
-  impacts from their side, the game's own collision effects on top, and in the menus a centred wheel with a notch at
-  each of the game's own selection clicks and a knock when a choice is taken. The drive board's own forces and start-up movements are
+  impacts from their side, the game's own collision effects on top, and in the menus a lightly centred wheel with a
+  notch at each of the game's own selection clicks and a knock when a choice is taken. Nothing in the attract (its demo
+  race included): only once a game is started. The drive board's own forces and start-up movements are
   left out while it is on. `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_IMPACTS`, `_MENU` (percent) weigh
   each part, `FFB_STRENGTH` and `FFB_INVERT` still apply.
 

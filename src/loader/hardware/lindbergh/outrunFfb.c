@@ -8,10 +8,11 @@
 // - the engine's shake with its revs, a knock at each gear change;
 // - an impact: a kick to the side the car is thrown, a rattle, both fading;
 // - the game's own pages of knocks and road (what SDX plays), on top;
-// - outside the race: the wheel held in the centre, a notch each time the menu's choice moves, a firmer knock when it
+// - none in the attract (its demo race included), only once a game is started;
+// - outside the race: the wheel held lightly in the centre, a notch each time the menu's choice moves, a firmer knock when it
 //   is taken (the game's own clicks, outrunFfbSound).
-// Measured in the agent mode (Rev A, 2026-12): the fields below, the modes 2 (attract), 10 and 13 (the selection)
-// and 15 (the race).
+// Measured in the agent mode (Rev A, 2026-12): the fields below, the modes 0, 2, 3 (the demo race) and 4 (the
+// attract), 10 and 13 (the selection) and 15 (the race).
 
 #include "outrunFfb.h"
 
@@ -24,6 +25,7 @@
 
 #define OR2_PLAYER_CAR 0x082747dc // GetEventWork(9)'s work: the player's car (tagEVWORK_CAR)
 #define OR2_MAIN_MODE 0x08303cf4  // GetCurrentMode
+#define OR2_MODE_PLAYED 10 // the attract's modes are below: no force there
 #define OR2_MODE_RACE 15
 #define OR2_MODE_SELECT 10
 #define OR2_MODE_SELECT_CAR 13
@@ -295,9 +297,9 @@ static void menuEffects(const CarState *car, uint64_t now, OutrunFfbEffects *out
 {
     float menu = gain(getConfig()->ffbPhysicsMenu);
     bool select = car->mode == OR2_MODE_SELECT || car->mode == OR2_MODE_SELECT_CAR;
-    out->springStrength = menu * (select ? 0.35f : 0.25f);
+    out->springStrength = menu * (select ? 0.15f : 0.12f);
     out->springSaturation = SDL_clamp(out->springStrength * 1.5f, 0.0f, 1.0f);
-    out->damperStrength = menu * (select ? 0.08f : 0.05f);
+    out->damperStrength = menu * (select ? 0.04f : 0.03f);
 
     int clicks = SDL_GetAtomicInt(&menuClicks), decides = SDL_GetAtomicInt(&menuDecides);
     bool click = clicks != phys.clicks, decide = decides != phys.decides;
@@ -315,7 +317,7 @@ static void menuEffects(const CarState *car, uint64_t now, OutrunFfbEffects *out
     }
     if (phys.notchMs && now - phys.notchMs < 60)
     {
-        float strength = menu * (phys.notchDecide ? 0.40f : 0.30f);
+        float strength = menu * (phys.notchDecide ? 0.18f : 0.12f);
         if (now - phys.notchMs < (phys.notchDecide ? 50u : 35u))
             *right += strength * (float)phys.notchSign;
         offerSine(out, strength * 0.6f, phys.notchDecide ? 25.0f : 15.0f);
@@ -350,7 +352,14 @@ void outrunFfbEffects(uint64_t nowMs, const OutrunFfbPage *page, OutrunFfbEffect
         phys.shiftMs = 0;
         phys.impactMs = 0;
         phys.outside = 0;
-        menuEffects(&car, nowMs, out, &right);
+        if (car.mode >= OR2_MODE_PLAYED)
+            menuEffects(&car, nowMs, out, &right);
+        else
+        {
+            // The attract: nothing, its clicks no notch later
+            phys.clicks = SDL_GetAtomicInt(&menuClicks);
+            phys.decides = SDL_GetAtomicInt(&menuDecides);
+        }
     }
     out->constant = SDL_clamp(-right, -1.0f, 1.0f); // + to the left
     out->springStrength = SDL_clamp(out->springStrength, 0.0f, 1.0f);

@@ -230,7 +230,8 @@ const GameOption gameOptionTable[] = {
      GAME_OPTION_RANGE, FIELD(ffbPhysicsImpacts), false, NULL, NULL, 0, 200, false, outrunMixer},
     {"FFB_PHYSICS_MENU", N_("Physics: menus"),
      // xgettext:no-c-format (shown as it is)
-     N_("Outside the race: the wheel held in the centre, and a notch each time it moves the menu's choice, in %."),
+     N_("Once a game is started, outside the race: the wheel held lightly in the centre, and a notch each time the "
+        "menu's choice moves, in %. Nothing in the attract."),
      GAME_OPTION_RANGE, FIELD(ffbPhysicsMenu), false, NULL, NULL, 0, 200, false, outrunMixer},
     {"FFB_GAIN", N_("Force feedback gain"),
      N_("This game's force, in percent, on top of the Force feedback strength. 0 (Auto): the gain the game asks of its "

@@ -1423,8 +1423,9 @@ msgstr ""
 #: src/loader/config/gameOptions.c
 #, no-c-format
 msgid ""
-"Outside the race: the wheel held in the centre, and a notch each time it "
-"moves the menu's choice, in %."
+"Once a game is started, outside the race: the wheel held lightly in the "
+"centre, and a notch each time the menu's choice moves, in %. Nothing in the "
+"attract."
 msgstr ""
 
 #: src/loader/config/gameOptions.c
