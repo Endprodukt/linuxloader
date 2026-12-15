@@ -80,19 +80,27 @@ static void (*ioInputAnalogUpdate)(void *slot, float raw);
 static int (*ioLoopOrig)(int dt);
 static volatile uint32_t *ioNewData;
 
+// The previous state is kept here, not read back from the slot: the game's own I/O drivers (io_loop, before
+// ioLoopHook) write the slots too, without the cabinet, so a held key read back from them looked newly pressed at
+// every loop (the PIN pad entering a digit each frame)
+static IoDigital ioDigitalLast[CB_IO_GAS + 1];
+
 static void ioDigitalSet(int id, int dt, int held)
 {
     IoDigital *slot = ioGetInputDigital(id);
-    if (!slot)
+    if (!slot || id < 0 || id > CB_IO_GAS)
         return;
-    IoDigital old = *slot;
-    slot->pressed = !old.pressed && !old.heldTime && held;
-    slot->released = !old.released && old.heldTime && !held;
-    slot->heldTime = held ? old.heldTime + dt + slot->pressed : 0;
-    slot->raw = held;
-    slot->pressCount += slot->pressed;
-    slot->releaseCount += slot->released;
-    slot->rawCount += held >= (int)old.raw ? held - old.raw : held + (0x100 - old.raw);
+    IoDigital old = ioDigitalLast[id], now = old;
+    now.pressed = !old.pressed && !old.heldTime && held;
+    now.released = !old.released && old.heldTime && !held;
+    now.heldTime = held ? old.heldTime + dt + now.pressed : 0;
+    now.raw = held;
+    now.pressCount += now.pressed;
+    now.releaseCount += now.released;
+    now.rawCount += held >= (int)old.raw ? held - old.raw : held + (0x100 - old.raw);
+    now.unused = slot->unused;
+    ioDigitalLast[id] = now;
+    *slot = now;
 }
 
 static void ioAnalogSet(int id, int raw)
