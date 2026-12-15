@@ -169,7 +169,7 @@ int createDefaultIni(const char *filePath)
     iniOut(&out, "# CardInsert key offers it to the card reader-printer)\nCARDFILE_01 = \"%s\"\n\n", defaults.cardFile1);
     iniOut(&out, "# Card File for reader 2 in VT3 or R-Tuned\nCARDFILE_02 = \"%s\"\n\n", defaults.cardFile2);
     iniOut(&out, "# Folder for ID Card files\nID_CARDFOLDER = \"%s\"\n\n", defaults.idCardFolder);
-    iniOut(&out, "# Initial D 4 and 5: the ArcServer keeping the cards (host:port, its title port, e.g. 192.168.10.3:8188).\n");
+    iniOut(&out, "# Initial D 4 and 5: the ArcServer keeping the cards (host:port, its title port, e.g. 192.168.1.10:8188).\n");
     iniOut(&out, "# Set with AIME_ACCESS_CODE, the card is read from the server when the game starts and sent back each\n");
     iniOut(&out, "# time the game writes it (ID_CARDFOLDER is then the server card's own folder)\nARCSERVER = \"%s\"\n\n", defaults.arcServer);
     iniOut(&out, "# The player's Aime access code (20 digits): it picks the player's card on the server\nAIME_ACCESS_CODE = \"%s\"\n\n", defaults.aimeAccessCode);
