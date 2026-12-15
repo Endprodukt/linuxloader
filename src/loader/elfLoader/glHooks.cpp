@@ -11,6 +11,7 @@
 #include "../patching/patchResolution.h"
 #include "../graphics/crossHair.h"
 #include "../graphics/blitStretching.h"
+#include "../graphics/renderScale.h"
 #include "../config/config.h"
 
 extern "C" int gGrp;
@@ -155,6 +156,7 @@ extern "C" void __attribute__((cdecl)) wrap_glClearColor(GLclampf r, GLclampf g,
 
 extern "C" void __attribute__((cdecl)) wrap_glDeleteTextures(GLsizei n, const GLuint *textures)
 {
+    rsDeleteTextures(n, textures);
     if (glad_glDeleteTextures)
         glad_glDeleteTextures(n, textures);
 }
@@ -209,6 +211,7 @@ extern "C" void __attribute__((cdecl)) wrap_glPolygonMode(GLenum face, GLenum mo
 
 extern "C" void __attribute__((cdecl)) wrap_glScissor(GLint x, GLint y, GLsizei width, GLsizei height)
 {
+    rsScissor(&x, &y, &width, &height); // scaled as the viewport (renderScale.c)
     if (glad_glScissor)
         glad_glScissor(x, y, width, height);
 }
@@ -253,6 +256,7 @@ extern "C" void __attribute__((cdecl)) wrap_glGetIntegerv(GLenum pname, GLint *p
 {
     if (glad_glGetIntegerv)
         glad_glGetIntegerv(pname, params);
+    rsGetIntegerv(pname, params);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glPushAttrib(GLbitfield mask)
@@ -914,10 +918,12 @@ extern "C" void __attribute__((cdecl)) wrap_glFramebufferTexture2D(GLenum target
 {
     if (glad_glFramebufferTexture2D)
         glad_glFramebufferTexture2D(target, attachment, textarget, texture, level);
+    rsFramebufferTexture(target, attachment, texture);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glDeleteFramebuffers(GLsizei n, const GLuint *framebuffers)
 {
+    rsDeleteFramebuffers(n, framebuffers);
     if (glad_glDeleteFramebuffers)
         glad_glDeleteFramebuffers(n, framebuffers);
 }
@@ -927,6 +933,7 @@ extern "C" void __attribute__((cdecl)) wrap_glFramebufferRenderbuffer(GLenum tar
 {
     if (glad_glFramebufferRenderbuffer)
         glad_glFramebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
+    rsFramebufferRenderbuffer(target, attachment, renderbuffer);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glGenRenderbuffers(GLsizei n, GLuint *renderbuffers)
@@ -943,12 +950,51 @@ extern "C" void __attribute__((cdecl)) wrap_glBindRenderbuffer(GLenum target, GL
 
 extern "C" void __attribute__((cdecl)) wrap_glRenderbufferStorage(GLenum target, GLenum internalformat, GLsizei width, GLsizei height)
 {
+    rsRenderbufferStorage(&width, &height);
     if (glad_glRenderbufferStorage)
         glad_glRenderbufferStorage(target, internalformat, width, height);
 }
 
+extern "C" void __attribute__((cdecl)) wrap_glRenderbufferStorageMultisample(GLenum target, GLsizei samples, GLenum internalformat,
+                                                                             GLsizei width, GLsizei height)
+{
+    rsRenderbufferStorage(&width, &height);
+    if (glad_glRenderbufferStorageMultisample)
+        glad_glRenderbufferStorageMultisample(target, samples, internalformat, width, height);
+}
+
+extern "C" void __attribute__((cdecl)) wrap_glGetRenderbufferParameteriv(GLenum target, GLenum pname, GLint *params)
+{
+    if (glad_glGetRenderbufferParameteriv)
+        glad_glGetRenderbufferParameteriv(target, pname, params);
+    rsGetRenderbufferParameteriv(pname, params);
+}
+
+extern "C" void __attribute__((cdecl)) wrap_glBlitFramebuffer(GLint srcX0, GLint srcY0, GLint srcX1, GLint srcY1, GLint dstX0, GLint dstY0,
+                                                              GLint dstX1, GLint dstY1, GLbitfield mask, GLenum filter)
+{
+    rsBlitFramebuffer(&srcX0, &srcY0, &srcX1, &srcY1, &dstX0, &dstY0, &dstX1, &dstY1);
+    if (glad_glBlitFramebuffer)
+        glad_glBlitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter);
+}
+
+// glViewport and glTexImage2D: the render scaling (renderScale.c), then the resolution patches
+static void __attribute__((cdecl)) scaledGlViewport(GLint x, GLint y, GLsizei width, GLsizei height)
+{
+    rsViewport(&x, &y, &width, &height);
+    bridgeglViewport(x, y, width, height);
+}
+
+static void __attribute__((cdecl)) scaledGlTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height,
+                                                      GLint border, GLenum format, GLenum type, const void *pixels)
+{
+    rsTexImage2D(target, level, &width, &height, pixels);
+    bridgeglTexImage2D(target, level, internalformat, width, height, border, format, type, pixels);
+}
+
 extern "C" void __attribute__((cdecl)) wrap_glDeleteRenderbuffers(GLsizei n, const GLuint *renderbuffers)
 {
+    rsDeleteRenderbuffers(n, renderbuffers);
     if (glad_glDeleteRenderbuffers)
         glad_glDeleteRenderbuffers(n, renderbuffers);
 }
@@ -980,6 +1026,7 @@ extern "C" void __attribute__((cdecl)) wrap_glPixelTransferi(GLenum pname, GLint
 extern "C" void __attribute__((cdecl)) wrap_glReadPixels(GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type,
                                                          GLvoid *pixels)
 {
+    rsReadPixels(&x, &y, &width, &height);
     if (glad_glReadPixels)
         glad_glReadPixels(x, y, width, height, format, type, pixels);
 }
@@ -1090,6 +1137,16 @@ template <typename Char> static std::string rawThrillsSource(GLsizei count, Char
     size_t bloom = src.find("out vec4 out_Bloom;");
     if (bloom != std::string::npos && src.find("gl_FragData") != std::string::npos)
         src.replace(bloom, 4, "    ");
+    // Its parallax (shader9) moves the texture by the screen's pixels, 1360x768 written in: those drawn at the render
+    // scaling's size (renderScale.c)
+    if (renderScaleActive())
+    {
+        size_t px = src.find("pixeldiff.x *= 1360.0;"), py = src.find("pixeldiff.y *= 768.0;");
+        if (py != std::string::npos)
+            src.replace(py, 21, "pixeldiff.y *= " + std::to_string(renderScaleDrawHeight()) + ".0;");
+        if (px != std::string::npos)
+            src.replace(px, 22, "pixeldiff.x *= " + std::to_string(renderScaleDrawWidth()) + ".0;");
+    }
     if (src.find("#version") == std::string::npos)
         src.insert(0, rtTexCoordIndexed(src) ? "#version 120\nvarying vec4 gl_TexCoord[gl_MaxTextureCoords];\n" : "#version 120\n");
     return src;
@@ -1488,6 +1545,7 @@ extern "C" void __attribute__((cdecl)) wrap_glGetTexLevelParameteriv(GLenum targ
 {
     if (glad_glGetTexLevelParameteriv)
         glad_glGetTexLevelParameteriv(target, level, pname, params);
+    rsGetTexLevelParameteriv(target, pname, params);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glRasterPos2f(GLfloat x, GLfloat y)
@@ -1511,6 +1569,7 @@ extern "C" void __attribute__((cdecl)) wrap_glDeleteBuffersARB(GLsizei n, const 
 extern "C" void __attribute__((cdecl)) wrap_glCopyTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint x, GLint y,
                                                                 GLsizei width, GLsizei height)
 {
+    rsCopyTexSubImage2D(target, &xoffset, &yoffset, &x, &y, &width, &height);
     if (glad_glCopyTexSubImage2D)
         bridgeglCopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
 }
@@ -2402,6 +2461,7 @@ extern "C" void __attribute__((cdecl)) wrap_glCompressedTexImage2DARB(GLenum tar
 extern "C" void __attribute__((cdecl)) wrap_glTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width,
                                                             GLsizei height, GLenum format, GLenum type, const GLvoid *pixels)
 {
+    rsTexSubImage2D(target, level, &xoffset, &yoffset, &width, &height);
     if (glad_glTexSubImage2D)
         glad_glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, pixels);
 }
@@ -2820,9 +2880,15 @@ void *GLHooks_GetProcAddress(const char *procName)
     if (strcmp(procName, "glOrtho") == 0)
         return (void *)&bridgeglOrtho;
     if (strcmp(procName, "glViewport") == 0)
-        return (void *)&bridgeglViewport;
+        return (void *)&scaledGlViewport;
     if (strcmp(procName, "glTexImage2D") == 0)
-        return (void *)&bridgeglTexImage2D;
+        return (void *)&scaledGlTexImage2D;
+    if (strcmp(procName, "glRenderbufferStorageMultisample") == 0)
+        return (void *)&wrap_glRenderbufferStorageMultisample;
+    if (strcmp(procName, "glGetRenderbufferParameteriv") == 0)
+        return (void *)&wrap_glGetRenderbufferParameteriv;
+    if (strcmp(procName, "glBlitFramebuffer") == 0)
+        return (void *)&wrap_glBlitFramebuffer;
     if (strcmp(procName, "glTexParameteri") == 0)
         return (void *)&bridgeglTexParameteri;
     if (strcmp(procName, "glEnable") == 0)

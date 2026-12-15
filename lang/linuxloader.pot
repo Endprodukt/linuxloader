@@ -34,6 +34,7 @@ msgid ""
 "  Primeval Hunt: above 1280x480\n"
 "  Virtua Tennis 3: above 1360x768\n"
 "  Let's Go Jungle Special: the width chosen, the height follows at 16:9\n"
+"  Cruis'n Blast: any size, wider than 16:9 with the aspect ratio 21:9\n"
 "Fixed size: Ghost Squad Evolution, Mahjong Fight Club 4.\n"
 "Other games, Dead Heat included: keep Native."
 msgstr ""
@@ -72,6 +73,14 @@ msgstr ""
 
 #: src/loader/gui/guiCommon.cpp
 msgid "Hover the list for the games it works with."
+msgstr ""
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Wider than 16:9: not tested with this game yet."
+msgstr ""
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Not tested with this game yet."
 msgstr ""
 
 #: src/loader/gui/guiCommon.cpp
@@ -1271,6 +1280,10 @@ msgid ""
 "without a card. Unticked, the test menu decides; with CARD R/W ON the card "
 "reader-printer is emulated, its card in [Cards] CARDFILE_01 (the card key "
 "inserts it), and the start waits for the link check (about 5 minutes)."
+msgstr ""
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Cruis'n Blast, with an internal resolution wider than 16:9 (2560 x 1080, 3440 x 1440...): more shown on the sides, the HUD at the edges. Otherwise as Original, the internal resolution made 16:9. Takes effect at the next start."
 msgstr ""
 
 #: src/loader/config/gameOptions.c

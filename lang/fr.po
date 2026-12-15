@@ -32,6 +32,7 @@ msgid ""
 "  Primeval Hunt: above 1280x480\n"
 "  Virtua Tennis 3: above 1360x768\n"
 "  Let's Go Jungle Special: the width chosen, the height follows at 16:9\n"
+"  Cruis'n Blast: any size, wider than 16:9 with the aspect ratio 21:9\n"
 "Fixed size: Ghost Squad Evolution, Mahjong Fight Club 4.\n"
 "Other games, Dead Heat included: keep Native."
 msgstr ""
@@ -52,6 +53,7 @@ msgstr ""
 "  Primeval Hunt : au-delà de 1280x480\n"
 "  Virtua Tennis 3 : au-delà de 1360x768\n"
 "  Let's Go Jungle Special : la largeur choisie, la hauteur suit en 16:9\n"
+"  Cruis'n Blast : toute taille, plus large que 16:9 avec le format 21:9\n"
 "Taille fixe : Ghost Squad Evolution, Mahjong Fight Club 4.\n"
 "Autres jeux, Dead Heat compris : laisser Native."
 
@@ -93,6 +95,14 @@ msgstr ""
 #: src/loader/gui/guiCommon.cpp
 msgid "Hover the list for the games it works with."
 msgstr "Survolez la liste pour voir les jeux concernés."
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Wider than 16:9: not tested with this game yet."
+msgstr "Plus large que 16:9 : pas encore testé avec ce jeu."
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Not tested with this game yet."
+msgstr "Pas encore testé avec ce jeu."
 
 #: src/loader/gui/guiCommon.cpp
 msgid "Original"
@@ -1346,6 +1356,10 @@ msgstr ""
 "décide ; avec CARD R/W à ON, le lecteur-imprimante est émulé, sa carte dans "
 "[Cards] CARDFILE_01 (la touche carte l'insère), et le démarrage attend la "
 "liaison entre bornes (environ 5 minutes)."
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Cruis'n Blast, with an internal resolution wider than 16:9 (2560 x 1080, 3440 x 1440...): more shown on the sides, the HUD at the edges. Otherwise as Original, the internal resolution made 16:9. Takes effect at the next start."
+msgstr "Cruis'n Blast, avec une résolution interne plus large que 16:9 (2560 x 1080, 3440 x 1440...) : plus d'image sur les côtés, le HUD aux bords. Sinon comme Original, la résolution interne ramenée à 16:9. Prend effet au prochain démarrage."
 
 #: src/loader/config/gameOptions.c
 msgid "Stereoscopic 3D"
