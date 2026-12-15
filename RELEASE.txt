@@ -8,6 +8,26 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
 (linuxloader.exe --create config <folder>).
 
 
+3.0.15 -20 (2026-12-15)
+-----------------------
+- OutRun 2 SP SDX: the sun no longer turns the picture too white when the game is drawn larger than
+  its own 800x480. Its glare now has the same strength at any resolution.
+- From Endprodukt (pull requests 3 to 7):
+  - Cruis'n Blast drawn at any internal resolution (WIDTH and HEIGHT) instead of 1360x768, and
+    ASPECT_RATIO = 21:9: with a size wider than 16:9, such as 3440x1440, more of the race is shown
+    on the sides and the gauges go to the edges. Menus stay 16:9; the attract movies are stretched.
+    21:9 is greyed out for the other games, not tested with it yet;
+  - Cruis'n Blast's PIN pad enters one digit per press;
+  - VSYNC in [Display], also "Vertical sync" in the settings, off by default: removes tearing. Keep
+    the frame rate limit on and FPS_TARGET at the screen's rate: without the limit, OutRun 2 was
+    seen to stop on a black screen at its start;
+  - DISPLAY_MODE = FULLSCREEN sets the screen to the WIDTH x HEIGHT chosen, no longer to the game's
+    own size; with AUTO, as before;
+  - the game picker: a right click on a game opens a menu (options, launch file, launch, its folder,
+    its ini). "Create launch file" writes a .bat that starts the game directly. Game options now
+    opens all the settings of that game, as Tab does in the game.
+- Not tried yet: AMD cards, VSYNC on a screen faster than 60 Hz or with two screens.
+
 3.0.15 -19 (2026-12-13)
 -----------------------
 - SEGA Race TV on older Intel graphics: with -18 the road and the cars were still white on an
