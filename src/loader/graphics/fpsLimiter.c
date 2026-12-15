@@ -9,6 +9,7 @@
 #include "../graphics/fpsLimiter.h"
 #include "../graphics/overlayMsgs.h"
 #include "../log/log.h"
+#include "sdlCalls.h"
 
 FpsLimit fpsLimit;
 double lastTime = 0.0;
@@ -70,23 +71,23 @@ long clockNow()
     return time_now.tv_sec * 1000000L + time_now.tv_usec;
 }
 
-// The screen's refresh rate, read once (0 when unknown)
+// The refresh rate of the screen the game is on (DISPLAY_INDEX), the primary one without a window; 0 when unknown
 static float screenRefreshRate(void)
 {
-    static float rate = -1.0f;
-    if (rate < 0.0f)
-    {
-        const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
-        rate = mode ? mode->refresh_rate : 0.0f;
-    }
-    return rate;
+    SDL_Window *window = getSDLWindow();
+    SDL_DisplayID display = window ? SDL_GetDisplayForWindow(window) : 0;
+    const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(display ? display : SDL_GetPrimaryDisplay());
+    return mode ? mode->refresh_rate : 0.0f;
 }
 
-// With VSYNC on (also switched in game) the limiter stays: at a refresh rate close to FPS_TARGET (59.94 Hz against 60)
-// the swap already takes the frame's time and the limiter has nothing left to sleep, and while the swap does not wait
-// (VSync not yet in effect at the start, or overridden by the driver) it is what keeps the game at its speed. Left out
-// there, OutRun 2 ran unbounded at its start and at times never finished loading its sprites (a black screen). At
-// another rate (60 on a 144 Hz screen) a frame lands on every third refresh, about 48 fps: a warning, once.
+// With VSYNC on (also switched in game) the limiter stays, at FPS_TARGET itself:
+// - while the swap does not wait (VSync not yet in effect at the start, refused or forced off by the driver, a hidden
+//   window) it keeps the game at its speed;
+// - while it does, the limiter takes most of the frame asleep and the swap has little left to wait. OutRun 2 needs
+//   this: with the game's thread waiting in the swap for the screen its sprites stop loading at the start (System_Ctrl
+//   step 3, a black screen). Measured on Windows/NVIDIA at 59.97 Hz: limiter skipped or set 5 % shorter (63 fps) hung
+//   at every start, at FPS_TARGET none did; 59.96-59.99 fps, no drift, its sleep being measured from the last swap.
+// At another rate (60 on a 144 Hz screen) a frame lands on every third refresh, about 48 fps: a warning, once.
 static void vsyncRateWarning(void)
 {
     static bool warned = false;
