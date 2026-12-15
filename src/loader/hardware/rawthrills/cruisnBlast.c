@@ -36,6 +36,7 @@
 #include "../../redirections/writeDir.h"
 #include "../../redirections/lanLink.h"
 #include "../../config/config.h"
+#include "../../graphics/renderScale.h"
 #include <wincrypt.h>
 
 extern uint32_t gId;
@@ -506,6 +507,118 @@ static void hook(const char *name, void *replacement)
         log_warn("Cruis'n Blast: %s not found in the game", name);
 }
 
+// Ultra wide (renderScale.c: an internal resolution wider than its 16:9). Its render layers (RenderLayerRender,
+// gRenderLayers) each have a camera at their start, its projection at +0x1d4 (column-major), given to the renderer
+// by RenderState_SetViewProjMatrices. The 3D ones (perspective) draw the scene and its post-processing: their
+// projection made that much narrower in x while it is given, more to the sides at the same height (Hor+). The others,
+// orthographic, draw its 2D in pixels of its 1360x768 frame. Layer 1, though orthographic, lays the 3D layers'
+// finished picture over the whole frame: left as it is (tried each layer).
+// - While its HUD exists (HudDisp, from the car's choice to the race's end): the 2D's projection made as wide as the
+//   frame, unstretched, and each small object (RenderState_SetModelMatrixByODR, its matrix at +0x4d0 when +0x510 is
+//   set; not the bars and backgrounds scaled up from their texture) in the frame's outer quarters moved to that side
+//   by the room gained: the HUD at the screen's edges. A picture over the whole frame is widened to the wide one.
+// - Before it (attract, the first menus, whose pictures slide in from beyond the frame): the 2D at 16:9 in the
+//   middle, the rest black. The attract movies and titles are not drawn there: still stretched to the full width.
+// The game's own copies of the matrices are left as they were.
+static void (*setViewProjOrig)(uint8_t *camera);
+static int (*renderLayerOrig)(uint8_t *layer, int arg);
+static void (*setModelOdrOrig)(uint8_t *odr);
+static int (*hudExists)(void); // HudDisp::instCreated
+static int (*carSelExists)(void); // CarSelectScreen2::instCreated: the car choice, shown at 16:9
+static uint8_t *hudLayer;      // the 2D layer being drawn in a race, its HUD at the edges
+
+static void setViewProjHook(uint8_t *camera)
+{
+    float widen = renderScaleWiden();
+    float *projection = camera ? (float *)(camera + 0x1d4) : NULL;
+    int perspective = projection && projection[11] == -1.0f && projection[15] == 0.0f;
+    int hud = projection && hudLayer && projection[15] == 1.0f; // the layer's camera, as a copy
+    if (widen == 1.0f || (!perspective && !hud))
+    {
+        setViewProjOrig(camera);
+        return;
+    }
+    float saved[4] = {projection[0], projection[4], projection[8], projection[12]};
+    projection[0] /= widen;
+    projection[4] /= widen;
+    projection[8] /= widen;
+    projection[12] /= widen;
+    setViewProjOrig(camera);
+    projection[0] = saved[0];
+    projection[4] = saved[1];
+    projection[8] = saved[2];
+    projection[12] = saved[3];
+}
+
+static void setModelOdrHook(uint8_t *odr)
+{
+    float *model = (odr && hudLayer && *(uint32_t *)(odr + 0x510)) ? (float *)(odr + 0x4d0) : NULL;
+    float x = model ? model[12] : 0.0f, width = model ? model[0] : 0.0f, shift = 0.0f;
+    if (model)
+    {
+        float room = 680.0f * (renderScaleWiden() - 1.0f); // on each side, in the frame's pixels
+        // The HUD's pieces in its outer quarters, not its bars and backgrounds (scaled up from their texture). On the
+        // right from 70 %: the car choice's paint button (x near 1010) goes with its "view" and its text
+        int piece = model[0] > -4.0f && model[0] < 4.0f;
+        if (piece && x < 1360.0f * 0.25f)
+            shift = -room;
+        else if (piece && x > 1360.0f * 0.70f)
+            shift = room;
+        model[12] = x + shift;
+        // A picture over the whole frame (a flash, a tint): over the whole wide frame
+        if ((width > 1300.0f || width < -1300.0f) && (model[5] > 700.0f || model[5] < -700.0f) && x > 640.0f && x < 720.0f)
+            model[0] = width * renderScaleWiden();
+    }
+    setModelOdrOrig(odr);
+    if (model)
+    {
+        model[12] = x;
+        model[0] = width;
+    }
+}
+
+static int renderLayerHook(uint8_t *layer, int arg)
+{
+    const float *projection = (const float *)(layer + 0x1d4);
+    int index = (int)((layer - (uint8_t *)0x9e02c40) / 0x9cf0);
+    if (renderScaleWiden() == 1.0f || projection[15] != 1.0f || index == 1)
+        return renderLayerOrig(layer, arg);
+    // The car choice (its HUD already made): at 16:9, its 2D in the middle as before the race and the picture shown
+    // cut to its middle 16:9 (blitPresent), its 3D the game's own view there
+    int carSel = carSelExists && carSelExists();
+    renderScaleNarrow(carSel);
+    int race = !carSel && hudExists && setModelOdrOrig && hudExists();
+    if (race)
+        hudLayer = layer;
+    else
+        renderScalePillar(1);
+    int result = renderLayerOrig(layer, arg);
+    hudLayer = NULL;
+    renderScalePillar(0);
+    return result;
+}
+
+static void installUltraWide(void)
+{
+    void *layerRender = findStaticFnAddr("RenderLayerRender");
+    if (layerRender)
+        *(void **)&renderLayerOrig = trampolineHook(layerRender, (void *)renderLayerHook, 5);
+    if (!renderLayerOrig)
+        log_warn("Cruis'n Blast: RenderLayerRender not hooked, the 2D stretched in ultra wide");
+    void *setViewProj = findStaticFnAddr("RenderState_SetViewProjMatrices");
+    if (setViewProj)
+        *(void **)&setViewProjOrig = trampolineHook(setViewProj, (void *)setViewProjHook, 5);
+    if (!setViewProjOrig)
+        log_warn("Cruis'n Blast: RenderState_SetViewProjMatrices not hooked, no ultra wide");
+    *(void **)&hudExists = findStaticFnAddr("_ZN7HudDisp11instCreatedEv");
+    *(void **)&carSelExists = findStaticFnAddr("_ZN16CarSelectScreen211instCreatedEv");
+    void *setModelOdr = findStaticFnAddr("RenderState_SetModelMatrixByODR");
+    if (setModelOdr)
+        *(void **)&setModelOdrOrig = trampolineHook(setModelOdr, (void *)setModelOdrHook, 5);
+    if (!hudExists || !setModelOdrOrig)
+        log_warn("Cruis'n Blast: the HUD's objects not found, kept at 16:9 in ultra wide");
+}
+
 void cruisnBlastInstall(void)
 {
     if (!writeDirGameFolder(gameDir, sizeof(gameDir)) && !_getcwd(gameDir, sizeof(gameDir)))
@@ -539,6 +652,7 @@ void cruisnBlastInstall(void)
     // and the USB I/O board (RIO), whose thread and reports are left out: their inputs come from the loader's
     hook("Wheel_Set", (void *)wheelSet);
     installControls();
+    installUltraWide();
     static const char *const wheel[] = {"Wheel_Init",      "Wheel_EnablePWM",  "Wheel_DisablePWM", "Wheel_Shutdown", "Wheel_EnableWDT",
                                         "Wheel_DisableWDT", "Wheel_TwiddleWDT", "Wheel_SetData",    "Wheel_SetControl"};
     for (size_t i = 0; i < sizeof(wheel) / sizeof(wheel[0]); i++)

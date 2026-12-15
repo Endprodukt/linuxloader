@@ -21,6 +21,7 @@
 #include "../graphics/customCursor.h"
 #include "../graphics/glxBridge.h"
 #include "../graphics/overlayMsgs.h"
+#include "../graphics/renderScale.h"
 #include "../graphics/sdlCalls.h"
 #include "flowControl.h"
 #include "patchResolution.h"
@@ -378,6 +379,9 @@ void bridgeglViewport(GLint x, GLint y, GLsizei width, GLsizei height)
 {
 #endif
     void *addr = __builtin_return_address(0);
+    // The render scaling first (renderScale.c), here and not in a wrapper: the game's return address read above is
+    // what the patches below tell their calls by
+    rsViewport(&x, &y, &width, &height);
 
     if (gId == HUMMER_SBQN || gId == HUMMER_SBQN_REVB)
     {
@@ -531,6 +535,9 @@ void bridgeglTexImage2D(unsigned int target, int level, int internalformat, int 
                         unsigned int type, const void *pixels)
 #endif
 {
+    // The render scaling first (renderScale.c), here and not in a wrapper: the patches below tell the game's calls
+    // by their return address
+    rsTexImage2D(target, level, &width, &height, pixels);
     {
         void glTally(const char *kind, size_t bytes); // glHooks.cpp, LL_ALLOCS=1
         glTally("texture", (size_t)width * (size_t)height * 4);

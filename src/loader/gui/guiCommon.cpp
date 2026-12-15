@@ -70,6 +70,7 @@ const char *internalResolutionGames = N_(
     "  Primeval Hunt: above 1280x480\n"
     "  Virtua Tennis 3: above 1360x768\n"
     "  Let's Go Jungle Special: the width chosen, the height follows at 16:9\n"
+    "  Cruis'n Blast: any size, wider than 16:9 with the aspect ratio 21:9\n"
     "Fixed size: Ghost Squad Evolution, Mahjong Fight Club 4.\n"
     "Other games, Dead Heat included: keep Native.");
 
@@ -326,9 +327,10 @@ void iniSet(std::vector<std::string> &lines, const char *section, const char *ke
 }
 
 // ASPECT_RATIO's names, in ASPECT_* order, and the list Tab offers (4:3_LETTERBOX shown as 4:3)
-const char *aspectNames[] = {"ORIGINAL", "4:3", "16:9", "4:3_LETTERBOX", "4:3_STRETCH", "16:9_STRETCH", "4:3_CROP", "16:9_CROP"};
-const int aspectChoices[] = {ASPECT_ORIGINAL,     ASPECT_4_3,      ASPECT_16_9,     ASPECT_4_3_STRETCH,
-                             ASPECT_16_9_STRETCH, ASPECT_4_3_CROP, ASPECT_16_9_CROP};
+const char *aspectNames[] = {"ORIGINAL",     "4:3",      "16:9",      "4:3_LETTERBOX", "4:3_STRETCH",
+                             "16:9_STRETCH", "4:3_CROP", "16:9_CROP", "21:9"};
+const int aspectChoices[] = {ASPECT_ORIGINAL,     ASPECT_4_3,      ASPECT_16_9,      ASPECT_4_3_STRETCH,
+                             ASPECT_16_9_STRETCH, ASPECT_4_3_CROP, ASPECT_16_9_CROP, ASPECT_ULTRA_WIDE};
 
 // The internal resolutions offered: the game computes and draws its frame at this size when it can be patched to
 struct Resolution
@@ -336,7 +338,8 @@ struct Resolution
     int width, height;
 };
 const Resolution internalResolutions[] = {{640, 480},  {800, 600},   {1024, 768},  {1280, 720},  {1280, 768},
-                                          {1360, 768}, {1600, 900},  {1920, 1080}, {2560, 1440}, {3840, 2160}};
+                                          {1360, 768}, {1600, 900},  {1920, 1080}, {2560, 1440}, {3840, 2160},
+                                          {2560, 1080}, {3440, 1440}, {3840, 1600}, {5120, 1440}};
 const char *displayModeNames[] = {"WINDOW",     "WINDOW_STRETCH", "FULLSCREEN", "FULLSCREEN_STRETCH",
                                   "BORDERLESS", "BORDERLESS_STRETCH"};
 
@@ -547,6 +550,9 @@ void drawSettings(bool *open, std::string &configFile, bool inGame)
                     snprintf(text, sizeof(text), pattern, width, height);
                     return std::string(text);
                 };
+                // Wider than 16:9 only for a game whose ultra wide picture was tested (ultraWideGame), when a game is
+                // known (crc32: in game, or the picker's settings of one game); the others would make it 16:9
+                const bool wideTested = !cfg->crc32 || ultraWideGame();
                 std::string preview = current ? size("%d x %d", cfg->internalWidth, cfg->internalHeight)
                                       : cfg->internalWidth > 0 ? size(tr("%d x %d (custom)"), cfg->internalWidth, cfg->internalHeight)
                                                                : std::string(tr("Native (AUTO)"));
@@ -558,12 +564,15 @@ void drawSettings(bool *open, std::string &configFile, bool inGame)
                     for (int i = 0; i < count; i++)
                     {
                         std::string label = size("%d x %d", internalResolutions[i].width, internalResolutions[i].height);
-                        if (ImGui::Selectable(label.c_str(), current == i + 1))
+                        const bool wide = internalResolutions[i].width * 9 > internalResolutions[i].height * 16 * 101 / 100;
+                        if (ImGui::Selectable(label.c_str(), current == i + 1,
+                                              wide && !wideTested ? ImGuiSelectableFlags_Disabled : ImGuiSelectableFlags_None))
                         {
                             cfg->internalWidth = internalResolutions[i].width;
                             cfg->internalHeight = internalResolutions[i].height;
                         }
-                        ImGui::SetItemTooltip("%s", tr(internalResolutionGames));
+                        ImGui::SetItemTooltip("%s", wide && !wideTested ? tr("Wider than 16:9: not tested with this game yet.")
+                                                                        : tr(internalResolutionGames));
                     }
                     ImGui::EndCombo();
                 }
@@ -576,16 +585,35 @@ void drawSettings(bool *open, std::string &configFile, bool inGame)
             }
 
             const char *aspectLabels[] = {tr("Original"),        tr("4:3, black bars"), tr("16:9, black bars"), tr("4:3, stretched"),
-                                          tr("16:9, stretched"), tr("4:3, cropped"),    tr("16:9, cropped")};
+                                          tr("16:9, stretched"), tr("4:3, cropped"),    tr("16:9, cropped"),
+                                          "21:9"};
             int aspect = 0;
             for (int i = 0; i < IM_ARRAYSIZE(aspectChoices); i++)
                 if (aspectChoices[i] == (cfg->aspectRatio == ASPECT_4_3_LETTERBOX ? ASPECT_4_3 : cfg->aspectRatio))
                     aspect = i;
-            if (ImGui::Combo(tr("Aspect ratio"), &aspect, aspectLabels, IM_ARRAYSIZE(aspectLabels)))
+            // 21:9 greyed for a game whose ultra wide picture was not tested (ultraWideGame), when a game is known
+            const bool ultraWideTested = !cfg->crc32 || ultraWideGame();
+            if (ImGui::BeginCombo(tr("Aspect ratio"), aspectLabels[aspect]))
             {
-                cfg->aspectRatio = aspectChoices[aspect];
-                if (inGame)
-                    sdlApplyDisplaySettings();
+                for (int i = 0; i < IM_ARRAYSIZE(aspectLabels); i++)
+                {
+                    const bool untested = aspectChoices[i] == ASPECT_ULTRA_WIDE && !ultraWideTested;
+                    if (ImGui::Selectable(aspectLabels[i], i == aspect, untested ? ImGuiSelectableFlags_Disabled : ImGuiSelectableFlags_None))
+                    {
+                        cfg->aspectRatio = aspectChoices[i];
+                        if (inGame)
+                            sdlApplyDisplaySettings();
+                    }
+                    if (untested)
+                        ImGui::SetItemTooltip("%s", tr("Not tested with this game yet."));
+                }
+                ImGui::EndCombo();
+            }
+            if (cfg->aspectRatio == ASPECT_ULTRA_WIDE)
+            {
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextDisabled("%s", tr("Cruis'n Blast, with an internal resolution wider than 16:9 (2560 x 1080, 3440 x 1440...): more shown on the sides, the HUD at the edges. Otherwise as Original, the internal resolution made 16:9. Takes effect at the next start."));
+                ImGui::PopTextWrapPos();
             }
             if (cfg->aspectRatio == ASPECT_4_3_CROP || cfg->aspectRatio == ASPECT_16_9_CROP)
             {
