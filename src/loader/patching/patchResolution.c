@@ -70,16 +70,7 @@ float angleABC;
 float newVT3, newVT3HW, newVT3HH;
 uint32_t *intnewVT3PTr, *intnewVT3HWPTr, *intnewVT3HHPTr;
 
-// Outrun Lens flare fix globals
-float lensFlareNegHalfWBound;
-float lensFlareHalfWBound;
-float lensFlareNegHalfHBound;
-float lensFlareHalfHBound;
-float lensFlareNegDeadZone;
-float lensFlareDeadZone;
-float lensFlareHorizFadeMargin;
-float lensFlareVertFadeMargin;
-float lensFlareOccDiv;
+float lensFlareOccDiv; // OutRun 2: outrunLensFlareFix
 
 typedef struct
 {
@@ -2266,46 +2257,18 @@ void glVertex3f2SP(GLfloat x, GLfloat y, GLfloat z)
     glad_glVertex3f(x, y, z);
 }
 
+// OutRun 2's sun (LensFlare_Disp): its strength is the sun's visible pixels (an occlusion query) over 12000, times a
+// fade by its place on the screen. Only the pixel count follows the resolution. The place is computed with a projection
+// distance that stays the 800x480 one (381.4 at 1920x1080 too), so the fade's bounds are left as they are: scaled, they
+// kept the sun at full strength over most of the screen, and up to 2.4 times that on its left.
 void outrunLensFlareFix()
 {
-    float scaleX = (float)gWidth / 800.0f;
-    float scaleY = (float)gHeight / 480.0f;
-    float areaRatio = ((float)gWidth * (float)gHeight) / 384000.0f; // 800*480
-
-    // Screen bounds (scale linearly with resolution)
-    lensFlareHalfWBound = 550.0f * scaleX;
-    lensFlareHalfHBound = 440.0f * scaleY;
-    lensFlareNegHalfWBound = -lensFlareHalfWBound;
-    lensFlareNegHalfHBound = -lensFlareHalfHBound;
-
-    // Dead zone (scale proportionally with horizontal resolution)
-    lensFlareDeadZone = 100.0f * scaleX;
-    lensFlareNegDeadZone = -lensFlareDeadZone;
-
-    // Fade margins = screen bound - dead zone
-    lensFlareHorizFadeMargin = lensFlareHalfWBound - lensFlareDeadZone;
-    lensFlareVertFadeMargin = lensFlareHalfHBound - lensFlareDeadZone;
-
-    // Occlusion divisor scales with total pixel count
-    lensFlareOccDiv = 12000.0f * areaRatio;
+    lensFlareOccDiv = 12000.0f * ((float)gWidth * (float)gHeight) / (800.0f * 480.0f);
 
     int idx = 0x00;
     if (gId == OUTRUN_2_SP_SDX_SBMB)
         idx = 0x6c;
-
-    // Patch all 9 instruction displacements to point to our scaled variables
-    setVariable(0x080e8d5d + idx, (size_t)&lensFlareNegHalfWBound); // -550.0 bound
-    setVariable(0x080e8d71 + idx, (size_t)&lensFlareHalfWBound);    // +550.0 bound
-    setVariable(0x080e8e9f + idx, *(uint32_t *)&lensFlareHalfWBound);
-    setVariable(0x080e8d7d + idx, (size_t)&lensFlareNegHalfHBound);   // -440.0 bound
-    setVariable(0x080e8d87 + idx, (size_t)&lensFlareHalfHBound);      // +440.0 bound
-    setVariable(0x080e8ecd + idx, (size_t)&lensFlareHalfHBound);      // +440.0 bound 2
-    setVariable(0x080e8e59 + idx, (size_t)&lensFlareNegDeadZone);     // -100.0 dead zone
-    setVariable(0x080e8fae + idx, (size_t)&lensFlareOccDiv);          // 12000.0 occlusion divisor
-    setVariable(0x080ea13a + idx, (size_t)&lensFlareVertFadeMargin);  // 340.0 fade margin V
-    setVariable(0x080ea120 + idx, (size_t)&lensFlareDeadZone);        // +100.0 dead zone
-    setVariable(0x080ea156 + idx, (size_t)&lensFlareDeadZone);        // +100.0 dead zone
-    setVariable(0x080ea17a + idx, (size_t)&lensFlareHorizFadeMargin); // 450.0 fade margin H
+    setVariable(0x080e8fae + idx, (size_t)&lensFlareOccDiv); // 12000.0
 }
 
 void sprSetPrintFont(int a)
