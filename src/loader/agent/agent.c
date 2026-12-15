@@ -22,7 +22,7 @@
 //   ffb
 //       The force feedback since the last `ffb`, from the drive board model: "ffb N", then N lines
 //       "FRAME Steering EFFECT FORCE", EFFECT constant, selfcenter (the spring), damper or vibrate (the sine), FORCE
-//       -1..1 of the device's range, a constant > 0 pushing left. A line each time an effect changes.
+//       -1..1 of the device's range, a constant > 0 pushing left; centre, the spring's centre, -1 (left) .. 1. A line each time an effect changes.
 //   servo on|off / servo
 //       Record the frames the game writes to the drive board, or read them since the last `servo`: "servo N", then N
 //       lines "FRAME B0 B1 B2 B3" in hex.
@@ -269,13 +269,13 @@ void agentDriveboard(const unsigned char *bytes, size_t count)
 // The board model's effects, a line for each one that changed since the last frame
 static void sampleForceFeedback(void)
 {
-    static const char *names[4] = {"constant", "selfcenter", "damper", "vibrate"};
-    static float last[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-    float now[4];
+    static const char *names[5] = {"constant", "selfcenter", "damper", "vibrate", "centre"};
+    static float last[5] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+    float now[5];
     if (!sdlFfbAgentEffects(now))
         return;
     SDL_LockMutex(journalLock);
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 5; i++)
     {
         if (SDL_fabsf(now[i] - last[i]) < 0.0005f)
             continue;
@@ -618,12 +618,12 @@ static void commandTel(const char *keys)
     }
     if (KEY("coins"))
         ADD("[%d,%d]", io->state.coinCount[0], io->state.coinCount[1]);
-    float effects[4];
+    float effects[5];
     if (KEY("ffb"))
     {
         if (sdlFfbAgentEffects(effects))
-            ADD("{\"constant\":%.4f,\"selfcenter\":%.4f,\"damper\":%.4f,\"vibrate\":%.4f}", effects[0], effects[1],
-                effects[2], effects[3]);
+            ADD("{\"constant\":%.4f,\"selfcenter\":%.4f,\"damper\":%.4f,\"vibrate\":%.4f,\"centre\":%.4f}",
+                effects[0], effects[1], effects[2], effects[3], effects[4]);
         else
             ADD("null");
     }

@@ -392,6 +392,22 @@ typedef struct
     int ffbSineGain;
     int ffbGameGain; // [Game.<short name>] FFB_GAIN: this game's force in percent; 0 (AUTO) makes up for the gain it
                      // asks of its servo board (83: 50 % gives 200 %)
+    // [Game.<short name>] SOUND_MUSIC, SOUND_EFFECTS, SOUND_VOICES, SOUND_CARS: OutRun 2 SP SDX Rev A's mix, each group in percent of
+    // the game's own level (patch.c, or2SoundMixer); no sound goes above the full scale
+    int or2SoundMusic;
+    int or2SoundEffects;
+    int or2SoundVoices;
+    int or2SoundCars;
+    // [Game.<short name>] FFB_PHYSICS: OutRun 2 SP SDX Rev A's own force feedback, worked out from the car instead of
+    // the drive board's frames (outrunFfb.c); FFB_PHYSICS_STEERING, _DRIFT, _ROAD, _ENGINE, _IMPACTS, _MENU: each
+    // part's force in percent
+    int ffbPhysics;
+    int ffbPhysicsSteering;
+    int ffbPhysicsDrift;
+    int ffbPhysicsRoad;
+    int ffbPhysicsEngine;
+    int ffbPhysicsImpacts;
+    int ffbPhysicsMenu;
     char ffbDevice[128]; // [ForceFeedback] FFB_DEVICE: AUTO or the name of the device the effects go to
     char gamesDir[MAX_PATH_LENGTH]; // [Launcher] GAMES_DIR: the folder the game picker lists
     char language[16];              // [Launcher] LANGUAGE: auto, en or a lang/*.po's name (fr)

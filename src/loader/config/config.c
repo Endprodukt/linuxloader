@@ -276,6 +276,17 @@ void setDefaultValues(EmulatorConfig *cfg)
     cfg->ffbDamperGain = 100;
     cfg->ffbSineGain = 100;
     cfg->ffbGameGain = 0;
+    cfg->or2SoundMusic = 100;
+    cfg->or2SoundEffects = 100;
+    cfg->or2SoundVoices = 140;
+    cfg->or2SoundCars = 100;
+    cfg->ffbPhysics = 0;
+    cfg->ffbPhysicsSteering = 100;
+    cfg->ffbPhysicsDrift = 100;
+    cfg->ffbPhysicsRoad = 100;
+    cfg->ffbPhysicsEngine = 100;
+    cfg->ffbPhysicsImpacts = 100;
+    cfg->ffbPhysicsMenu = 100;
     strcpy(cfg->ffbDevice, "AUTO");
     strcpy(cfg->gamesDir, "");
     strcpy(cfg->language, "auto");

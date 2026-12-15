@@ -20,8 +20,9 @@ void sdlFfbRumble(float left, float right, int duration_ms);
 void sdlFfbDriveboard(const unsigned char *buffer, size_t count);
 void sdlFfbPause(int paused);
 void sdlFfbOutput(const unsigned char *buffer, size_t count);
-// The agent mode: the board model's effects now (constant, spring, damper, sine strengths, the device's -1..1)
-int sdlFfbAgentEffects(float effects[4]);
+// The agent mode: the board model's effects now (constant, spring, damper, sine strengths, the device's -1..1; the
+// spring's centre), or FFB_PHYSICS's
+int sdlFfbAgentEffects(float effects[5]);
 
 // [ForceFeedback] FFB_DEVICE: AUTO (or empty) for the first controller's device, else a force feedback device's name
 // as SDL gives it (the DirectInput product name on Windows), matched without case and the spaces around it

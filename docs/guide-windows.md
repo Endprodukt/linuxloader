@@ -78,6 +78,21 @@ The follow list of games are supported. It is worth noting that there are multip
 - `WIDTH`/`HEIGHT` set the size the game renders at. Wider than its 5:3 (16:9, 21:9...), the 3D view shows more on the
   sides and the 2D keeps its shape in the middle, full-screen backgrounds widened. For 21:9 (e.g. 3440x1440 or
   2560x1080) also set `ASPECT_RATIO = 21:9`, otherwise the size falls back to the next 16:9 one.
+- The test menu's CABINET decides the force feedback: DX and SDX play the full drive board (road, spring, damper,
+  collisions); STANDARD gives the collisions alone (the game switches its steering forces on only at the two-wheel
+  cabinets' driver choice; a STANDARD cabinet's board presumably held its own centring), UPLIGHT none. Its game assignments and bookkeeping now stay as set
+  (Rev A: the game's records renamed to the test menu's, which reset them at each visit before).
+- Rev A's sound: the game mixes for two front speakers, already stereo. `[Game.outrun2-rev-a]` `SOUND_MUSIC`,
+  `SOUND_EFFECTS`, `SOUND_VOICES`, `SOUND_CARS` (percent of the game's level, also on the Tab window's Game options page,
+  applied at once) set each group's volume; the voices start at 140 %, as loud as the game lets them be.
+- Rev A's physics force feedback: `[Game.outrun2-rev-a]` `FFB_PHYSICS = true` (Tab window, Game options, switched on
+  and off at once) works the wheel's forces out from the car instead of the drive board, whatever the cabinet type:
+  the pull back to the line growing with the speed, the counter-steer of a drift, kerbs, grass and sand (each side;
+  off the road the wheel is drawn out to the side the car left it by), the engine's shake and the gear changes,
+  impacts from their side, the game's own collision effects on top, and in the menus a centred wheel with a notch at
+  each of the game's own selection clicks and a knock when a choice is taken. The drive board's own forces and start-up movements are
+  left out while it is on. `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_IMPACTS`, `_MENU` (percent) weigh
+  each part, `FFB_STRENGTH` and `FFB_INVERT` still apply.
 
 
 

@@ -1313,6 +1313,121 @@ msgid ""
 msgstr ""
 
 #: src/loader/config/gameOptions.c
+msgid "Sound: music"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The music's volume, in % of the game's own. No sound goes above the full "
+"scale: a raise stops there."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Sound: effects"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The other effects' volume (the menus, the race's sounds that are not the "
+"cars'), in % of the game's own. Up to about 140 % before the full scale."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Sound: voices"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The voices' volume (the girl, the announcer), in % of the game's own, which "
+"plays them as quietly as the effects. 140 %: the full scale, the most they "
+"get; lower the music and the effects to hear them better."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Sound: cars"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The cars' volume (the engines, the tyres, the road), in % of the game's own. "
+"No sound goes above the full scale."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics force feedback"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The loader's own force feedback, worked out from the car itself instead of "
+"the drive board: the tyres' pull growing with the speed, the counter-steer "
+"of a drift, the kerbs and the grass, the engine, the gear changes, the "
+"impacts from their side, and the menus. Works with every cabinet type; the "
+"drive board's own forces and its start-up movements are left out while it is "
+"on. Unticked: the drive board's force feedback."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: steering weight"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The pull back to the straight line and the tyres' resistance, heavier with "
+"the speed, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: drift"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid "The wheel turning towards the counter-steer while the car slides, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: road"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid "The kerbs, the grass and the sand, and the road's grain, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: engine and gears"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid "The engine's shake and the knock of each gear change, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: impacts"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The knocks of the collisions, from their side, and the game's own collision "
+"effects, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: menus"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"Outside the race: the wheel held in the centre, and a notch each time it "
+"moves the menu's choice, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
 msgid "Force feedback gain"
 msgstr ""
 
