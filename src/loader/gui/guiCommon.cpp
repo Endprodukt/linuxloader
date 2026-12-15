@@ -501,7 +501,7 @@ void renderFrame(int width, int height)
     ImGui_ImplOpenGL2_RenderDrawData(ImGui::GetDrawData());
 }
 
-void drawSettings(bool *open, std::string &configFile, bool inGame)
+void drawSettings(bool *open, std::string &configFile, bool inGame, bool forGame)
 {
     EmulatorConfig *cfg = getConfig();
     const ImGuiViewport *viewport = ImGui::GetMainViewport();
@@ -511,8 +511,11 @@ void drawSettings(bool *open, std::string &configFile, bool inGame)
     ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, 0.0f), viewport->WorkSize);
     ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x * 0.5f, viewport->WorkPos.y + viewport->WorkSize.y * 0.5f),
                             ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-    char title[64];
-    snprintf(title, sizeof(title), "%s###settings", tr("Settings"));
+    char title[256];
+    if (forGame && cfg->gameTitle)
+        snprintf(title, sizeof(title), "%s - %s###settings", tr("Settings"), cfg->gameTitle);
+    else
+        snprintf(title, sizeof(title), "%s###settings", tr("Settings"));
     if (!ImGui::Begin(title, open, ImGuiWindowFlags_NoCollapse))
     {
         ImGui::End();
@@ -729,9 +732,9 @@ void drawSettings(bool *open, std::string &configFile, bool inGame)
         }
 
         // The options of the game being run, from its module's table (config/gameOptions.c)
-        if (inGame && ImGui::BeginTabItem(tr("Game options")))
+        if ((inGame || forGame) && ImGui::BeginTabItem(tr("Game options")))
         {
-            drawGameOptionsTab(configFile);
+            drawGameOptionsTab(configFile, forGame);
             ImGui::EndTabItem();
         }
 
@@ -771,7 +774,7 @@ void drawSettings(bool *open, std::string &configFile, bool inGame)
             ImGui::EndTabItem();
         }
 
-        if (ImGui::BeginTabItem(tr("Picker")))
+        if (!forGame && ImGui::BeginTabItem(tr("Picker")))
         {
             ImGui::InputText(tr("Games folder"), cfg->gamesDir, sizeof(cfg->gamesDir));
             ImGui::TextDisabled("%s", tr("Empty: the games folder next to the program."));
@@ -878,7 +881,7 @@ void drawSettings(bool *open, std::string &configFile, bool inGame)
     // The game's own file, <short name>.ini beside the settings file: a copy of it the first time (its other settings
     // kept), then read in its place at the next start (config.c) and by the picker
     const char *shortTitle = getConfig()->gameShortTitle;
-    if (inGame && shortTitle && shortTitle[0])
+    if ((inGame || forGame) && shortTitle && shortTitle[0])
     {
         ImGui::SameLine();
         if (ImGui::Button(tr("Save for this game")))

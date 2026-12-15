@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -319,6 +320,74 @@ void launchGame(const GameEntry &entry, const std::string &programPath, const fs
 #endif
 }
 
+// A file in the loader's folder, named after the game, that starts it as the picker does (launchGame): a batch file
+// on Windows, a shell script elsewhere. Its paths in UTF-8 (chcp 65001), the loader found beside it.
+bool writeLaunchFile(const GameEntry &entry, const fs::path &programPath, const fs::path &programDir, std::string &message)
+{
+    std::string name;
+    for (char c : entry.title.empty() ? fs::path(entry.folder).filename().string() : entry.title)
+        if (!strchr("<>:\"/\\|?*", c) && (unsigned char)c >= 32)
+            name += c;
+    while (!name.empty() && (name.back() == ' ' || name.back() == '.'))
+        name.pop_back();
+    if (name.empty())
+        name = "game";
+    char text[1200];
+#ifdef _WIN32
+    // % doubled: a batch file would read it as a variable
+    auto quoted = [](const std::string &value) {
+        std::string out = "\"";
+        for (char c : value)
+            out += c == '%' ? std::string("%%") : std::string(1, c);
+        return out + "\"";
+    };
+    const fs::path file = programDir / fs::u8path(name + ".bat");
+    std::string body = "@echo off\r\nchcp 65001 >nul\r\ncd /d \"%~dp0\"\r\nstart \"\" \"%~dp0" +
+                       programPath.filename().u8string() + "\"";
+    if (!entry.config.empty())
+        body += " -c " + quoted(fs::path(entry.config).u8string());
+    body += " " + quoted(fs::path(entry.elf).u8string()) + "\r\n";
+#else
+    auto quoted = [](const std::string &value) {
+        std::string out = "'";
+        for (char c : value)
+            out += c == '\'' ? std::string("'\\''") : std::string(1, c);
+        return out + "'";
+    };
+    const fs::path file = programDir / fs::u8path(name + ".sh");
+    std::string body = "#!/bin/sh\ncd \"$(dirname \"$0\")\" || exit 1\nexec ./" + programPath.filename().u8string();
+    if (!entry.config.empty())
+        body += " -c " + quoted(fs::path(entry.config).u8string());
+    body += " " + quoted(fs::path(entry.elf).u8string()) + "\n";
+#endif
+    std::ofstream out(file, std::ios::binary | std::ios::trunc);
+    out << body;
+    out.close();
+    if (!out)
+    {
+        snprintf(text, sizeof(text), gui::tr("Cannot write %s"), file.string().c_str());
+        message = text;
+        return false;
+    }
+#ifndef _WIN32
+    std::error_code ec;
+    fs::permissions(file, fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec, fs::perm_options::add, ec);
+#endif
+    snprintf(text, sizeof(text), gui::tr("Launch file created: %s"), file.string().c_str());
+    message = text;
+    return true;
+}
+
+// A folder or a file opened as the desktop opens it: the file manager, the program set for .ini files
+void openPath(const fs::path &path)
+{
+#ifdef _WIN32
+    ShellExecuteW(NULL, L"open", path.wstring().c_str(), NULL, NULL, SW_SHOWNORMAL);
+#else
+    SDL_OpenURL(("file://" + path.u8string()).c_str());
+#endif
+}
+
 struct Picker
 {
     std::vector<GameEntry> entries;
@@ -328,6 +397,8 @@ struct Picker
     bool settingsOpen = false;
     int launch = -1;
     bool quit = false;
+    std::string launchFileStatus; // the last launch file made, or why it was not
+    fs::path programPath, programDir;
 
     // The "Game options" window of the selected game, without launching it: the game's settings read from the file it
     // will read, its [Game.<short name>] section over the general keys, the picker's own kept aside meanwhile
@@ -338,7 +409,6 @@ struct Picker
     std::string optionsCopyFrom; // the write folder's copy not made yet: made from this file at the first save
     std::string optionsWriteRoot;
     bool optionsReadOnly = false; // the write folder cannot be written: nothing is saved
-    std::string optionsStatus;
     EmulatorConfig pickerConfig;
 
     // <short name>.ini beside a linuxloader.ini, the game's own settings, read in its place when it is there (config.c)
@@ -410,32 +480,6 @@ struct Picker
         }
         optionsOpen = true;
         optionsFocus = true;
-        optionsStatus.clear();
-    }
-
-    // [Game.<short name>] written to the file the game reads; the write folder's copy made first when it is not there
-    void saveOptions()
-    {
-        char message[1200];
-        std::error_code ec;
-        if (!optionsCopyFrom.empty() && !fs::exists(optionsFile, ec))
-        {
-            fs::copy_file(optionsCopyFrom, optionsFile, ec);
-            if (ec)
-            {
-                snprintf(message, sizeof(message), gui::tr("Cannot write %s"), optionsFile.c_str());
-                optionsStatus = message;
-                return;
-            }
-        }
-        optionsCopyFrom.clear();
-        std::vector<gui::IniValue> values;
-        gui::gameOptionsIniValues(values);
-        if (gui::settingsUpdate(optionsFile, values))
-            snprintf(message, sizeof(message), gui::tr("Saved to %s"), optionsFile.c_str());
-        else
-            snprintf(message, sizeof(message), gui::tr("Cannot write %s"), optionsFile.c_str());
-        optionsStatus = message;
     }
 
     void closeOptions()
@@ -447,56 +491,26 @@ struct Picker
         ImGui::GetIO().ClearInputKeys(); // the key that closed it does nothing more in the picker
     }
 
-    // The options and their help, as the Tab window's "Game options" page; Save writes [Game.<short name>] to the file
-    // the game reads, Escape or B closes without saving
+    // The settings window of the game, as Tab shows it in the game (Display, Controls, Game options, Outputs), its
+    // settings loaded from the file it reads: Save writes there, "Save for this game" its own <short name>.ini.
+    // Escape or B closes it. The write folder's copy is made first, as the game's start would.
     void drawOptions()
     {
-        const ImGuiViewport *viewport = ImGui::GetMainViewport();
-        ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x * 0.5f, viewport->WorkPos.y + viewport->WorkSize.y * 0.5f),
-                                ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-        ImGui::SetNextWindowSize(ImVec2(viewport->WorkSize.x * 0.7f, viewport->WorkSize.y * 0.8f), ImGuiCond_Always);
-        if (optionsFocus)
-            ImGui::SetNextWindowFocus();
-        // A list open takes Escape and B for itself: they close the window only when none was open
+        if (!optionsCopyFrom.empty())
+        {
+            std::error_code ec;
+            if (!fs::exists(optionsFile, ec))
+                fs::copy_file(optionsCopyFrom, optionsFile, ec);
+            optionsCopyFrom.clear();
+        }
         const bool listOpen = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId);
         bool open = true;
-        const std::string title = std::string(gui::tr("Game options")) + "###gameoptions";
-        if (ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize))
-        {
-            // The keyboard and the gamepad go from the options down to the buttons
-            const float footer = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y;
-            ImGui::BeginChild("##options", ImVec2(0.0f, -footer), ImGuiChildFlags_NavFlattened);
-            // The file really read and written, and the write folder it is in
-            ImGui::PushTextWrapPos(0.0f);
-            if (!optionsFile.empty())
-                ImGui::TextDisabled(gui::tr("Settings file: %s"), optionsFile.c_str());
-            if (!optionsWriteRoot.empty())
-                ImGui::TextDisabled(gui::tr("Write folder: %s"), optionsWriteRoot.c_str());
-            if (!optionsCopyFrom.empty())
-                ImGui::TextDisabled(gui::tr("Made from %s at the first save, as the game's start would."), optionsCopyFrom.c_str());
-            if (optionsReadOnly)
-                ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s", gui::tr("Nothing is saved: the write folder cannot be written."));
-            ImGui::PopTextWrapPos();
-            gui::drawGameOptionsTab(optionsFile, true);
-            ImGui::EndChild();
-            ImGui::Separator();
-            ImGui::BeginDisabled(optionsReadOnly);
-            if (ImGui::Button(gui::tr("Save")))
-                saveOptions();
-            ImGui::EndDisabled();
-            ImGui::SameLine();
-            if (ImGui::Button(gui::tr("Close")))
-                open = false;
-            if (!optionsStatus.empty())
-            {
-                ImGui::SameLine();
-                ImGui::TextDisabled("%s", optionsStatus.c_str());
-            }
-            if (!listOpen && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)))
-                open = false;
-        }
-        ImGui::End();
+        if (optionsFocus)
+            ImGui::SetNextWindowFocus();
+        gui::drawSettings(&open, optionsFile, false, true);
         optionsFocus = false;
+        if (!listOpen && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)))
+            open = false;
         if (!open)
             closeOptions();
     }
@@ -519,7 +533,7 @@ struct Picker
         }
 
         ImGui::TextUnformatted(gui::tr("Select a game"));
-        const char *hint = gui::tr("Enter: launch   O: game options   Tab: settings   F9: quit");
+        const char *hint = gui::tr("Enter: launch   O: game options   Right click: menu   Tab: settings   F9: quit");
         ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::CalcTextSize(hint).x - ImGui::GetStyle().WindowPadding.x);
         ImGui::TextDisabled("%s", hint);
         ImGui::Separator();
@@ -590,6 +604,25 @@ struct Picker
             }
             if (!optionsOpen && ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
                 launch = i;
+            // Right click: the game selected and its menu
+            if (!optionsOpen && ImGui::IsItemClicked(ImGuiMouseButton_Right))
+                selected = i;
+            if (!optionsOpen && ImGui::BeginPopupContextItem("##menu"))
+            {
+                if (ImGui::MenuItem(gui::tr("Game options"), nullptr, false, entry.crc != 0))
+                    optionsRequest = i;
+                if (ImGui::MenuItem(gui::tr("Create launch file")))
+                    writeLaunchFile(entry, programPath, programDir, launchFileStatus);
+                if (ImGui::MenuItem(gui::tr("Launch game")))
+                    launch = i;
+                ImGui::Separator();
+                if (ImGui::MenuItem(gui::tr("Open game folder")))
+                    openPath(entry.folder);
+                // Its own settings file only (the game folder's linuxloader.ini, or <name>.ini beside the loader)
+                if (!entry.config.empty() && ImGui::MenuItem(gui::tr("Open game ini")))
+                    openPath(entry.config);
+                ImGui::EndPopup();
+            }
             if (isSelected && scrollToSelected)
             {
                 ImGui::SetScrollHereY(0.5f);
@@ -652,6 +685,11 @@ struct Picker
                 optionsRequest = selected;
         }
         ImGui::Spacing();
+        if (!launchFileStatus.empty())
+        {
+            ImGui::TextDisabled("%s", launchFileStatus.c_str());
+            ImGui::Spacing();
+        }
         ImGui::TextDisabled("%s", gui::tr("Folder"));
         ImGui::TextUnformatted(cur.folder.c_str());
         ImGui::TextDisabled("%s", gui::tr("Program"));
@@ -721,6 +759,8 @@ extern "C" int guiRunPicker(const char *programPath)
     SDL_free(joysticks);
 
     Picker picker;
+    picker.programPath = program;
+    picker.programDir = programDir;
     fs::path gamesDir = resolveGamesDir(programDir);
     picker.gamesDirShown = gamesDir.string();
     picker.entries = scanGames(gamesDir, programDir);

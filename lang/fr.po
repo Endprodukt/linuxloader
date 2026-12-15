@@ -1258,31 +1258,32 @@ msgid "Partially working"
 msgstr "Fonctionne en partie"
 
 #: src/loader/gui/picker.cpp
-#, c-format
-msgid "Settings file: %s"
-msgstr "Fichier de réglages : %s"
-
-#: src/loader/gui/picker.cpp
-#, c-format
-msgid "Write folder: %s"
-msgstr "Dossier d'écriture : %s"
-
-#: src/loader/gui/picker.cpp
-#, c-format
-msgid "Made from %s at the first save, as the game's start would."
-msgstr "Créé depuis %s à la première sauvegarde, comme au lancement du jeu."
-
-#: src/loader/gui/picker.cpp
-msgid "Nothing is saved: the write folder cannot be written."
-msgstr "Rien n'est sauvegardé : le dossier d'écriture ne peut pas être écrit."
-
-#: src/loader/gui/picker.cpp
 msgid "Select a game"
 msgstr "Choisissez un jeu"
 
 #: src/loader/gui/picker.cpp
-msgid "Enter: launch   O: game options   Tab: settings   F9: quit"
-msgstr "Entrée : lancer   O : options du jeu   Tab : paramètres   F9 : quitter"
+msgid "Enter: launch   O: game options   Right click: menu   Tab: settings   F9: quit"
+msgstr "Entrée : lancer   O : options du jeu   Clic droit : menu   Tab : paramètres   F9 : quitter"
+
+#: src/loader/gui/picker.cpp
+msgid "Create launch file"
+msgstr "Créer un fichier de lancement"
+
+#: src/loader/gui/picker.cpp
+msgid "Launch game"
+msgstr "Lancer le jeu"
+
+#: src/loader/gui/picker.cpp
+msgid "Launch file created: %s"
+msgstr "Fichier de lancement créé : %s"
+
+#: src/loader/gui/picker.cpp
+msgid "Open game folder"
+msgstr "Ouvrir le dossier du jeu"
+
+#: src/loader/gui/picker.cpp
+msgid "Open game ini"
+msgstr "Ouvrir l'ini du jeu"
 
 #: src/loader/gui/picker.cpp
 #, c-format
