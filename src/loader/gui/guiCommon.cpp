@@ -721,7 +721,7 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, SettingsForG
                     SDL_GL_SetSwapInterval(vsync ? 1 : 0);
             }
             ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextDisabled("%s", tr("Removes tearing. With the screen at the target frame rate (60 Hz) the limit is then left out; on a faster screen turn the limit off, or the game may run slow."));
+            ImGui::TextDisabled("%s", tr("Removes tearing. Keep the target frame rate at the screen's rate (60 Hz); on a faster screen turn the limit off, or the game may run slow."));
             ImGui::PopTextWrapPos();
             bool overlay = cfg->fpsOverlayEnabled != 0;
             if (ImGui::Checkbox(tr("Show the frame rate (F12)"), &overlay))

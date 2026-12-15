@@ -82,35 +82,27 @@ static float screenRefreshRate(void)
     return rate;
 }
 
-// With VSYNC on (also switched in game) the swap already waits for the screen. At a refresh rate close to FPS_TARGET
-// (59.94 Hz against 60) the limiter is left out: its own clock would drift against the screen's and drop frames. At
-// another rate (60 on a 144 Hz screen) it stays, but a frame then lands on every third refresh, about 48 fps: a
-// warning, once.
-static bool vsyncReplacesLimiter(void)
+// With VSYNC on (also switched in game) the limiter stays: at a refresh rate close to FPS_TARGET (59.94 Hz against 60)
+// the swap already takes the frame's time and the limiter has nothing left to sleep, and while the swap does not wait
+// (VSync not yet in effect at the start, or overridden by the driver) it is what keeps the game at its speed. Left out
+// there, OutRun 2 ran unbounded at its start and at times never finished loading its sprites (a black screen). At
+// another rate (60 on a 144 Hz screen) a frame lands on every third refresh, about 48 fps: a warning, once.
+static void vsyncRateWarning(void)
 {
     static bool warned = false;
-    if (getConfig()->vsync == 0)
-        return false;
+    if (warned || getConfig()->vsync == 0)
+        return;
+    warned = true;
     float rate = screenRefreshRate();
-    if (rate > 0.0f && fabsf(rate - getConfig()->fpsTarget) <= 1.0f)
-        return true;
-    if (!warned)
-    {
-        warned = true;
+    if (rate > 0.0f && fabsf(rate - getConfig()->fpsTarget) > 1.0f)
         log_warn("VSync on with the frame rate limit at %.2f on a %.2f Hz screen: the game may run slower than its "
                  "speed. Set FPS_TARGET to the screen's rate, or turn FPS_LIMITER_ENABLED off.",
                  getConfig()->fpsTarget, rate);
-    }
-    return false;
 }
 
 void frameTiming()
 {
-    if (vsyncReplacesLimiter())
-    {
-        fpsLimit.frameEnd = clockNow();
-        return;
-    }
+    vsyncRateWarning();
     fpsLimit.frameStart = clockNow();
     fpsLimiter(&fpsLimit);
     fpsLimit.frameEnd = clockNow();

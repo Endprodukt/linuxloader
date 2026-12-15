@@ -226,7 +226,7 @@ msgid "Vertical sync"
 msgstr ""
 
 #: src/loader/gui/guiCommon.cpp
-msgid "Removes tearing. With the screen at the target frame rate (60 Hz) the limit is then left out; on a faster screen turn the limit off, or the game may run slow."
+msgid "Removes tearing. Keep the target frame rate at the screen's rate (60 Hz); on a faster screen turn the limit off, or the game may run slow."
 msgstr ""
 
 #: src/loader/gui/guiCommon.cpp
