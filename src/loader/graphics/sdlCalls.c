@@ -508,15 +508,22 @@ static void sdlFullscreenMode(void)
     int mode = getConfig()->displayMode;
     if (mode == DISPLAY_FULLSCREEN || mode == DISPLAY_FULLSCREEN_STRETCH)
     {
+        // The screen at the internal resolution chosen (WIDTH x HEIGHT), whatever size the game draws at: a game that
+        // keeps its own size is fitted to it (blitPresent). With AUTO the size the game draws at (gWidth x gHeight):
+        // config->width/height is then the game table's native size, not always the one it draws at (Let's Go Jungle
+        // and Primeval Hunt draw at the desktop's size in full screen, patchResolution.c)
+        const int chosen = getConfig()->internalWidth > 0 || getConfig()->internalHeight > 0;
+        int width = chosen && getConfig()->width > 0 ? getConfig()->width : gWidth;
+        int height = chosen && getConfig()->height > 0 ? getConfig()->height : gHeight;
         SDL_DisplayMode closest;
-        if (SDL_GetClosestFullscreenDisplayMode(SDL_GetDisplayForWindow(g_SdlWindow), gWidth, gHeight, 0.0f, false,
+        if (SDL_GetClosestFullscreenDisplayMode(SDL_GetDisplayForWindow(g_SdlWindow), width, height, 0.0f, false,
                                                 &closest) &&
             SDL_SetWindowFullscreenMode(g_SdlWindow, &closest))
         {
             log_info("Full screen at %dx%d, %.2f Hz", closest.w, closest.h, closest.refresh_rate);
             return;
         }
-        log_warn("No screen mode for %dx%d (%s): borderless full screen at the desktop's resolution", gWidth, gHeight,
+        log_warn("No screen mode for %dx%d (%s): borderless full screen at the desktop's resolution", width, height,
                  SDL_GetError());
     }
     SDL_SetWindowFullscreenMode(g_SdlWindow, NULL);

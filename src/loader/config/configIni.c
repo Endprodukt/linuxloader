@@ -106,7 +106,8 @@ int createDefaultIni(const char *filePath)
     iniOut(&out, "# With CROP_BARREL: the cylinder's radius in %% of the frame (small bends hard at the edge, large compresses\n");
     iniOut(&out, "# evenly)\nBARREL_RADIUS = 50\n\n");
     iniOut(&out, "# WINDOW (window at the aspect ratio, square pixels), WINDOW_STRETCH (the picture fills the window),\n");
-    iniOut(&out, "# FULLSCREEN (full screen at the aspect ratio, the screen set to the game's resolution), FULLSCREEN_STRETCH\n");
+    iniOut(&out, "# FULLSCREEN (full screen at the aspect ratio, the screen set to WIDTH x HEIGHT, with AUTO to the game's\n");
+    iniOut(&out, "# resolution), FULLSCREEN_STRETCH\n");
     iniOut(&out, "# (the picture fills the screen), BORDERLESS (a borderless window over the screen at the desktop's resolution,\n");
     iniOut(&out, "# the aspect ratio) or BORDERLESS_STRETCH (the picture fills it).\n");
     iniOut(&out, "# Takes over FULLSCREEN when set.\nDISPLAY_MODE = %s\n\n", defaults.fullscreen ? "FULLSCREEN" : "WINDOW");
