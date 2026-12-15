@@ -2287,11 +2287,15 @@ static uintptr_t outrunImmediate(const char *fn, int offset, uint32_t expected)
 // The 2D sprites the game draws from a vertex array of its own (draw_sprite_custom, draw_poly_sprite_ex and
 // draw_sprite_custom_matrix, the last transformed by the CPU into the same array: 4 vertices of
 // x, y, z, w, colour, u, v): one covering the whole 5:3 width (-80 to 720, backgrounds, fades) is widened to the frame
-// from the middle (x 320), the others stay in the middle at their shape
+// from the middle (x 320), the others stay in the middle at their shape. In the race the HUD's sides (a sprite whose
+// middle is left of 200 or right of 440: times, map, speed, score) go out with the frame's edges, as far from them as
+// from 5:3's; the middle (time left, messages) stays.
 typedef void (*OutrunDrawArrays)(GLenum mode, GLint first, GLsizei count);
 static OutrunDrawArrays outrunSprDrawOri[3];
 static float *outrunSprVtx[3];
 static float outrunSprWiden = 1.0f;
+static float outrunHudShift = 0.0f;
+static const int *outrunCurrentMode; // GetCurrentMode's current_mode: 15 the race
 
 static void outrunSprDraw(int which, GLenum mode, GLint first, GLsizei count)
 {
@@ -2307,16 +2311,23 @@ static void outrunSprDraw(int which, GLenum mode, GLint first, GLsizei count)
         minX = v[i * 7] < minX ? v[i * 7] : minX;
         maxX = v[i * 7] > maxX ? v[i * 7] : maxX;
     }
+    float shift = 0.0f;
     if (minX > -79.5f || maxX < 719.0f)
     {
-        outrunSprDrawOri[which](mode, first, count);
-        return;
+        float middle = (minX + maxX) / 2.0f;
+        if (outrunHudShift > 0.0f && outrunCurrentMode && *outrunCurrentMode == 15 && (middle < 200.0f || middle > 440.0f))
+            shift = middle < 200.0f ? -outrunHudShift : outrunHudShift;
+        if (shift == 0.0f)
+        {
+            outrunSprDrawOri[which](mode, first, count);
+            return;
+        }
     }
     float x[4];
     for (int i = 0; i < 4; i++)
     {
         x[i] = v[i * 7];
-        v[i * 7] = 320.0f + (x[i] - 320.0f) * outrunSprWiden;
+        v[i * 7] = shift != 0.0f ? x[i] + shift : 320.0f + (x[i] - 320.0f) * outrunSprWiden;
     }
     outrunSprDrawOri[which](mode, first, count);
     for (int i = 0; i < 4; i++)
@@ -2378,6 +2389,12 @@ static void outrunWidescreen(void)
         setVariable(sprLeft, *(uint32_t *)&left);
         setVariable(sprRight, *(uint32_t *)&right);
         outrunSprWiden = 480.0f * aspect / 800.0f;
+        outrunHudShift = margin - 80.0f;
+        uint8_t *getMode = (uint8_t *)findStaticFnAddr("_Z14GetCurrentModev");
+        if (getMode && getMode[1] == 0xa1)
+            outrunCurrentMode = (const int *)(uintptr_t)*(uint32_t *)(getMode + 2);
+        else
+            log_warn("OutRun wide screen: GetCurrentMode not as expected, the HUD left in the middle");
         outrunHookSprDraw(0, "_Z18draw_sprite_customPK10tagSPRARGS", 0x539, 0x585, (void *)outrunSprDrawCustom);
         outrunHookSprDraw(1, "_Z19draw_poly_sprite_exPK10tagSPRARGS", 0xe7, 0x13b, (void *)outrunSprDrawPoly);
         outrunHookSprDraw(2, "_Z25draw_sprite_custom_matrixPK11tagSPRARGS2", 0x2a5, 0x2f1, (void *)outrunSprDrawMatrix);

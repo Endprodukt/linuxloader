@@ -272,7 +272,7 @@ static void raceEffects(const CarState *car, uint64_t now, float dt, const Outru
         phys.gear = car->gear;
     }
     if (phys.shiftMs && now - phys.shiftMs < 80)
-        *right += engine * 0.30f * (float)phys.shiftSign * (now - phys.shiftMs < 40 ? 1.0f : -1.0f);
+        *right += engine * 0.15f * (float)phys.shiftSign * (now - phys.shiftMs < 40 ? 1.0f : -1.0f);
 
     // The impact's kick, fading in 120 ms, and its rattle
     if (phys.impactMs && now - phys.impactMs < 500)
@@ -297,9 +297,9 @@ static void menuEffects(const CarState *car, uint64_t now, OutrunFfbEffects *out
 {
     float menu = gain(getConfig()->ffbPhysicsMenu);
     bool select = car->mode == OR2_MODE_SELECT || car->mode == OR2_MODE_SELECT_CAR;
-    out->springStrength = menu * (select ? 0.15f : 0.12f);
+    out->springStrength = menu * (select ? 0.10f : 0.08f);
     out->springSaturation = SDL_clamp(out->springStrength * 1.5f, 0.0f, 1.0f);
-    out->damperStrength = menu * (select ? 0.04f : 0.03f);
+    out->damperStrength = menu * (select ? 0.03f : 0.02f);
 
     int clicks = SDL_GetAtomicInt(&menuClicks), decides = SDL_GetAtomicInt(&menuDecides);
     bool click = clicks != phys.clicks, decide = decides != phys.decides;
@@ -317,7 +317,7 @@ static void menuEffects(const CarState *car, uint64_t now, OutrunFfbEffects *out
     }
     if (phys.notchMs && now - phys.notchMs < 60)
     {
-        float strength = menu * (phys.notchDecide ? 0.18f : 0.12f);
+        float strength = menu * (phys.notchDecide ? 0.12f : 0.08f);
         if (now - phys.notchMs < (phys.notchDecide ? 50u : 35u))
             *right += strength * (float)phys.notchSign;
         offerSine(out, strength * 0.6f, phys.notchDecide ? 25.0f : 15.0f);
