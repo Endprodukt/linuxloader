@@ -230,15 +230,15 @@ static void raceEffects(const CarState *car, uint64_t now, float dt, const Outru
     bool bothKerb = (car->groundLeft & GROUND_KERB) && (car->groundRight & GROUND_KERB);
     bool bothRough = (car->groundLeft & GROUND_ROUGH) && (car->groundRight & GROUND_ROUGH);
     offerSine(out, road * roll * kerb * (bothKerb ? 0.30f : 0.22f), 33.0f);
-    // Off the road at its side: 15 % under the kerbs' share of before
-    offerSine(out, road * roll * rough * (bothRough ? 0.187f : 0.136f), 70.0f);
-    offerSine(out, road * roll * edge * 0.068f, 45.0f);
+    // Off the road at its side: 28 % under the kerbs' share of before (two steps of 15 %)
+    offerSine(out, road * roll * rough * (bothRough ? 0.159f : 0.116f), 70.0f);
+    offerSine(out, road * roll * edge * 0.058f, 45.0f);
     offerSine(out, road * 0.015f * pace, 25.0f);
     // The rough ground's bumps, and the pull out: off the road, the wheel drawn to the side the car left it by, both
     // wheels off or one. That side is the one that went off first, or with both at once the one the wheel turned to;
     // a kerb alone draws its own side
     phys.noise += (noiseStep() - phys.noise) * SDL_min(dt / 0.06f, 1.0f);
-    *right += road * roll * rough * 0.153f * phys.noise;
+    *right += road * roll * rough * 0.130f * phys.noise;
     bool leftOut = car->groundLeft & GROUND_OUTSIDE, rightOut = car->groundRight & GROUND_OUTSIDE;
     if (leftOut != rightOut)
         phys.outside = rightOut ? 1 : -1;
@@ -247,7 +247,7 @@ static void raceEffects(const CarState *car, uint64_t now, float dt, const Outru
     else if (!phys.outside)
         phys.outside = steeringNow() < 0.0f ? -1 : 1;
     if (phys.outside)
-        *right += road * roll * 0.12f * (float)phys.outside;
+        *right += road * roll * 0.10f * (float)phys.outside;
     else
     {
         float leftKerb = groundShare(car->groundLeft, GROUND_KERB);
