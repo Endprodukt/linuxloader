@@ -31,7 +31,9 @@ void useLanguage(const char *language);
 
 // The settings window. inGame: settings that need a restart are marked so, display settings apply live. configFile
 // becomes the game's own file once "Save for this game" wrote it.
-void drawSettings(bool *open, std::string &configFile, bool inGame);
+// forGame: the picker's window for one game (its settings loaded, loadGameConfigFile), not running: its Game options
+// and "Save for this game" as in the game, the picker's own page left out
+void drawSettings(bool *open, std::string &configFile, bool inGame, bool forGame = false);
 // Writes the settings to configFile, keeping its other lines and comments.
 bool saveSettings(const std::string &configFile);
 

@@ -1173,30 +1173,31 @@ msgid "Partially working"
 msgstr ""
 
 #: src/loader/gui/picker.cpp
-#, c-format
-msgid "Settings file: %s"
-msgstr ""
-
-#: src/loader/gui/picker.cpp
-#, c-format
-msgid "Write folder: %s"
-msgstr ""
-
-#: src/loader/gui/picker.cpp
-#, c-format
-msgid "Made from %s at the first save, as the game's start would."
-msgstr ""
-
-#: src/loader/gui/picker.cpp
-msgid "Nothing is saved: the write folder cannot be written."
-msgstr ""
-
-#: src/loader/gui/picker.cpp
 msgid "Select a game"
 msgstr ""
 
 #: src/loader/gui/picker.cpp
-msgid "Enter: launch   O: game options   Tab: settings   F9: quit"
+msgid "Enter: launch   O: game options   Right click: menu   Tab: settings   F9: quit"
+msgstr ""
+
+#: src/loader/gui/picker.cpp
+msgid "Create launch file"
+msgstr ""
+
+#: src/loader/gui/picker.cpp
+msgid "Launch game"
+msgstr ""
+
+#: src/loader/gui/picker.cpp
+msgid "Launch file created: %s"
+msgstr ""
+
+#: src/loader/gui/picker.cpp
+msgid "Open game folder"
+msgstr ""
+
+#: src/loader/gui/picker.cpp
+msgid "Open game ini"
 msgstr ""
 
 #: src/loader/gui/picker.cpp
