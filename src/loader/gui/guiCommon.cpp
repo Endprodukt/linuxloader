@@ -858,8 +858,7 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, SettingsForG
 
             // LOG_FILE as the next run reads it (log/logFile.c): the running game's write folder, else the picker's
             // settings file's; saved at once in the file that run reads it from, as the network outputs' box
-            if (g_logFileShown < 0)
-            {
+            auto findLogSettings = [&]() {
                 char root[1024] = "", settings[1024];
                 if (inGame)
                     snprintf(root, sizeof(root), "%s", writeDirRoot());
@@ -869,16 +868,29 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, SettingsForG
                 logFileSettings(read, root, settings, sizeof(settings));
                 g_logRoot = root;
                 g_logSettings = settings;
-                g_logFileShown = logFileWanted(read, root);
-            }
+                return logFileWanted(read, root);
+            };
+            if (g_logFileShown < 0)
+                g_logFileShown = findLogSettings();
             bool logFile = g_logFileShown != 0;
-            if (ImGui::Checkbox(tr("Write the log to a file (LOG_FILE)"), &logFile))
+            // In the picker's window for one game, as Save: nothing written when its write folder cannot be written,
+            // else the write folder's copy of its settings made first, and the file found again from it
+            ImGui::BeginDisabled(g_forGame && g_forGame->readOnly);
+            bool logToggled = ImGui::Checkbox(tr("Write the log to a file (LOG_FILE)"), &logFile);
+            ImGui::EndDisabled();
+            if (logToggled)
             {
                 g_logFileShown = logFile;
                 cfg->logFile = logFile;
                 const char *value = logFile ? "true" : "false";
                 char message[1200];
-                if (settingsUpdate(g_logSettings, {{"System", "LOG_FILE", value}}))
+                bool prepared = settingsPrepare(configFile);
+                if (prepared && g_forGame)
+                    findLogSettings();
+                bool written = prepared;
+                if (written)
+                    written = settingsUpdate(g_logSettings, {{"System", "LOG_FILE", value}});
+                if (written)
                     snprintf(message, sizeof(message), tr("[System] LOG_FILE = %s, saved to %s"), value, g_logSettings.c_str());
                 else
                     snprintf(message, sizeof(message), tr("Cannot write %s"), g_logSettings.c_str());
