@@ -3332,6 +3332,14 @@ int initPatch()
                 detourFunction(0x08105d88, stubRetOne); // Actuator
             }
 
+            // The physics force feedback works without the drive board: its start-up (about 12 s of black screen,
+            // System_Ctrl's step 8) and the tower's skipped. Read at the start only.
+            if (config->ffbPhysics)
+            {
+                detourFunction(0x08103eaa, stubRetOne); // CabinetCtrl_InitDriver
+                detourFunction(0x08105d88, stubRetOne); // hardacuIsInitEnd
+            }
+
             // Always enable FFB commands output
             if (getConfig()->emulateDriveboard)
             {

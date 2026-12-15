@@ -96,7 +96,8 @@ sudo ln -s /lib/i386-linux-gnu/libglut.so /lib/i386-linux-gnu/libglut.so.3
 
 - You need to set `SKIP_OUTRUN_CABINET_CHECK` to 1 in `linuxloader.ini` to play in DX, SDX or Standard cabinet types.
 - `WIDTH`/`HEIGHT` set the size the game renders at. Wider than its 5:3 (16:9, 21:9...), the 3D view shows more on the
-  sides and the 2D keeps its shape in the middle, full-screen backgrounds widened. For 21:9 (e.g. 3440x1440 or
+  sides and the 2D keeps its shape in the middle, full-screen backgrounds widened; in the race the HUD's sides (times,
+  map, speed, score) move out to the screen's edges. For 21:9 (e.g. 3440x1440 or
   2560x1080) also set `ASPECT_RATIO = 21:9`, otherwise the size falls back to the next 16:9 one.
 - The test menu's CABINET decides the force feedback: DX and SDX play the full drive board (road, spring, damper,
   collisions); STANDARD gives the collisions alone (the game switches its steering forces on only at the two-wheel

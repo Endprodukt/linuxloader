@@ -1364,7 +1364,8 @@ msgid ""
 "of a drift, the kerbs and the grass, the engine, the gear changes, the "
 "impacts from their side, and the menus. Works with every cabinet type; the "
 "drive board's own forces and its start-up movements are left out while it is "
-"on. Unticked: the drive board's force feedback."
+"on, and on at the game's start, the drive board's start-up (the black screen) "
+"is skipped. Unticked: the drive board's force feedback."
 msgstr ""
 
 #: src/loader/config/gameOptions.c

@@ -206,7 +206,8 @@ const GameOption gameOptionTable[] = {
      N_("The loader's own force feedback, worked out from the car itself instead of the drive board: the tyres' pull "
         "growing with the speed, the counter-steer of a drift, the kerbs and the grass, the engine, the gear changes, "
         "the impacts from their side, and the menus. Works with every cabinet type; the drive board's own forces and "
-        "its start-up movements are left out while it is on. Unticked: the drive board's force feedback."),
+        "its start-up movements are left out while it is on, and on at the game's start, the drive board's start-up "
+        "(the black screen) is skipped. Unticked: the drive board's force feedback."),
      GAME_OPTION_SWITCH, FIELD(ffbPhysics), false, NULL, NULL, 0, 1, false, outrunMixer},
     {"FFB_PHYSICS_STEERING", N_("Physics: steering weight"),
      // xgettext:no-c-format (shown as it is)
