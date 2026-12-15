@@ -38,15 +38,16 @@ int ultraWideGame(void)
     return getConfig()->crc32 == CRUISN_BLAST;
 }
 
-// An internal resolution wider than 16:9 (the launcher's 21:9 and 32:9 ones) without the aspect ratio 21:9, or for a
-// game not tested with it: the next 16:9 one at least as high, the picture then fitted to the aspect ratio as for
-// any 16:9 game (no wider frame drawn for nothing). INTERNAL WIDTH and HEIGHT stay as the file gives them, for the
-// launcher.
+// In a game whose ultra wide picture was tested (ultraWideGame), an internal resolution wider than 16:9 (the
+// launcher's 21:9 and 32:9 ones) without the aspect ratio 21:9: the next 16:9 one at least as high, the picture then
+// fitted to the aspect ratio as for any 16:9 game (no wider frame drawn for nothing). The other games keep the size
+// set (Initial D 4 at 1280x480, Primeval Hunt's side by side). INTERNAL WIDTH and HEIGHT stay as the file gives
+// them, for the launcher.
 static void ultraWideFallback(EmulatorConfig *config)
 {
     static const int heights[] = {720, 900, 1080, 1440, 2160};
-    if (config->width <= 0 || config->height <= 0 || config->width * 9 <= config->height * 16 * 101 / 100 ||
-        (ultraWideGame() && config->aspectRatio == ASPECT_ULTRA_WIDE))
+    if (!ultraWideGame() || config->width <= 0 || config->height <= 0 ||
+        config->width * 9 <= config->height * 16 * 101 / 100 || config->aspectRatio == ASPECT_ULTRA_WIDE)
         return;
     int height = config->height;
     for (size_t i = 0; i < sizeof(heights) / sizeof(heights[0]); i++)
@@ -56,8 +57,8 @@ static void ultraWideFallback(EmulatorConfig *config)
             break;
         }
     int width = (height * 16 / 9 + 1) & ~1;
-    log_warn("Internal resolution %d x %d: wider than 16:9 %s, %d x %d instead", config->width, config->height,
-             ultraWideGame() ? "without the aspect ratio 21:9" : "and not tested with this game", width, height);
+    log_warn("Internal resolution %d x %d: wider than 16:9 without the aspect ratio 21:9, %d x %d instead", config->width,
+             config->height, width, height);
     config->width = width;
     config->height = height;
 }
