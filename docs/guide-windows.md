@@ -75,6 +75,9 @@ The follow list of games are supported. It is worth noting that there are multip
 ### Outrun 2 SP SDX
 
 - You need to set `SKIP_OUTRUN_CABINET_CHECK` to 1 in `linuxloader.ini` to play in DX, SDX or Standard cabinet types.
+- `WIDTH`/`HEIGHT` set the size the game renders at. Wider than its 5:3 (16:9, 21:9...), the 3D view shows more on the
+  sides and the 2D keeps its shape in the middle, full-screen backgrounds widened. For 21:9 (e.g. 3440x1440 or
+  2560x1080) also set `ASPECT_RATIO = 21:9`, otherwise the size falls back to the next 16:9 one.
 
 
 

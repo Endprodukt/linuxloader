@@ -58,7 +58,7 @@ SettingsForGame *g_forGame = nullptr; // the picker's window for one game, while
 // The list's tooltip: the games patchResolution.c resizes, and their limits
 const char *internalResolutionGames = N_(
     "Games whose render size is patched:\n"
-    "  OutRun 2 SP SDX: any size above 800x480 (640x480 is the Chihiro mode)\n"
+    "  OutRun 2 SP SDX: any size above 800x480 (640x480 is the Chihiro mode), wider than 16:9 with the aspect ratio 21:9\n"
     "  Sega Race TV: any size, with black bars of its own beyond 4:3\n"
     "  R-Tuned: any size\n"
     "  Initial D 4: any size (the service menu stays at 1360x768)\n"
