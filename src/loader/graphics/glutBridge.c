@@ -116,6 +116,12 @@ void bridgeGlutSwapBuffers(void)
     overlayRender();
 
     SDL_GL_SwapWindow(g_SdlWindow);
+    // OutRun 2 unpacks its files with what is left of a 14.6 ms budget, counted from here and read after its drawing.
+    // With VSync the driver may return from the swap at once and wait for the screen in the next frame's first GL
+    // calls: the budget is then spent before any unpacking and the start stays on a black screen. The wait ends here.
+    // Without VSYNC and without the limiter the driver decides, and its VSync is on by default.
+    if (gGrp == GROUP_OUTRUN && (config->vsync != 0 || !config->fpsLimiter))
+        glad_glFinish();
     blitAfterSwap();
 
     if (config->fpsLimiter)
