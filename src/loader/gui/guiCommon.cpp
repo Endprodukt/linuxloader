@@ -752,26 +752,64 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, SettingsForG
 
         if (ImGui::BeginTabItem(tr("Outputs and network")))
         {
+            bool outputsOn;
             if (inGame)
             {
                 // The server as it is: unchecked when its port could not be opened
-                bool outputs = netOutputsRunning();
-                if (ImGui::Checkbox(tr("Send the network outputs (OUTPUTS_NETWORK)"), &outputs))
-                    switchOutputs(outputs, configFile, &g_outputsSaved);
+                outputsOn = netOutputsRunning();
+                if (ImGui::Checkbox(tr("Send the outputs (OUTPUTS_NETWORK)"), &outputsOn))
+                    switchOutputs(outputsOn, configFile, &g_outputsSaved);
+                outputsOn = cfg->outputsNetwork != 0; // the choice: the way and the ports stay editable after a failure
+            }
+            else
+            {
+                outputsOn = cfg->outputsNetwork != 0;
+                if (ImGui::Checkbox(tr("Send the outputs (OUTPUTS_NETWORK)"), &outputsOn))
+                    cfg->outputsNetwork = outputsOn;
+            }
+            // How: one or the other. Windows is MAME's Windows version's window messages, for the older tools that
+            // read only those (backward compatibility); there is no such thing in the Linux version
+            ImGui::BeginDisabled(!outputsOn);
+            const char *modeLabels[] = {tr("Network (TCP/UDP)"), tr("Windows (MAME window messages)")};
+            int mode = cfg->outputsMode == OUTPUTS_MODE_WINDOWS ? OUTPUTS_MODE_WINDOWS : OUTPUTS_MODE_NETWORK;
+            if (ImGui::BeginCombo(tr("Outputs sent by (OUTPUTS_MODE)"), modeLabels[mode]))
+            {
+                for (int i = 0; i < IM_ARRAYSIZE(modeLabels); i++)
+                {
+#ifndef _WIN32
+                    ImGui::BeginDisabled(i == OUTPUTS_MODE_WINDOWS);
+#endif
+                    if (ImGui::Selectable(modeLabels[i], i == mode) && i != mode)
+                    {
+                        if (inGame)
+                            switchOutputsMode(i, configFile, &g_outputsSaved);
+                        else
+                            cfg->outputsMode = i;
+                    }
+#ifndef _WIN32
+                    ImGui::EndDisabled();
+#endif
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", tr("Windows: the outputs as MAME's Windows version sends them, for older tools that "
+                                         "read only those (MAMEHooker...). Windows version only. One or the other, not "
+                                         "both."));
+            ImGui::PopTextWrapPos();
+            ImGui::BeginDisabled(mode == OUTPUTS_MODE_WINDOWS);
+            ImGui::InputInt(tr("TCP port"), &cfg->outputsNetworkPort);
+            ImGui::InputInt(tr("UDP announcement port"), &cfg->outputsNetworkUdpPort);
+            ImGui::EndDisabled();
+            ImGui::EndDisabled();
+            if (inGame)
+            {
                 ImGui::PushTextWrapPos(0.0f);
                 ImGui::TextDisabled("%s", outputsState().c_str());
                 if (!g_outputsSaved.empty())
                     ImGui::TextDisabled("%s", g_outputsSaved.c_str());
                 ImGui::PopTextWrapPos();
             }
-            else
-            {
-                bool outputs = cfg->outputsNetwork != 0;
-                if (ImGui::Checkbox(tr("Send the network outputs (OUTPUTS_NETWORK)"), &outputs))
-                    cfg->outputsNetwork = outputs;
-            }
-            ImGui::InputInt(tr("TCP port"), &cfg->outputsNetworkPort);
-            ImGui::InputInt(tr("UDP announcement port"), &cfg->outputsNetworkUdpPort);
             if (inGame)
             {
                 ImGui::Spacing();
@@ -978,6 +1016,7 @@ bool saveSettings(const std::string &configFile)
                                      {"ForceFeedback", "FFB_INVERT", cfg->ffbInvert ? "true" : "false"},
                                      {"ForceFeedback", "FFB_DEVICE", cfg->ffbDevice},
                                      {"Outputs", "OUTPUTS_NETWORK", cfg->outputsNetwork ? "true" : "false"},
+                                     {"Outputs", "OUTPUTS_MODE", cfg->outputsMode == OUTPUTS_MODE_WINDOWS ? "WINDOWS" : "NETWORK"},
                                      {"Outputs", "OUTPUTS_NETWORK_PORT", std::to_string(cfg->outputsNetworkPort)},
                                      {"Outputs", "OUTPUTS_NETWORK_UDP_PORT", std::to_string(cfg->outputsNetworkUdpPort)},
                                      {"Network", "ENABLE_NETWORK_PATCHES", cfg->enableNetworkPatches ? "true" : "false"},
@@ -1025,12 +1064,38 @@ bool switchOutputs(bool on, const std::string &configFile, std::string *saved)
     return started;
 }
 
+bool switchOutputsMode(int mode, const std::string &configFile, std::string *saved)
+{
+    getConfig()->outputsMode = mode;
+    bool started = true;
+    if (netOutputsRunning() || getConfig()->outputsNetwork)
+    {
+        netOutputsEnable(false);
+        started = netOutputsEnable(true);
+    }
+    const char *value = mode == OUTPUTS_MODE_WINDOWS ? "WINDOWS" : "NETWORK";
+    char message[1200];
+    bool written = settingsPrepare(configFile);
+    if (written)
+        written = settingsUpdate(configFile, {{"Outputs", "OUTPUTS_MODE", value}});
+    if (written)
+        snprintf(message, sizeof(message), tr("[Outputs] OUTPUTS_MODE = %s, saved to %s"), value, configFile.c_str());
+    else
+        snprintf(message, sizeof(message), tr("Cannot write %s"), configFile.c_str());
+    *saved = message;
+    return started;
+}
+
 std::string outputsState()
 {
     NetOutputsStatus status;
     netOutputsGetStatus(&status);
     char text[512];
-    if (status.running)
+    if (status.windows && status.running)
+        snprintf(text, sizeof(text), tr("Windows outputs on: window MAMEOutput, %d tool(s) registered."), status.clients);
+    else if (status.windows && status.error)
+        snprintf(text, sizeof(text), "%s", tr("Windows outputs off: the MAMEOutput window could not be made."));
+    else if (status.running)
         snprintf(text, sizeof(text), tr("Network outputs on: TCP port %d, %d client(s) connected, start announced to 127.0.0.1:%d (UDP)."),
                  status.tcpPort, status.clients, status.udpPort);
     else if (status.portInUse)

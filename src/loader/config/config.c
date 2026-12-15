@@ -267,6 +267,7 @@ void setDefaultValues(EmulatorConfig *cfg)
     cfg->mj4EnabledAtT = 0;
     cfg->enableNetworkPatches = 1;
     cfg->outputsNetwork = 0;
+    cfg->outputsMode = OUTPUTS_MODE_NETWORK;
     cfg->outputsNetworkPort = 8000;
     cfg->outputsNetworkUdpPort = 8001;
     cfg->ffbStrength = 100;
@@ -664,6 +665,15 @@ void applyIniConfig(EmulatorConfig *config, const IniConfig *ini)
     // [Network]
     config->enableNetworkPatches = getInt(ini, "Network", "ENABLE_NETWORK_PATCHES", config->enableNetworkPatches);
     config->outputsNetwork = getInt(ini, "Outputs", "OUTPUTS_NETWORK", config->outputsNetwork);
+    {
+        char modeValue[32] = "";
+        getString(ini, "Outputs", "OUTPUTS_MODE", modeValue, sizeof(modeValue));
+        toLowerCase(modeValue);
+        if (strcmp(modeValue, "windows") == 0)
+            config->outputsMode = OUTPUTS_MODE_WINDOWS;
+        else if (strcmp(modeValue, "network") == 0)
+            config->outputsMode = OUTPUTS_MODE_NETWORK;
+    }
     config->outputsNetworkPort = getInt(ini, "Outputs", "OUTPUTS_NETWORK_PORT", config->outputsNetworkPort);
     config->outputsNetworkUdpPort = getInt(ini, "Outputs", "OUTPUTS_NETWORK_UDP_PORT", config->outputsNetworkUdpPort);
     config->ffbStrength = getInt(ini, "ForceFeedback", "FFB_STRENGTH", config->ffbStrength);

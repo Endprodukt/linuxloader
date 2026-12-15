@@ -1,5 +1,10 @@
 #pragma once
 
+// [Outputs] OUTPUTS_MODE: the outputs over the network (TCP/UDP, MAME's newer protocol), or as MAME's Windows version
+// sends them, window messages to the tools that ask (MAMEHooker...), Windows only. One or the other.
+#define OUTPUTS_MODE_NETWORK 0
+#define OUTPUTS_MODE_WINDOWS 1
+
 #include <SDL3/SDL_keycode.h>
 #include "iniParser.h"
 #include <stdint.h>
@@ -379,7 +384,8 @@ typedef struct
     int touchCursorHeight;
     int mj4EnabledAtT;
     int enableNetworkPatches;
-    int outputsNetwork;
+    int outputsNetwork; // [Outputs] OUTPUTS_NETWORK: the outputs sent, the way OUTPUTS_MODE says
+    int outputsMode;    // [Outputs] OUTPUTS_MODE: OUTPUTS_MODE_NETWORK or OUTPUTS_MODE_WINDOWS
     int outputsNetworkPort;
     int outputsNetworkUdpPort;
     int ffbStrength;
