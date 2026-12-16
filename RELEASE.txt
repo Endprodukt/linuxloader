@@ -8,6 +8,13 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
 (linuxloader.exe --create config <folder>).
 
 
+3.0.15 -21 (2026-12-16)
+-----------------------
+- OutRun 2 SP SDX: no more black screen at the start with FPS_LIMITER_ENABLED = false, or with
+  FPS_TARGET above the screen's rate and VSYNC on (seen on NVIDIA cards, reported by Endprodukt).
+  The game unpacks its files in the time left in each frame, and the wait for the screen used it up.
+- Not tried yet: AMD cards.
+
 3.0.15 -20 (2026-12-15)
 -----------------------
 - OutRun 2 SP SDX: the sun no longer turns the picture too white when the game is drawn larger than
