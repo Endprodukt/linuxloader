@@ -448,10 +448,27 @@ static int winNameId(const char *name)
     return ++winNameCount;
 }
 
+// The clients whose window is gone without unregistering (a tool closed or crashed): their slots freed
+static void winDropGone(void)
+{
+    for (int i = 0; i < winClientCount;)
+    {
+        if (IsWindow(winClients[i].hwnd))
+            i++;
+        else
+        {
+            winClients[i] = winClients[--winClientCount];
+            log_info("Windows outputs: client gone");
+        }
+    }
+}
+
 // Lines "name = value\r" as MAMEOutputUpdateState, to one client or (only NULL) to all; mame_start and mame_stop are
 // the window's broadcasts instead
 static void winSendLines(const char *lines, size_t len, HWND only)
 {
+    if (!only)
+        winDropGone();
     size_t start = 0;
     while (start < len)
     {
@@ -496,7 +513,9 @@ static void winSendIdString(HWND to, LPARAM id)
     copy.dwData = WIN_COPYDATA_ID_STRING;
     copy.cbData = (DWORD)(sizeof(UINT32) + strlen(data.string) + 1);
     copy.lpData = &data;
-    SendMessageA(to, WM_COPYDATA, (WPARAM)outputWindow, (LPARAM)&copy);
+    // With a time limit: a client that asks and then stops reading its messages must not hold up the other clients'
+    // updates and the loader's exit
+    SendMessageTimeoutA(to, WM_COPYDATA, (WPARAM)outputWindow, (LPARAM)&copy, SMTO_ABORTIFHUNG, 200, NULL);
 }
 
 static LRESULT CALLBACK winOutputProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam)
@@ -504,6 +523,7 @@ static LRESULT CALLBACK winOutputProc(HWND hwnd, UINT message, WPARAM wparam, LP
     if (message == omRegister && message != 0)
     {
         HWND client = (HWND)wparam;
+        winDropGone();
         bool known = false;
         for (int i = 0; i < winClientCount; i++)
             known |= winClients[i].hwnd == client && winClients[i].id == lparam;
