@@ -9,7 +9,7 @@ detail, in [docs/Link-Cabinets.md](docs/Link-Cabinets.md); how the fork is built
 The driving games have full sheets: this fork works on them and tests them. The other Lindbergh games come
 from upstream Linux Loader and have shorter sheets.
 
-The sheets describe release 3.0.15 -21 (16 December 2026).
+The sheets describe release 3.0.15 -22 (16 December 2026).
 
 ## Reading the sheets
 
@@ -62,9 +62,6 @@ The sheets describe release 3.0.15 -21 (16 December 2026).
 | [Ring Riders](#ring-riders-ringriders) | `ringriders` | Gaelco PC, 2004 | plays | motor outputs | 4 |
 | [Tokyo Cop](#tokyo-cop-tokyocop) | `tokyocop` | Gaelco PC, 2003 | plays | motor outputs | 2 |
 | [Cruis'n Blast 1.25](#cruisn-blast-cruisnblast) | `cruisnblast` | Raw Thrills PC, 2017 | plays | motor torque | 8 |
-
-In release -21, `--list-games` and the picker say that Cruis'n Blast has no force feedback and no link, that Nirin has
-no link and that Harley-Davidson has one: the sheets are right. The list is corrected since.
 
 ### Other games
 
@@ -146,9 +143,9 @@ program is named exactly `Jennifer`. At 640x480 the game takes its Chihiro layou
 | Option | Values (default) | What it does |
 |---|---|---|
 | `SKIP_OUTRUN_CABINET_CHECK` | `true` / `false` (`false`) | For a cabinet without a drive board: skips the drive board and tower checks, the wheel then without force feedback. Ignored while the drive board is emulated, which passes them. |
-| `WIDE_SCREEN` | `true` / `false` (`false`) | After release -21. With a size wider than the game's 5:3 (16:9, 21:9), shows more of the race on the sides instead of stretching the picture; the gauges go to the edges. For 21:9, also set `ASPECT_RATIO = 21:9`. At the next start. |
-| `SOUND_MUSIC`, `SOUND_EFFECTS`, `SOUND_VOICES`, `SOUND_CARS` | 0 to 200 % (100) | After release -21, Rev A only. The volume of each group of sounds; 100 is the game's own mix. Applied at once. |
-| `FFB_PHYSICS` | `true` / `false` (`false`) | After release -21, Rev A only. Force feedback worked out from the car by the loader, instead of the drive board's. Switched on and off at once. |
+| `WIDE_SCREEN` | `true` / `false` (`false`) | With a size wider than the game's 5:3 (16:9, 21:9), shows more of the race on the sides instead of stretching the picture; the gauges go to the edges. For 21:9, also set `ASPECT_RATIO = 21:9`. At the next start. |
+| `SOUND_MUSIC`, `SOUND_EFFECTS`, `SOUND_VOICES`, `SOUND_CARS` | 0 to 200 % (100) | Rev A only. The volume of each group of sounds; 100 is the game's own mix. Applied at once. |
+| `FFB_PHYSICS` | `true` / `false` (`false`) | Rev A only. Force feedback worked out from the car by the loader, instead of the drive board's. Switched on and off at once. |
 | `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_IMPACTS`, `_MENU` | 0 to 200 % (100) | The strength of each part of `FFB_PHYSICS`. Applied at once. |
 
 **Controls**:

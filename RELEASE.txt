@@ -8,6 +8,26 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
 (linuxloader.exe --create config <folder>).
 
 
+3.0.15 -22 (2026-12-16)
+-----------------------
+- OutRun 2 SP SDX, from Endprodukt (pull request 9), in Game options, all off or neutral by default:
+  - WIDE_SCREEN: with WIDTH and HEIGHT wider than the game's 5:3 (16:9, 21:9), more of the race is
+    shown on the sides instead of a stretched picture. For 21:9, also ASPECT_RATIO = 21:9;
+  - Rev A: SOUND_MUSIC, SOUND_EFFECTS, SOUND_VOICES and SOUND_CARS, the volume of each group of sounds;
+  - Rev A: FFB_PHYSICS, a force feedback worked out from the car instead of the drive board's, for any
+    cabinet type, with a strength for each of its parts. It can be switched on and off in the game.
+- OutRun 2 SP SDX Rev A: the test menu no longer resets the game assignments and the bookkeeping at
+  each visit (Endprodukt).
+- OUTPUTS_MODE = WINDOWS in [Outputs]: lamps and drive board data sent as MAME's Windows version sends
+  them, for older tools that read only those. NETWORK, as before, stays the default (Endprodukt, pull
+  request 10).
+- Force feedback: the effects are no longer sent while the controllers are being read, which could
+  freeze a game with some wheels (Endprodukt).
+- --list-games and the picker: Cruis'n Blast has force feedback and a link, Nirin has a link;
+  Harley-Davidson has none on Windows.
+- README.md: how to use this edition. GAMES.md, in the source: one sheet per game.
+- Not tried yet: a linked race and real cabinets with this release, AMD cards.
+
 3.0.15 -21 (2026-12-16)
 -----------------------
 - OutRun 2 SP SDX: no more black screen at the start with FPS_LIMITER_ENABLED = false, or with
