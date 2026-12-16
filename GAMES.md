@@ -227,7 +227,8 @@ Racers 2071).
 - **Build MSVC** : la course se bloquait au chargement (thread de course sans fin dans
   `CSectionManager::GetSectInfo_InterArea` sur un odomètre NaN). Corrigé le 24/10 : le mode `"rt"` d'`fopen` que la
   bibliothèque C de MSVC refusait une fois le `b` ajouté (la cinématique d'avant-course n'avait pas sa table), et le
-  point de départ fait de locales non initialisées d'un rival sans personnage (`NOTES.md`, demande 96).
+  point de départ fait de locales non initialisées d'un rival sans personnage (journal, demande 96, dans
+  l'historique git de `NOTES.md`).
 
 - **C++ des programmes à dérouleur propre** : un programme qui lie son propre dérouleur d'exceptions (le runtime C++
   d'Intel, Gaelco Tuning) enregistre son `.eh_frame` par son propre `__register_frame_info`, appelé par la PLT ; le
