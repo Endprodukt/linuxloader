@@ -33,6 +33,12 @@ static bool outrun(void)
     return group() == GROUP_OUTRUN || group() == GROUP_OUTRUN_TEST;
 }
 
+// The sound groups the loader mixes (patch.c, or2SoundMixer): Rev A's game, its addresses
+static bool outrunMixer(void)
+{
+    return crc() == OUTRUN_2_SP_SDX_SBMB_REVA;
+}
+
 static bool hummer(void)
 {
     return group() == GROUP_HUMMER;
@@ -177,6 +183,62 @@ const GameOption gameOptionTable[] = {
         "without force feedback. Ignored with the emulated drive board, which passes them."),
      GAME_OPTION_SWITCH, FIELD(skipOutrunCabinetCheck), false,
      NULL, NULL, 0, 1, true, outrun},
+    {"WIDE_SCREEN", N_("Wide screen"),
+     N_("Drawn wider than the game's 5:3 (16:9, 21:9): the 3D view shows more on the sides, the menus and the HUD keep "
+        "their shape, in the race the HUD's sides move out to the screen's edges; 21:9 sizes are then kept with the "
+        "aspect ratio 21:9. Unticked: the game's own picture."),
+     GAME_OPTION_SWITCH, FIELD(outrunWideScreen), false, NULL, NULL, 0, 1, true, outrun},
+    {"SOUND_MUSIC", N_("Sound: music"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The music's volume, in % of the game's own. No sound goes above the full scale: a raise stops there."),
+     GAME_OPTION_RANGE, FIELD(or2SoundMusic), false, NULL, NULL, 0, 200, false, outrunMixer},
+    {"SOUND_EFFECTS", N_("Sound: effects"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The other effects' volume (the menus, the race's sounds that are not the cars'), in % of the game's own. Up to "
+        "about 140 % before the full scale."),
+     GAME_OPTION_RANGE, FIELD(or2SoundEffects), false, NULL, NULL, 0, 200, false, outrunMixer},
+    {"SOUND_VOICES", N_("Sound: voices"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The voices' volume (the girl, the announcer), in % of the game's own, which plays them as quietly as the "
+        "effects. 140 %: the full scale, the most they get; lower the music and the effects to hear them better."),
+     GAME_OPTION_RANGE, FIELD(or2SoundVoices), false, NULL, NULL, 0, 200, false, outrunMixer},
+    {"SOUND_CARS", N_("Sound: cars"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The cars' volume (the engines, the tyres, the road), in % of the game's own. No sound goes above the full "
+        "scale."),
+     GAME_OPTION_RANGE, FIELD(or2SoundCars), false, NULL, NULL, 0, 200, false, outrunMixer},
+    {"FFB_PHYSICS", N_("Physics force feedback"),
+     N_("The loader's own force feedback, worked out from the car itself instead of the drive board: the tyres' pull "
+        "growing with the speed, the counter-steer of a drift, the kerbs and the grass, the engine, the gear changes, "
+        "the impacts from their side, and the menus. Works with every cabinet type; the drive board's own forces and "
+        "its start-up movements are left out while it is on, and on at the game's start, the drive board's start-up "
+        "(the black screen) is skipped. Unticked: the drive board's force feedback."),
+     GAME_OPTION_SWITCH, FIELD(ffbPhysics), false, NULL, NULL, 0, 1, false, outrunMixer},
+    {"FFB_PHYSICS_STEERING", N_("Physics: steering weight"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The pull back to the straight line and the tyres' resistance, heavier with the speed, in %."),
+     GAME_OPTION_RANGE, FIELD(ffbPhysicsSteering), false, NULL, NULL, 0, 200, false, outrunMixer},
+    {"FFB_PHYSICS_DRIFT", N_("Physics: drift"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The wheel turning towards the counter-steer while the car slides, in %."),
+     GAME_OPTION_RANGE, FIELD(ffbPhysicsDrift), false, NULL, NULL, 0, 200, false, outrunMixer},
+    {"FFB_PHYSICS_ROAD", N_("Physics: road"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The kerbs, the grass and the sand, and the road's grain, in %."),
+     GAME_OPTION_RANGE, FIELD(ffbPhysicsRoad), false, NULL, NULL, 0, 200, false, outrunMixer},
+    {"FFB_PHYSICS_ENGINE", N_("Physics: engine and gears"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The engine's shake and the knock of each gear change, in %."),
+     GAME_OPTION_RANGE, FIELD(ffbPhysicsEngine), false, NULL, NULL, 0, 200, false, outrunMixer},
+    {"FFB_PHYSICS_IMPACTS", N_("Physics: impacts"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The knocks of the collisions, from their side, and the game's own collision effects, in %."),
+     GAME_OPTION_RANGE, FIELD(ffbPhysicsImpacts), false, NULL, NULL, 0, 200, false, outrunMixer},
+    {"FFB_PHYSICS_MENU", N_("Physics: menus"),
+     // xgettext:no-c-format (shown as it is)
+     N_("Once a game is started, outside the race: the wheel held lightly in the centre, and a notch each time the "
+        "menu's choice moves, in %. Nothing in the attract."),
+     GAME_OPTION_RANGE, FIELD(ffbPhysicsMenu), false, NULL, NULL, 0, 200, false, outrunMixer},
     {"FFB_GAIN", N_("Force feedback gain"),
      N_("This game's force, in percent, on top of the Force feedback strength. 0 (Auto): the gain the game asks of its "
         "servo board made up for, as a real cabinet's strong motor would give it: a game asking 50 % gets 200 % (OutRun 2, "

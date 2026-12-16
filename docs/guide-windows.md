@@ -75,6 +75,27 @@ The follow list of games are supported. It is worth noting that there are multip
 ### Outrun 2 SP SDX
 
 - You need to set `SKIP_OUTRUN_CABINET_CHECK` to 1 in `linuxloader.ini` to play in DX, SDX or Standard cabinet types.
+- `[Game.<short name>]` `WIDE_SCREEN = true` (Tab window, Game options; off by default, at the next start): with
+  `WIDTH`/`HEIGHT` wider than its 5:3 (16:9, 21:9...), the 3D view shows more on the sides and the 2D keeps its shape
+  in the middle, full-screen backgrounds widened; in the race the HUD's sides (times, map, speed, score) move out to the
+  screen's edges. For 21:9 (e.g. 3440x1440 or 2560x1080) also set `ASPECT_RATIO = 21:9`, otherwise the size falls back
+  to the next 16:9 one. Off, the game's own picture.
+- The test menu's CABINET decides the force feedback: DX and SDX play the full drive board (road, spring, damper,
+  collisions); STANDARD gives the collisions alone (the game switches its steering forces on only at the two-wheel
+  cabinets' driver choice; a STANDARD cabinet's board presumably held its own centring), UPLIGHT none. Its game assignments and bookkeeping now stay as set
+  (Rev A: the game's records renamed to the test menu's, which reset them at each visit before).
+- Rev A's sound: the game mixes for two front speakers, already stereo. `[Game.outrun2-rev-a]` `SOUND_MUSIC`,
+  `SOUND_EFFECTS`, `SOUND_VOICES`, `SOUND_CARS` (percent of the game's level, also on the Tab window's Game options page,
+  applied at once) set each group's volume; all start at 100 %, the game's own mix; the voices reach the full scale at 140 %.
+- Rev A's physics force feedback: `[Game.outrun2-rev-a]` `FFB_PHYSICS = true` (Tab window, Game options, switched on
+  and off at once) works the wheel's forces out from the car instead of the drive board, whatever the cabinet type:
+  the pull back to the line growing with the speed, the counter-steer of a drift, kerbs, grass and sand (each side;
+  off the road the wheel is drawn out to the side the car left it by), the engine's shake and the gear changes,
+  impacts from their side, the game's own collision effects on top, and in the menus a lightly centred wheel with a
+  notch at each of the game's own selection clicks and a knock when a choice is taken. Nothing in the attract (its demo
+  race included): only once a game is started. The drive board's own forces and start-up movements are
+  left out while it is on. `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_IMPACTS`, `_MENU` (percent) weigh
+  each part, `FFB_STRENGTH` and `FFB_INVERT` still apply.
 
 
 

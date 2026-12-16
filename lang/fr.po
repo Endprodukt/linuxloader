@@ -18,7 +18,7 @@ msgstr ""
 #: src/loader/gui/guiCommon.cpp
 msgid ""
 "Games whose render size is patched:\n"
-"  OutRun 2 SP SDX: any size above 800x480 (640x480 is the Chihiro mode)\n"
+"  OutRun 2 SP SDX: any size above 800x480 (640x480 is the Chihiro mode), wider than 16:9 with the aspect ratio 21:9\n"
 "  Sega Race TV: any size, with black bars of its own beyond 4:3\n"
 "  R-Tuned: any size\n"
 "  Initial D 4: any size (the service menu stays at 1360x768)\n"
@@ -38,7 +38,7 @@ msgid ""
 msgstr ""
 "Jeux dont la taille de rendu se patche :\n"
 "  OutRun 2 SP SDX : toute taille au-delà de 800x480 (640x480 est le mode "
-"Chihiro)\n"
+"Chihiro), plus large que 16:9 avec le format 21:9\n"
 "  Sega Race TV : toute taille, avec ses propres bandes noires au-delà du "
 "4:3\n"
 "  R-Tuned : toute taille\n"
@@ -1428,6 +1428,167 @@ msgstr ""
 "Pour une borne sans carte servo : les contrôles de la carte servo et de la "
 "tour au démarrage sont sautés, le volant est alors sans retour de force. "
 "Sans effet avec la carte servo émulée, qui les passe."
+
+#: src/loader/config/gameOptions.c
+msgid "Wide screen"
+msgstr "Écran large"
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"Drawn wider than the game's 5:3 (16:9, 21:9): the 3D view shows more on the "
+"sides, the menus and the HUD keep their shape, in the race the HUD's sides "
+"move out to the screen's edges; 21:9 sizes are then kept with the aspect "
+"ratio 21:9. Unticked: the game's own picture."
+msgstr ""
+"Dessiné plus large que le 5:3 du jeu (16:9, 21:9) : la vue 3D montre "
+"davantage sur les côtés, les menus et le HUD gardent leur forme, en course "
+"les côtés du HUD vont aux bords de l'écran ; les tailles 21:9 sont alors "
+"gardées avec le format 21:9. Décoché : l'image du jeu d'origine."
+
+#: src/loader/config/gameOptions.c
+msgid "Sound: music"
+msgstr "Son : musique"
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The music's volume, in % of the game's own. No sound goes above the full "
+"scale: a raise stops there."
+msgstr ""
+"Le volume de la musique, en % de celui du jeu. Aucun son ne dépasse la "
+"pleine échelle : une hausse s'arrête là."
+
+#: src/loader/config/gameOptions.c
+msgid "Sound: effects"
+msgstr "Son : effets"
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The other effects' volume (the menus, the race's sounds that are not the "
+"cars'), in % of the game's own. Up to about 140 % before the full scale."
+msgstr ""
+"Le volume des autres effets (les menus, les sons de la course qui ne sont "
+"pas ceux des voitures), en % de celui du jeu. Jusqu'à environ 140 % avant "
+"la pleine échelle."
+
+#: src/loader/config/gameOptions.c
+msgid "Sound: voices"
+msgstr "Son : voix"
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The voices' volume (the girl, the announcer), in % of the game's own, which "
+"plays them as quietly as the effects. 140 %: the full scale, the most they "
+"get; lower the music and the effects to hear them better."
+msgstr ""
+"Le volume des voix (la passagère, l'annonceur), en % de celui du jeu, qui "
+"les joue aussi bas que les effets. 140 % : la pleine échelle, le maximum ; "
+"baissez la musique et les effets pour mieux les entendre."
+
+#: src/loader/config/gameOptions.c
+msgid "Sound: cars"
+msgstr "Son : voitures"
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The cars' volume (the engines, the tyres, the road), in % of the game's own. "
+"No sound goes above the full scale."
+msgstr ""
+"Le volume des voitures (les moteurs, les pneus, la route), en % de celui du "
+"jeu. Aucun son ne dépasse la pleine échelle."
+
+#: src/loader/config/gameOptions.c
+msgid "Physics force feedback"
+msgstr "Retour de force physique"
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The loader's own force feedback, worked out from the car itself instead of "
+"the drive board: the tyres' pull growing with the speed, the counter-steer "
+"of a drift, the kerbs and the grass, the engine, the gear changes, the "
+"impacts from their side, and the menus. Works with every cabinet type; the "
+"drive board's own forces and its start-up movements are left out while it is "
+"on, and on at the game's start, the drive board's start-up (the black screen) "
+"is skipped. Unticked: the drive board's force feedback."
+msgstr ""
+"Le retour de force propre au chargeur, calculé à partir de la voiture "
+"elle-même au lieu de la carte de direction : la traction des pneus qui croît "
+"avec la vitesse, le contre-braquage d'une dérive, les vibreurs et l'herbe, "
+"le moteur, les changements de rapport, les chocs selon leur côté, et les "
+"menus. Fonctionne avec tous les types de borne ; les forces propres de la "
+"carte de direction et ses mouvements de démarrage sont ignorés tant qu'il "
+"est actif, et s'il l'est au lancement du jeu, le démarrage de la carte de "
+"direction (l'écran noir) est sauté. Décoché : le retour de force de la carte "
+"de direction."
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: steering weight"
+msgstr "Physique : poids de la direction"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The pull back to the straight line and the tyres' resistance, heavier with "
+"the speed, in %."
+msgstr ""
+"Le rappel vers la ligne droite et la résistance des pneus, plus lourds avec "
+"la vitesse, en %."
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: drift"
+msgstr "Physique : dérive"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid "The wheel turning towards the counter-steer while the car slides, in %."
+msgstr ""
+"Le volant qui tourne vers le contre-braquage quand la voiture glisse, en %."
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: road"
+msgstr "Physique : route"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid "The kerbs, the grass and the sand, and the road's grain, in %."
+msgstr "Les vibreurs, l'herbe et le sable, et le grain de la route, en %."
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: engine and gears"
+msgstr "Physique : moteur et rapports"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid "The engine's shake and the knock of each gear change, in %."
+msgstr ""
+"Les vibrations du moteur et le coup de chaque changement de rapport, en %."
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: impacts"
+msgstr "Physique : chocs"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The knocks of the collisions, from their side, and the game's own collision "
+"effects, in %."
+msgstr ""
+"Les coups des collisions, selon leur côté, et les effets de collision du jeu "
+"lui-même, en %."
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: menus"
+msgstr "Physique : menus"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"Once a game is started, outside the race: the wheel held lightly in the "
+"centre, and a notch each time the menu's choice moves, in %. Nothing in the "
+"attract."
+msgstr ""
+"Une fois une partie lancée, hors de la course : le volant tenu légèrement au "
+"centre, et un cran chaque fois que le choix du menu change, en %. Rien "
+"pendant la démonstration."
 
 #: src/loader/config/gameOptions.c
 msgid "Force feedback gain"

@@ -31,6 +31,7 @@
 #include "../hardware/rawthrills/cruisnBlast.h"
 #include "../hardware/lindbergh/forceFeedback.h"
 #include "../hardware/lindbergh/netOutputs.h"
+#include "../hardware/lindbergh/outrunFfb.h"
 #include "../agent/agent.h"
 #include "../log/log.h"
 #include "../graphics/shaderCache.h"
@@ -547,6 +548,70 @@ static void or2LinkAuto(void)
     detourFunction(0x080598d6, or2LinkTotalMachine);
     or2NlCbPrepareOriginal = trampolineHook((void *)0x08107924, or2LinkPrepare, 0);
     log_warn("Link: AUTO: OutRun 2's LINK ID %d, TOTAL MACHINE %d", or2LinkId(), or2LinkTotalMachine());
+}
+
+// OutRun 2 SP SDX Rev A's mix, [Game.<short name>] SOUND_MUSIC, SOUND_EFFECTS, SOUND_VOICES, SOUND_CARS: each group's
+// own volume, scaled where the game sets it, read at each call (the Tab window's change heard at once). The game mixes
+// for its cabinet's two front speakers alone (the rear and centre sends stay at 0), the sound already stereo. Its
+// levels: the music 0.9 (less on some stages), the cars 0.7 to 1.0 by kind, the effects and the voices 0.7 alike,
+// in a table (0x081dfe80) that Sound_Init and Sound_Ctrl copy. The voices are told from the effects by their cue
+// sheet: SoundPlay plays every effect and voice, a cue of one of the cue sheets LoadSoundPack loads (0x085a578c, by
+// pack: 0 to 2 Pack0 to 2, 3 to 6 VOICE1, 3, 4, 5, 7 AUTH, 8 VOICENEW). CRI refuses a volume above 1 (the sound then
+// keeps its last one), ADX clips it: each scaled level stops at 1.
+#define OR2_SE_VOLUME 0x085a580c
+#define OR2_CUE_SHEETS 0x085a578c
+
+static float or2SoundLevel(float level, int percent)
+{
+    float scaled = level * (float)percent / 100.0f;
+    return scaled < 0.0f ? 0.0f : scaled > 1.0f ? 1.0f : scaled;
+}
+
+static int (*or2AdxSetVolumeOriginal)(int stream, float volume, long time);
+static float (*or2IcsVolumeOriginal)(long kind, long value);
+static int (*or2PlayCueOriginal)(void *player, void *cueSheet, int cue);
+static void (*or2CriSetVolume)(void *player, float volume);
+
+__attribute__((force_align_arg_pointer)) static int or2AdxSetVolume(int stream, float volume, long time)
+{
+    return or2AdxSetVolumeOriginal(stream, or2SoundLevel(volume, getConfig()->or2SoundMusic), time);
+}
+
+__attribute__((force_align_arg_pointer)) static float or2IcsVolume(long kind, long value)
+{
+    return or2SoundLevel(or2IcsVolumeOriginal(kind, value), getConfig()->or2SoundCars);
+}
+
+__attribute__((force_align_arg_pointer)) static int or2PlayCue(void *player, void *cueSheet, int cue)
+{
+    void *const *sheets = (void *const *)OR2_CUE_SHEETS;
+    bool voice = cueSheet && (cueSheet == sheets[3] || cueSheet == sheets[4] || cueSheet == sheets[5] ||
+                              cueSheet == sheets[6] || cueSheet == sheets[8]);
+    EmulatorConfig *config = getConfig();
+    or2CriSetVolume(player, or2SoundLevel(*(float *)OR2_SE_VOLUME, voice ? config->or2SoundVoices : config->or2SoundEffects));
+    if (cueSheet && cueSheet == sheets[1])
+        outrunFfbSound(cue); // the menus' clicks: the physics force feedback's notches
+    return or2PlayCueOriginal(player, cueSheet, cue);
+}
+
+static void or2SoundMixer(void)
+{
+    // adxSetVolume: push ebp; xor eax, eax; mov ebp, esp. GetSoftwareVolumeICS: push ebp; mov ebp, esp; sub esp, 4.
+    // SoundPlay's call of criAuPly_PlayCue
+    static const uint8_t adxStart[] = {0x55, 0x31, 0xc0, 0x89, 0xe5};
+    static const uint8_t icsStart[] = {0x55, 0x89, 0xe5, 0x83, 0xec, 0x04};
+    uint8_t *adx = (uint8_t *)0x080d6460, *ics = (uint8_t *)0x080da4c6, *call = (uint8_t *)0x080da8d6;
+    if (memcmp(adx, adxStart, sizeof(adxStart)) != 0 || memcmp(ics, icsStart, sizeof(icsStart)) != 0 || call[0] != 0xe8 ||
+        (uintptr_t)call + 5 + *(int32_t *)(call + 1) != 0x081857a4)
+    {
+        log_warn("OutRun 2: the sound's code not as expected, the mix (SOUND_...) not applied");
+        return;
+    }
+    or2CriSetVolume = (void (*)(void *, float))0x08185c56;
+    or2PlayCueOriginal = (int (*)(void *, void *, int))0x081857a4;
+    replaceCallAtAddress((size_t)call, or2PlayCue);
+    or2AdxSetVolumeOriginal = trampolineHook(adx, or2AdxSetVolume, sizeof(adxStart));
+    or2IcsVolumeOriginal = trampolineHook(ics, or2IcsVolume, sizeof(icsStart));
 }
 
 static void mt3RivalFeatureFix(void)
@@ -3241,6 +3306,18 @@ int initPatch()
             }
             detourFunction(0x0804d148, or2snprintf); // Fixes a bug in snprintf libc 2.39??
             or2LinkAuto();                           // [Game.or2sp] LINK = AUTO
+            or2SoundMixer();                         // SOUND_MUSIC, SOUND_EFFECTS, SOUND_VOICES, SOUND_CARS
+
+            // The backup records' name: SBJJ in this ELF, SBMB in its test menu (JenTest, patched so below). The game does
+            // not check it (amBackupRecordCheckValid stubbed), the test menu does: it refused the game's bookkeeping,
+            // cleared it and wrote the game assignments' defaults back, the cabinet back to SDX at each visit. The game
+            // assignments (EEPROM 0x1000, 0x1050) and the bookkeeping (SRAM 0x10000, 0x154d0), each with its copy
+            for (size_t i = 0; i < 4; i++)
+            {
+                static const size_t or2RecordNames[] = {0x081b5434, 0x081b5450, 0x081b5474, 0x081b5490};
+                if (memcmp((void *)or2RecordNames[i], "SBJJ", 4) == 0)
+                    patchMemoryFromString(or2RecordNames[i] + 2, "4d42"); // SBMB
+            }
 
             // Only apply these patches if skipOutrunCabinetCheck is enabled, for a cabinet without a drive board. The
             // emulated board passes the checks: skipping the steering wheel's as well left the wheel without force
@@ -3253,6 +3330,26 @@ int initPatch()
                 // Bypass checks for Actuator and Force Feedback
                 detourFunction(0x08103eaa, stubRetOne); // Steering wheel
                 detourFunction(0x08105d88, stubRetOne); // Actuator
+            }
+
+            // The physics force feedback works without the drive board: its start-up (about 12 s of black screen,
+            // System_Ctrl's step 8) shortened and the tower's skipped. Read at the start only.
+            // - With the emulated drive board, CabinetCtrl_InitDriver still runs to its end (state 0xC at 0x0866d460),
+            //   so that the game sends its drive board frames: the original force feedback when FFB_PHYSICS is
+            //   switched off in game, and the game's own effects. Only its two waits are cut to a frame: 90 frames
+            //   (state 1) and the 600 frames of the wheel's centring (state 5, which never reaches the centre with the
+            //   emulated board and ends at that time-out). The start-up then takes about 10 frames.
+            // - Without it there is no original force feedback to keep, the start-up is left out.
+            if (config->ffbPhysics)
+            {
+                if (getConfig()->emulateDriveboard)
+                {
+                    patchMemoryFromString(0x08103f7d, "01000000"); // state 1's wait: 0x5a frames
+                    patchMemoryFromString(0x081041d2, "01000000"); // the centring's time-out: 0x258 frames
+                }
+                else
+                    detourFunction(0x08103eaa, stubRetOne); // CabinetCtrl_InitDriver
+                detourFunction(0x08105d88, stubRetOne);     // hardacuIsInitEnd
             }
 
             // Always enable FFB commands output

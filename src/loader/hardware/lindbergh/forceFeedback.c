@@ -9,6 +9,7 @@
 #include "../../log/log.h"
 #include "../../agent/agent.h"
 #include "netOutputs.h"
+#include "outrunFfb.h"
 
 static int effect_id = -1;
 extern SDLControllers sdlJoysticks;
@@ -406,6 +407,31 @@ static WheelEffects boardEffects(void)
     return effects;
 }
 
+// OutRun's physics force feedback (FFB_PHYSICS, outrunFfb.c) in the board's stead: the car's effects, the game's
+// pages the board plays on top, FFB_STRENGTH and FFB_INVERT applied; under the board's lock
+#define PHYSICS_TICK_MS 10
+static WheelEffects physicsEffects(Uint64 now)
+{
+    WheelEffects effects;
+    memset(&effects, 0, sizeof(effects));
+    if (wheelPaused)
+        return effects;
+    OutrunFfbPage page = {player.playing, player.page, player.level};
+    OutrunFfbEffects car;
+    outrunFfbEffects(now, &page, &car);
+    const EmulatorConfig *config = getConfig();
+    float strength = (float)SDL_max(config->ffbStrength, 0) / 100.0f;
+    float sign = config->ffbInvert ? -1.0f : 1.0f;
+    effects.constant = sign * car.constant * strength;
+    effects.springStrength = car.springStrength * strength;
+    effects.springSaturation = SDL_min(car.springSaturation * strength, 1.0f);
+    effects.springCentre = sign * car.springCentre;
+    effects.damperStrength = car.damperStrength * strength;
+    effects.sineStrength = car.sineStrength * strength;
+    effects.sinePeriodMs = car.sinePeriodMs;
+    return effects;
+}
+
 static void wheelSend(const WheelEffects *effects)
 {
     wheelConstant(effects->constant);
@@ -420,22 +446,52 @@ static void wheelSend(const WheelEffects *effects)
 static int SDLCALL wheelThreadMain(void *data)
 {
     (void)data;
+    bool physics = false;
+    Uint64 physicsNext = 0;
     SDL_LockMutex(boardLock);
     while (!wheelQuit)
     {
-        Sint32 wait = boardTimers(SDL_GetTicks());
-        if (!board.dirty)
+        Uint64 now = SDL_GetTicks();
+        Sint32 wait = boardTimers(now);
+        // FFB_PHYSICS, switched on or off at any time: the car's effects every 10 ms, the board's left out; off, the
+        // board's state sent again
+        bool physicsNow = outrunFfbActive();
+        if (physicsNow != physics)
+        {
+            physics = physicsNow;
+            physicsNext = now;
+            board.dirty = true;
+        }
+        if (physics && now < physicsNext)
+        {
+            SDL_WaitConditionTimeout(boardChanged, boardLock, (Sint32)(physicsNext - now));
+            continue;
+        }
+        if (!physics && !board.dirty)
         {
             SDL_WaitConditionTimeout(boardChanged, boardLock, wait);
             continue;
         }
         board.dirty = false;
-        WheelEffects effects = boardEffects();
+        WheelEffects effects;
+        if (physics)
+        {
+            effects = physicsEffects(now);
+            physicsNext = now + PHYSICS_TICK_MS;
+        }
+        else
+            effects = boardEffects();
         SDL_UnlockMutex(boardLock);
+        // SDL's joystick lock first: SDL_UpdateJoysticks holds it while it reads the controllers, the same
+        // DirectInput device as the wheel's effects on Windows. An effect sent during that read hung both threads
+        // inside DirectInput (OutRun's start, its torques every frame while the wheel turned: the window frozen).
+        // The same order as the event watch's (ffbUse within the joysticks' update)
+        SDL_LockJoysticks();
         SDL_LockMutex(wheelLock);
         if (wheelMode)
             wheelSend(&effects);
         SDL_UnlockMutex(wheelLock);
+        SDL_UnlockJoysticks();
         SDL_LockMutex(boardLock);
     }
     SDL_UnlockMutex(boardLock);
@@ -538,18 +594,20 @@ static void boardInit(bool thread)
         log_error("FFB: Cannot start the FFB thread: %s", SDL_GetError());
 }
 
-int sdlFfbAgentEffects(float effects[4])
+int sdlFfbAgentEffects(float effects[5])
 {
     if (!boardLock)
         return 0;
     SDL_LockMutex(boardLock);
-    boardTimers(SDL_GetTicks());
-    WheelEffects now = boardEffects();
+    Uint64 ticks = SDL_GetTicks();
+    boardTimers(ticks);
+    WheelEffects now = outrunFfbActive() ? physicsEffects(ticks) : boardEffects();
     SDL_UnlockMutex(boardLock);
     effects[0] = now.constant;
     effects[1] = now.springStrength;
     effects[2] = now.damperStrength;
     effects[3] = now.sineStrength;
+    effects[4] = now.springCentre;
     return 1;
 }
 

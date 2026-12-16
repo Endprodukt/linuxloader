@@ -20,7 +20,7 @@ msgstr ""
 #: src/loader/gui/guiCommon.cpp
 msgid ""
 "Games whose render size is patched:\n"
-"  OutRun 2 SP SDX: any size above 800x480 (640x480 is the Chihiro mode)\n"
+"  OutRun 2 SP SDX: any size above 800x480 (640x480 is the Chihiro mode), wider than 16:9 with the aspect ratio 21:9\n"
 "  Sega Race TV: any size, with black bars of its own beyond 4:3\n"
 "  R-Tuned: any size\n"
 "  Initial D 4: any size (the service menu stays at 1360x768)\n"
@@ -1343,6 +1343,135 @@ msgid ""
 "For a cabinet without a drive board: the drive board and tower checks of the "
 "start skipped, the wheel then without force feedback. Ignored with the "
 "emulated drive board, which passes them."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Wide screen"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"Drawn wider than the game's 5:3 (16:9, 21:9): the 3D view shows more on the "
+"sides, the menus and the HUD keep their shape, in the race the HUD's sides "
+"move out to the screen's edges; 21:9 sizes are then kept with the aspect "
+"ratio 21:9. Unticked: the game's own picture."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Sound: music"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The music's volume, in % of the game's own. No sound goes above the full "
+"scale: a raise stops there."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Sound: effects"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The other effects' volume (the menus, the race's sounds that are not the "
+"cars'), in % of the game's own. Up to about 140 % before the full scale."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Sound: voices"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The voices' volume (the girl, the announcer), in % of the game's own, which "
+"plays them as quietly as the effects. 140 %: the full scale, the most they "
+"get; lower the music and the effects to hear them better."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Sound: cars"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The cars' volume (the engines, the tyres, the road), in % of the game's own. "
+"No sound goes above the full scale."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics force feedback"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"The loader's own force feedback, worked out from the car itself instead of "
+"the drive board: the tyres' pull growing with the speed, the counter-steer "
+"of a drift, the kerbs and the grass, the engine, the gear changes, the "
+"impacts from their side, and the menus. Works with every cabinet type; the "
+"drive board's own forces and its start-up movements are left out while it is "
+"on, and on at the game's start, the drive board's start-up (the black screen) "
+"is skipped. Unticked: the drive board's force feedback."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: steering weight"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The pull back to the straight line and the tyres' resistance, heavier with "
+"the speed, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: drift"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid "The wheel turning towards the counter-steer while the car slides, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: road"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid "The kerbs, the grass and the sand, and the road's grain, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: engine and gears"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid "The engine's shake and the knock of each gear change, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: impacts"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The knocks of the collisions, from their side, and the game's own collision "
+"effects, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: menus"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"Once a game is started, outside the race: the wheel held lightly in the "
+"centre, and a notch each time the menu's choice moves, in %. Nothing in the "
+"attract."
 msgstr ""
 
 #: src/loader/config/gameOptions.c

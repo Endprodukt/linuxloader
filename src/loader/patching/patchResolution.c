@@ -23,6 +23,7 @@
 #include "../graphics/overlayMsgs.h"
 #include "../graphics/renderScale.h"
 #include "../graphics/sdlCalls.h"
+#include "../log/log.h"
 #include "flowControl.h"
 #include "patchResolution.h"
 
@@ -2271,6 +2272,136 @@ void outrunLensFlareFix()
     setVariable(0x080e8fae + idx, (size_t)&lensFlareOccDiv); // 12000.0
 }
 
+// An immediate the code is expected to hold at fn+offset (a mov r32, imm32's operand); 0 when not found
+static uintptr_t outrunImmediate(const char *fn, int offset, uint32_t expected)
+{
+    uint8_t *addr = (uint8_t *)findStaticFnAddr(fn);
+    if (!addr || *(uint32_t *)(addr + offset) != expected)
+    {
+        log_warn("OutRun wide screen: %s not as expected, left alone", fn);
+        return 0;
+    }
+    return (uintptr_t)(addr + offset);
+}
+
+// The 2D sprites the game draws from a vertex array of its own (draw_sprite_custom, draw_poly_sprite_ex and
+// draw_sprite_custom_matrix, the last transformed by the CPU into the same array: 4 vertices of
+// x, y, z, w, colour, u, v): one covering the whole 5:3 width (-80 to 720, backgrounds, fades) is widened to the frame
+// from the middle (x 320), the others stay in the middle at their shape. In the race the HUD's sides (a sprite whose
+// middle is left of 200 or right of 440: times, map, speed, score) go out with the frame's edges, as far from them as
+// from 5:3's; the middle (time left, messages) stays.
+typedef void (*OutrunDrawArrays)(GLenum mode, GLint first, GLsizei count);
+static OutrunDrawArrays outrunSprDrawOri[3];
+static float *outrunSprVtx[3];
+static float outrunSprWiden = 1.0f;
+static float outrunHudShift = 0.0f;
+static const int *outrunCurrentMode; // GetCurrentMode's current_mode: 15 the race
+
+static void outrunSprDraw(int which, GLenum mode, GLint first, GLsizei count)
+{
+    float *v = outrunSprVtx[which];
+    if (first != 0 || count != 4)
+    {
+        outrunSprDrawOri[which](mode, first, count);
+        return;
+    }
+    float minX = v[0], maxX = v[0];
+    for (int i = 1; i < 4; i++)
+    {
+        minX = v[i * 7] < minX ? v[i * 7] : minX;
+        maxX = v[i * 7] > maxX ? v[i * 7] : maxX;
+    }
+    float shift = 0.0f;
+    if (minX > -79.5f || maxX < 719.0f)
+    {
+        float middle = (minX + maxX) / 2.0f;
+        if (outrunHudShift > 0.0f && outrunCurrentMode && *outrunCurrentMode == 15 && (middle < 200.0f || middle > 440.0f))
+            shift = middle < 200.0f ? -outrunHudShift : outrunHudShift;
+        if (shift == 0.0f)
+        {
+            outrunSprDrawOri[which](mode, first, count);
+            return;
+        }
+    }
+    float x[4];
+    for (int i = 0; i < 4; i++)
+    {
+        x[i] = v[i * 7];
+        v[i * 7] = shift != 0.0f ? x[i] + shift : 320.0f + (x[i] - 320.0f) * outrunSprWiden;
+    }
+    outrunSprDrawOri[which](mode, first, count);
+    for (int i = 0; i < 4; i++)
+        v[i * 7] = x[i];
+}
+
+static void outrunSprDrawCustom(GLenum mode, GLint first, GLsizei count)
+{
+    outrunSprDraw(0, mode, first, count);
+}
+
+static void outrunSprDrawPoly(GLenum mode, GLint first, GLsizei count)
+{
+    outrunSprDraw(1, mode, first, count);
+}
+
+static void outrunSprDrawMatrix(GLenum mode, GLint first, GLsizei count)
+{
+    outrunSprDraw(2, mode, first, count);
+}
+
+// fn's call to glDrawArrays at callOffset, its vertex array given by the mov [esp+0xc], imm32 at vtxOffset
+static void outrunHookSprDraw(int which, const char *fn, int vtxOffset, int callOffset, void *replacement)
+{
+    uint8_t *addr = (uint8_t *)findStaticFnAddr(fn);
+    if (!addr || *(uint32_t *)(addr + vtxOffset - 4) != 0x0c2444c7 || addr[callOffset] != 0xe8)
+    {
+        log_warn("OutRun wide screen: %s not as expected, its full width sprites left at 5:3", fn);
+        return;
+    }
+    outrunSprVtx[which] = (float *)(uintptr_t)*(uint32_t *)(addr + vtxOffset);
+    outrunSprDrawOri[which] = (OutrunDrawArrays)(addr + callOffset + 5 + *(int32_t *)(addr + callOffset + 1));
+    replaceCallAtAddress((size_t)(addr + callOffset), replacement);
+}
+
+// OutRun 2 SP SDX drawn wider than its 5:3 (16:9, 21:9...): the 3D view shows more on the sides (Hor+) and the 2D
+// keeps its shape in the middle, instead of both being stretched to the frame
+static void outrunWidescreen(void)
+{
+    float aspect = (float)gWidth / (float)gHeight;
+    if (!getConfig()->outrunWideScreen || aspect <= 1.01f * 800.0f / 480.0f)
+        return;
+
+    // Camera_Init: the race camera's aspect ratio, 5:3 (mov ecx, 1.6667). Its vertical field of view comes from a 4:3
+    // horizontal one (CalcCameraMatrix, Camera_Ctrl: 2 atan(0.75 tan(fov / 2))), so a wider aspect ratio only adds
+    // to the sides; PerspectiveFovRH also keeps the culling frustum from it.
+    uintptr_t camAspect = outrunImmediate("_Z11Camera_InitPv", 7, 0x3fd55555);
+    if (camAspect)
+        setVariable(camAspect, *(uint32_t *)&aspect);
+
+    // draw_sprite_begin: the 2D's mxOrtho(-80, 719, ...), 640x480 in the middle of 800 units across 480 high. As many
+    // units as the frame is wide at that height, the 640 in the middle.
+    uintptr_t sprLeft = outrunImmediate("_Z17draw_sprite_beginv", 0x78, 0xc2a00000);  // -80.0
+    uintptr_t sprRight = outrunImmediate("_Z17draw_sprite_beginv", 0x7d, 0x4433c000); // 719.0
+    if (sprLeft && sprRight)
+    {
+        float margin = (480.0f * aspect - 640.0f) / 2.0f;
+        float left = -margin, right = 640.0f + margin - 1.0f;
+        setVariable(sprLeft, *(uint32_t *)&left);
+        setVariable(sprRight, *(uint32_t *)&right);
+        outrunSprWiden = 480.0f * aspect / 800.0f;
+        outrunHudShift = margin - 80.0f;
+        uint8_t *getMode = (uint8_t *)findStaticFnAddr("_Z14GetCurrentModev");
+        if (getMode && getMode[1] == 0xa1)
+            outrunCurrentMode = (const int *)(uintptr_t)*(uint32_t *)(getMode + 2);
+        else
+            log_warn("OutRun wide screen: GetCurrentMode not as expected, the HUD left in the middle");
+        outrunHookSprDraw(0, "_Z18draw_sprite_customPK10tagSPRARGS", 0x539, 0x585, (void *)outrunSprDrawCustom);
+        outrunHookSprDraw(1, "_Z19draw_poly_sprite_exPK10tagSPRARGS", 0xe7, 0x13b, (void *)outrunSprDrawPoly);
+        outrunHookSprDraw(2, "_Z25draw_sprite_custom_matrixPK11tagSPRARGS2", 0x2a5, 0x2f1, (void *)outrunSprDrawMatrix);
+    }
+    log_info("OutRun wide screen: %d x %d, 3D at %.3f:1, 2D in the middle", gWidth, gHeight, aspect);
+}
+
 void sprSetPrintFont(int a)
 {
     float scale = 1.0 * or2FontScaling[a].scale;
@@ -3712,6 +3843,7 @@ int initResolutionPatches()
             setVariable(0x081dae30, 0x44200000);
 
             outrunLensFlareFix();
+            outrunWidescreen();
 
             // Pool	File Offset	Current Size	Size (KB)	Purpose
             // 0	0x081E27E8	0x00800000	8,192 KB	General
@@ -3773,6 +3905,7 @@ int initResolutionPatches()
             patchMemoryFromString(0x081e7b46, "89");
 
             outrunLensFlareFix();
+            outrunWidescreen();
 
             // Pool	File Offset	Current Size	Size (KB)	Purpose
             // 0	0x081E27E8	0x00800000	8,192 KB	General

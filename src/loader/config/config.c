@@ -32,10 +32,13 @@ const char *GameRegionStrings[] = {"Japan", "US", "Export"};
 const char *GpuTypeStrings[] = {"Auto Detection", "NVIDIA", "AMD", "ATI", "INTEL", "Unknown", "ERROR_GPU"};
 
 // The games whose ultra wide picture was tested (renderScale.c): their 3D view as wide as the internal resolution,
-// their HUD and menus at 16:9 in the middle
+// their HUD and menus at the game's own shape in the middle
 int ultraWideGame(void)
 {
-    return getConfig()->crc32 == CRUISN_BLAST;
+    uint32_t crc = getConfig()->crc32;
+    if (crc == OUTRUN_2_SP_SDX_SBMB || crc == OUTRUN_2_SP_SDX_SBMB_REVA)
+        return getConfig()->outrunWideScreen; // its wide picture (patchResolution.c), WIDE_SCREEN
+    return crc == CRUISN_BLAST;
 }
 
 // In a game whose ultra wide picture was tested (ultraWideGame), an internal resolution wider than 16:9 (the
@@ -276,6 +279,17 @@ void setDefaultValues(EmulatorConfig *cfg)
     cfg->ffbDamperGain = 100;
     cfg->ffbSineGain = 100;
     cfg->ffbGameGain = 0;
+    cfg->or2SoundMusic = 100;
+    cfg->or2SoundEffects = 100;
+    cfg->or2SoundVoices = 100;
+    cfg->or2SoundCars = 100;
+    cfg->ffbPhysics = 0;
+    cfg->ffbPhysicsSteering = 100;
+    cfg->ffbPhysicsDrift = 100;
+    cfg->ffbPhysicsRoad = 100;
+    cfg->ffbPhysicsEngine = 100;
+    cfg->ffbPhysicsImpacts = 100;
+    cfg->ffbPhysicsMenu = 100;
     strcpy(cfg->ffbDevice, "AUTO");
     strcpy(cfg->gamesDir, "");
     strcpy(cfg->language, "auto");
@@ -301,6 +315,7 @@ void setDefaultValues(EmulatorConfig *cfg)
     cfg->crc32 = 0;
     cfg->gameGroup = GROUP_UNKNOWN;
     cfg->skipOutrunCabinetCheck = 0;
+    cfg->outrunWideScreen = 0;
     cfg->borderEnabled = 0;
     cfg->whiteBorderPercentage = 0.02f;
     cfg->blackBorderPercentage = 0.0f;
@@ -481,7 +496,6 @@ void applyIniConfig(EmulatorConfig *config, const IniConfig *ini)
         config->aspectRatio = ASPECT_ORIGINAL;
     else if (strcmp(displayValue, "21:9") == 0 || strcmp(displayValue, "ultra_wide") == 0)
         config->aspectRatio = ASPECT_ULTRA_WIDE;
-    ultraWideFallback(config); // WIDTH and HEIGHT read above
     config->cropPosition = getInt(ini, "Display", "CROP_POSITION", config->cropPosition);
     config->cropPosition = config->cropPosition < -100 ? -100 : config->cropPosition > 100 ? 100 : config->cropPosition;
     config->cropBarrel = getInt(ini, "Display", "CROP_BARREL", config->cropBarrel);
@@ -938,6 +952,7 @@ int initConfig(const char *configFilePath)
     configApplyOverrides(ini);
     applyIniConfig(&config, ini);
     applyGameOptions(ini);
+    ultraWideFallback(&config); // after the game's options: OutRun's WIDE_SCREEN
 
     if (config.customCursorEnabled && (strcmp(config.customCursor, "") != 0 || strcmp(config.touchCursor, "") != 0))
         config.hideCursor = 0;
@@ -976,6 +991,7 @@ int loadGameConfigFile(const char *configFilePath, uint32_t crc32)
     }
     applyIniConfig(&config, ini);
     applyGameOptions(ini);
+    ultraWideFallback(&config);
     iniFree(ini);
     return 0;
 }
