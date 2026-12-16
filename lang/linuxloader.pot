@@ -1475,10 +1475,6 @@ msgid ""
 msgstr ""
 
 #: src/loader/config/gameOptions.c
-msgid "Telemetry force feedback"
-msgstr ""
-
-#: src/loader/config/gameOptions.c
 msgid ""
 "On top of the game's own force feedback (its centring and its knocks, kept "
 "as they are): effects worked out from the car, the steering's weight growing "
@@ -1489,16 +1485,8 @@ msgid ""
 msgstr ""
 
 #: src/loader/config/gameOptions.c
-msgid "Telemetry: steering weight"
-msgstr ""
-
-#: src/loader/config/gameOptions.c
 #, no-c-format
 msgid "The wheel heavier with the speed, and the tyres' resistance, in %."
-msgstr ""
-
-#: src/loader/config/gameOptions.c
-msgid "Telemetry: drift"
 msgstr ""
 
 #: src/loader/config/gameOptions.c
@@ -1506,10 +1494,6 @@ msgstr ""
 msgid ""
 "The wheel drawn towards the counter-steer while the car drifts, and the "
 "tyres' scrub, in %."
-msgstr ""
-
-#: src/loader/config/gameOptions.c
-msgid "Telemetry: ground"
 msgstr ""
 
 #: src/loader/config/gameOptions.c
@@ -1522,10 +1506,6 @@ msgid ""
 msgstr ""
 
 #: src/loader/config/gameOptions.c
-msgid "Telemetry: engine and gears"
-msgstr ""
-
-#: src/loader/config/gameOptions.c
 #, no-c-format
 msgid ""
 "The engine's shake with its revs, the rev limiter, the knock of each gear "
@@ -1533,7 +1513,7 @@ msgid ""
 msgstr ""
 
 #: src/loader/config/gameOptions.c
-msgid "Telemetry: kerbs and bumps"
+msgid "Physics: kerbs and bumps"
 msgstr ""
 
 #: src/loader/config/gameOptions.c
@@ -1542,10 +1522,6 @@ msgid ""
 "Each wheel's knocks from the kerbs, the pavement's edges and the road's "
 "bumps: a front wheel's jerks the wheel to its side, a rear wheel's shakes "
 "it, in %."
-msgstr ""
-
-#: src/loader/config/gameOptions.c
-msgid "Telemetry: walls and objects"
 msgstr ""
 
 #: src/loader/config/gameOptions.c

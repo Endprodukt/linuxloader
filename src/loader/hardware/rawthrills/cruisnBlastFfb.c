@@ -1,4 +1,4 @@
-// Cruis'n Blast's telemetry force feedback (cruisnBlastFfb.h). The game's own force feedback (UpdateWheel, its
+// Cruis'n Blast's physics force feedback (cruisnBlastFfb.h). The game's own force feedback (UpdateWheel, its
 // g_ffwheel) is a centring of fixed stiffness, whatever the speed, and the knocks of the walls, the other cars, the
 // landings and the nitro: it is kept as it is, and these are added from the player's car, read each frame:
 // - the steering's weight: a spring growing with the speed, the tyres' resistance (a damper), lighter on loose ground;
@@ -121,7 +121,7 @@ static void (*glassShatter)(void *group, float *position, float *direction, void
 bool cruisnBlastFfbActive(void)
 {
     const EmulatorConfig *config = getConfig();
-    return config->cbFfbTelemetry && config->crc32 == CRUISN_BLAST && getPlayerCar;
+    return config->cbFfbPhysics && config->crc32 == CRUISN_BLAST && getPlayerCar;
 }
 
 static float gain(int percent)
@@ -222,7 +222,7 @@ void cruisnBlastFfbInstall(void)
     *(void **)&getPlayerCar = findStaticFnAddr("GetPlayerCar");
     if (!getPlayerCar)
     {
-        log_warn("Cruis'n Blast: GetPlayerCar not found, no telemetry force feedback");
+        log_warn("Cruis'n Blast: GetPlayerCar not found, no physics force feedback");
         return;
     }
     // The objects the cars throw (RaceFlyer_Update): only one of its five ways gives the game's own knock (FlyerCollFF)

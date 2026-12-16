@@ -433,9 +433,9 @@ static WheelEffects physicsEffects(Uint64 now)
     return effects;
 }
 
-// Cruis'n Blast's telemetry force feedback (FFB_TELEMETRY, cruisnBlastFfb.c) on top of the board's: the game's own
+// Cruis'n Blast's physics force feedback (FFB_PHYSICS, cruisnBlastFfb.c) on top of the board's: the game's own
 // torque kept, the car's effects added, FFB_STRENGTH and FFB_INVERT applied to them; under the board's lock
-static WheelEffects telemetryEffects(Uint64 now)
+static WheelEffects cruisnBlastEffects(Uint64 now)
 {
     WheelEffects effects = boardEffects();
     if (wheelPaused)
@@ -477,7 +477,7 @@ static int SDLCALL wheelThreadMain(void *data)
 {
     (void)data;
     bool physics = false;
-    bool telemetry = false;
+    bool cruisnBlast = false;
     Uint64 physicsNext = 0;
     SDL_LockMutex(boardLock);
     while (!wheelQuit)
@@ -486,17 +486,17 @@ static int SDLCALL wheelThreadMain(void *data)
         Sint32 wait = boardTimers(now);
         // FFB_PHYSICS, switched on or off at any time: the car's effects every 10 ms, the board's left out; off, the
         // board's state sent again
-        // FFB_TELEMETRY the same, every 10 ms, the board's changes sent at once with the car's effects on top
-        bool telemetryNow = cruisnBlastFfbActive();
-        bool physicsNow = outrunFfbActive() || telemetryNow;
-        if (physicsNow != physics || telemetryNow != telemetry)
+        // Cruis'n Blast's the same, every 10 ms, the board's changes sent at once with the car's effects on top
+        bool cruisnBlastNow = cruisnBlastFfbActive();
+        bool physicsNow = outrunFfbActive() || cruisnBlastNow;
+        if (physicsNow != physics || cruisnBlastNow != cruisnBlast)
         {
             physics = physicsNow;
-            telemetry = telemetryNow;
+            cruisnBlast = cruisnBlastNow;
             physicsNext = now;
             board.dirty = true;
         }
-        if (physics && now < physicsNext && !(telemetry && board.dirty))
+        if (physics && now < physicsNext && !(cruisnBlast && board.dirty))
         {
             SDL_WaitConditionTimeout(boardChanged, boardLock, (Sint32)(physicsNext - now));
             continue;
@@ -508,9 +508,9 @@ static int SDLCALL wheelThreadMain(void *data)
         }
         board.dirty = false;
         WheelEffects effects;
-        if (telemetry)
+        if (cruisnBlast)
         {
-            effects = telemetryEffects(now);
+            effects = cruisnBlastEffects(now);
             physicsNext = now + PHYSICS_TICK_MS;
         }
         else if (physics)
@@ -640,7 +640,7 @@ int sdlFfbAgentEffects(float effects[5])
     SDL_LockMutex(boardLock);
     Uint64 ticks = SDL_GetTicks();
     boardTimers(ticks);
-    WheelEffects now = cruisnBlastFfbActive() ? telemetryEffects(ticks)
+    WheelEffects now = cruisnBlastFfbActive() ? cruisnBlastEffects(ticks)
                        : outrunFfbActive()      ? physicsEffects(ticks)
                                                 : boardEffects();
     SDL_UnlockMutex(boardLock);

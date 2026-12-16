@@ -1591,10 +1591,6 @@ msgstr ""
 "pendant la démonstration."
 
 #: src/loader/config/gameOptions.c
-msgid "Telemetry force feedback"
-msgstr "Retour de force télémétrique"
-
-#: src/loader/config/gameOptions.c
 msgid ""
 "On top of the game's own force feedback (its centring and its knocks, kept "
 "as they are): effects worked out from the car, the steering's weight growing "
@@ -1609,17 +1605,9 @@ msgstr ""
 "du jeu seul."
 
 #: src/loader/config/gameOptions.c
-msgid "Telemetry: steering weight"
-msgstr "Télémétrie : poids de la direction"
-
-#: src/loader/config/gameOptions.c
 #, no-c-format
 msgid "The wheel heavier with the speed, and the tyres' resistance, in %."
 msgstr "Le volant plus lourd avec la vitesse, et la résistance des pneus, en %."
-
-#: src/loader/config/gameOptions.c
-msgid "Telemetry: drift"
-msgstr "Télémétrie : dérive"
 
 #: src/loader/config/gameOptions.c
 #, no-c-format
@@ -1629,10 +1617,6 @@ msgid ""
 msgstr ""
 "Le volant attiré vers le contre-braquage pendant que la voiture dérive, "
 "et le frottement des pneus, en %."
-
-#: src/loader/config/gameOptions.c
-msgid "Telemetry: ground"
-msgstr "Télémétrie : sol"
 
 #: src/loader/config/gameOptions.c
 #, no-c-format
@@ -1649,10 +1633,6 @@ msgstr ""
 "bas, en %."
 
 #: src/loader/config/gameOptions.c
-msgid "Telemetry: engine and gears"
-msgstr "Télémétrie : moteur et rapports"
-
-#: src/loader/config/gameOptions.c
 #, no-c-format
 msgid ""
 "The engine's shake with its revs, the rev limiter, the knock of each gear "
@@ -1662,8 +1642,8 @@ msgstr ""
 "changement de rapport, en %."
 
 #: src/loader/config/gameOptions.c
-msgid "Telemetry: kerbs and bumps"
-msgstr "Télémétrie : bordures et bosses"
+msgid "Physics: kerbs and bumps"
+msgstr "Physique : bordures et bosses"
 
 #: src/loader/config/gameOptions.c
 #, no-c-format
@@ -1675,10 +1655,6 @@ msgstr ""
 "Les chocs de chaque roue sur les bordures, les bords des trottoirs et les "
 "bosses de la route : ceux d'une roue avant donnent un coup au volant de "
 "son côté, ceux d'une roue arrière le secouent, en %."
-
-#: src/loader/config/gameOptions.c
-msgid "Telemetry: walls and objects"
-msgstr "Télémétrie : murs et objets"
 
 #: src/loader/config/gameOptions.c
 #, no-c-format
