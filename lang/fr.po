@@ -1430,6 +1430,22 @@ msgstr ""
 "Sans effet avec la carte servo émulée, qui les passe."
 
 #: src/loader/config/gameOptions.c
+msgid "Wide screen"
+msgstr "Écran large"
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"Drawn wider than the game's 5:3 (16:9, 21:9): the 3D view shows more on the "
+"sides, the menus and the HUD keep their shape, in the race the HUD's sides "
+"move out to the screen's edges; 21:9 sizes are then kept with the aspect "
+"ratio 21:9. Unticked: the game's own picture."
+msgstr ""
+"Dessiné plus large que le 5:3 du jeu (16:9, 21:9) : la vue 3D montre "
+"davantage sur les côtés, les menus et le HUD gardent leur forme, en course "
+"les côtés du HUD vont aux bords de l'écran ; les tailles 21:9 sont alors "
+"gardées avec le format 21:9. Décoché : l'image du jeu d'origine."
+
+#: src/loader/config/gameOptions.c
 msgid "Sound: music"
 msgstr "Son : musique"
 

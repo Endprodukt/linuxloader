@@ -1346,6 +1346,18 @@ msgid ""
 msgstr ""
 
 #: src/loader/config/gameOptions.c
+msgid "Wide screen"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"Drawn wider than the game's 5:3 (16:9, 21:9): the 3D view shows more on the "
+"sides, the menus and the HUD keep their shape, in the race the HUD's sides "
+"move out to the screen's edges; 21:9 sizes are then kept with the aspect "
+"ratio 21:9. Unticked: the game's own picture."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
 msgid "Sound: music"
 msgstr ""
 

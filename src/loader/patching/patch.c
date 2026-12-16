@@ -3333,11 +3333,23 @@ int initPatch()
             }
 
             // The physics force feedback works without the drive board: its start-up (about 12 s of black screen,
-            // System_Ctrl's step 8) and the tower's skipped. Read at the start only.
+            // System_Ctrl's step 8) shortened and the tower's skipped. Read at the start only.
+            // - With the emulated drive board, CabinetCtrl_InitDriver still runs to its end (state 0xC at 0x0866d460),
+            //   so that the game sends its drive board frames: the original force feedback when FFB_PHYSICS is
+            //   switched off in game, and the game's own effects. Only its two waits are cut to a frame: 90 frames
+            //   (state 1) and the 600 frames of the wheel's centring (state 5, which never reaches the centre with the
+            //   emulated board and ends at that time-out). The start-up then takes about 10 frames.
+            // - Without it there is no original force feedback to keep, the start-up is left out.
             if (config->ffbPhysics)
             {
-                detourFunction(0x08103eaa, stubRetOne); // CabinetCtrl_InitDriver
-                detourFunction(0x08105d88, stubRetOne); // hardacuIsInitEnd
+                if (getConfig()->emulateDriveboard)
+                {
+                    patchMemoryFromString(0x08103f7d, "01000000"); // state 1's wait: 0x5a frames
+                    patchMemoryFromString(0x081041d2, "01000000"); // the centring's time-out: 0x258 frames
+                }
+                else
+                    detourFunction(0x08103eaa, stubRetOne); // CabinetCtrl_InitDriver
+                detourFunction(0x08105d88, stubRetOne);     // hardacuIsInitEnd
             }
 
             // Always enable FFB commands output

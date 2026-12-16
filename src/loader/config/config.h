@@ -439,6 +439,7 @@ typedef struct
     int inputMode; // 0 = both, 1 = SDL, 2 = EVDEV only
     int buttonsFromOne; // the controls page numbers a joystick's buttons from 1 (Windows, vJoy), controls.ini from 0 (SDL)
     int skipOutrunCabinetCheck;
+    int outrunWideScreen; // [Game.<short name>] WIDE_SCREEN: OutRun 2 SP SDX drawn wider than its 5:3 (patchResolution.c)
     float whiteBorderPercentage;
     float blackBorderPercentage;
     int borderEnabled;
