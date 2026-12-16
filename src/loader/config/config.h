@@ -414,6 +414,16 @@ typedef struct
     int ffbPhysicsEngine;
     int ffbPhysicsImpacts;
     int ffbPhysicsMenu;
+    // [Game.<short name>] FFB_TELEMETRY: Cruis'n Blast's effects worked out from the car, on top of the game's own force
+    // feedback (rawthrills/cruisnBlastFfb.c); FFB_TELEMETRY_STEERING, _DRIFT, _ROAD, _ENGINE, _KERBS, _IMPACTS: each
+    // part's force in percent
+    int cbFfbTelemetry;
+    int cbFfbSteering;
+    int cbFfbDrift;
+    int cbFfbRoad;
+    int cbFfbEngine;
+    int cbFfbKerbs;
+    int cbFfbImpacts;
     char ffbDevice[128]; // [ForceFeedback] FFB_DEVICE: AUTO or the name of the device the effects go to
     char gamesDir[MAX_PATH_LENGTH]; // [Launcher] GAMES_DIR: the folder the game picker lists
     char language[16];              // [Launcher] LANGUAGE: auto, en or a lang/*.po's name (fr)
