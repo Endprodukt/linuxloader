@@ -99,7 +99,7 @@ The follow list of games are supported. It is worth noting that there are multip
 
 ### Cruis'n Blast
 
-- Physics force feedback, as OutRun's: `[Game.cruisnblast]` `FFB_PHYSICS = true` (on by default; Tab window, Game options,
+- Physics force feedback, as OutRun's: `[Game.cruisnblast]` `FFB_PHYSICS = true` (off by default; Tab window, Game options,
   switched on and off at once) keeps the game's own force feedback (its centring and its knocks) and adds effects
   worked out from the player's car on top: the steering's weight and resistance growing with the speed, the wheel
   drawn towards the counter-steer while the car drifts (pumping the gas in a turn), the engine's shake with its revs,
