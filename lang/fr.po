@@ -282,8 +282,45 @@ msgid "Outputs and network"
 msgstr "Sorties et réseau"
 
 #: src/loader/gui/guiCommon.cpp
-msgid "Send the network outputs (OUTPUTS_NETWORK)"
-msgstr "Envoyer les sorties réseau (OUTPUTS_NETWORK)"
+msgid "Send the outputs (OUTPUTS_NETWORK)"
+msgstr "Envoyer les sorties (OUTPUTS_NETWORK)"
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Network (TCP/UDP)"
+msgstr "Réseau (TCP/UDP)"
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Windows (MAME window messages)"
+msgstr "Windows (messages de fenêtre MAME)"
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Outputs sent by (OUTPUTS_MODE)"
+msgstr "Sorties envoyées par (OUTPUTS_MODE)"
+
+#: src/loader/gui/guiCommon.cpp
+msgid ""
+"Windows: the outputs as MAME's Windows version sends them, for older tools "
+"that read only those (MAMEHooker...). Windows version only. One or the "
+"other, not both."
+msgstr ""
+"Windows : les sorties comme les envoie la version Windows de MAME, pour les "
+"outils plus anciens qui ne lisent que celles-ci (MAMEHooker...). Version "
+"Windows uniquement. L'un ou l'autre, pas les deux."
+
+#: src/loader/gui/guiCommon.cpp
+#, c-format
+msgid "[Outputs] OUTPUTS_MODE = %s, saved to %s"
+msgstr "[Outputs] OUTPUTS_MODE = %s, enregistré dans %s"
+
+#: src/loader/gui/guiCommon.cpp
+#, c-format
+msgid "Windows outputs on: window MAMEOutput, %d tool(s) registered."
+msgstr "Sorties Windows actives : fenêtre MAMEOutput, %d outil(s) inscrit(s)."
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Windows outputs off: the MAMEOutput window could not be made."
+msgstr ""
+"Sorties Windows inactives : la fenêtre MAMEOutput n'a pas pu être créée."
 
 #: src/loader/gui/guiCommon.cpp
 msgid "TCP port"

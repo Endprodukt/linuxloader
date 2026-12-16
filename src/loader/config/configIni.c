@@ -287,6 +287,9 @@ int createDefaultIni(const char *filePath)
     iniOut(&out, "[Outputs]\n");
     iniOut(&out, "# Set to true to send lamps and drive board data over the network, MAME style (BackForceFeeder, MAMEHooker...)\n");
     iniOut(&out, "OUTPUTS_NETWORK = %s\n\n", defaults.outputsNetwork ? "true" : "false");
+    iniOut(&out, "# How they are sent (Windows version): NETWORK (TCP/UDP above and below) or WINDOWS (window messages as\n");
+    iniOut(&out, "# MAME's Windows version sends them, for older tools that read only those). One or the other.\n");
+    iniOut(&out, "OUTPUTS_MODE = NETWORK\n\n");
     iniOut(&out, "# TCP port the outputs server listens on\n");
     iniOut(&out, "OUTPUTS_NETWORK_PORT = %d\n\n", defaults.outputsNetworkPort);
     iniOut(&out, "# UDP port on 127.0.0.1 that gets a start announcement (0 to disable)\n");

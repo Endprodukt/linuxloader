@@ -12,8 +12,9 @@ extern "C" {
 // a TCP server broadcasting "name = value\r" lines and a UDP start announcement (BackForceFeeder).
 void netOutputsInit(void);
 void netOutputsShutdown(void);
-// The server started (the ports read again from the settings) or stopped while the game runs; false when it could not
-// start (netOutputsGetStatus says why)
+// The server started (the ports and OUTPUTS_MODE read again from the settings) or stopped while the game runs; false
+// when it could not start (netOutputsGetStatus says why). With OUTPUTS_MODE = WINDOWS it is MAME's Windows outputs
+// instead (a window and its messages, Windows only)
 bool netOutputsEnable(bool on);
 
 typedef struct
@@ -24,6 +25,7 @@ typedef struct
     int clients;    // connected now
     int error;      // why the last start failed (WSAGetLastError, errno), 0 when it did not
     bool portInUse; // the error is that another program has the port
+    bool windows;   // the Windows sender (OUTPUTS_MODE = WINDOWS): clients are the tools registered, no ports
 } NetOutputsStatus;
 void netOutputsGetStatus(NetOutputsStatus *status);
 
