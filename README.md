@@ -18,6 +18,79 @@ If you'd like to support the development work of this loader, see early developm
 
 If you need any help please ask the community in the [arcade community discord](https://arcade.community). Please only submit issues if they are bugs with the software, ask in the arcade community discord if you're not sure if it's a bug or you're not setting something up properly!
 
+## FFB Edition (Windows)
+
+This fork adds force feedback on a real wheel, more games (Namco, Gaelco, Cruis'n Blast), linked cabinets, a game
+picker and a settings menu. [GAMES.md](GAMES.md) has one sheet per game: its options, controls, force feedback, link
+and known limits. [RELEASE.txt](RELEASE.txt) says what each release brings, [NOTES.md](NOTES.md) how the fork is
+developed and built.
+
+### Quick start
+
+1. Unpack the archive, for example in `C:\Arcade\Emulators\linuxloader`, and put the games in a `games` folder beside
+   it (or choose another folder in the picker: `[Launcher] GAMES_DIR`).
+2. Start `linuxloader.exe`: the picker lists the games it finds. Enter or a double click plays one, O opens its
+   options, Tab the settings, F9 quits.
+3. In the game, **Tab** opens the settings menu: display, game options, controls, force feedback.
+
+Default keys: 5 coin, 1 start, T test, S service, Escape quits, F11 or Alt+Enter full screen.
+
+`linuxloader.exe --help` lists the command line's options, `--list-games` the games it knows.
+
+### Settings files
+
+- `linuxloader.ini`: the settings, each explained in a comment with its default. `controls.ini`: the keys and buttons.
+  `--create config` and `--create controls` make new ones.
+- A game's options are in its section, `[Game.<short name>]` (`[Game.outrun2]`); its sheet lists them.
+- `<short name>.ini` beside `linuxloader.ini` is read instead of it for that game. The menu's "Save for this game"
+  makes it.
+- `--set SECTION.KEY=VALUE` overrides one setting for a run, for example `--set Display.ASPECT_RATIO=4:3_CROP`.
+- `[Launcher] SETTINGS_MENU = false` keeps Tab from opening the menu, for a public cabinet; `LANGUAGE` chooses French
+  or English.
+
+### Display
+
+`[Display]`, or the menu's display page:
+
+| Setting | Values (default first) |
+|:--|:--|
+| `DISPLAY_MODE` | `WINDOW`, `FULLSCREEN`, `BORDERLESS`, and the same with `_STRETCH` (the picture fills the window or screen) |
+| `ASPECT_RATIO` | `ORIGINAL`, `4:3`, `16:9` (black bars), these two with `_STRETCH` (deformed) or `_CROP` (cut), and `21:9` for Cruis'n Blast |
+| `WIDTH`, `HEIGHT` | `AUTO` (the game's own), or the size the game draws at |
+| `DISPLAY_INDEX` | 0, the first display, or another one's number |
+| `VSYNC` | `false`, `true`, `-1` (adaptive) |
+
+### Force feedback
+
+On the menu's force feedback page, or in `[ForceFeedback]`:
+
+- `FFB_DEVICE`: `AUTO` (the first controller) or a device's name. It may be another device than the one the steering is
+  read from.
+- `FFB_STRENGTH`: in percent, for all the effects. `FFB_INVERT = true` when the wheel pushes the wrong way.
+- `FFB_CONSTANT_GAIN` (torque), `FFB_SPRING_GAIN`, `FFB_DAMPER_GAIN` and `FFB_SINE_GAIN` (vibration) set each kind of
+  effect.
+- `FFB_GAIN`, in a game's own options, sets that game alone.
+
+### Write folder
+
+With `[Paths] WRITE_DIR` (or `--write-dir`), everything is written in that folder, and the loader's and the games'
+folders are only read: for a disk under a write filter (UWF), or games on a share.
+
+- Its root holds `linuxloader.ini`, `controls.ini` and the log. **Change these copies**, not the files beside the loader.
+- `<short name>\` holds what each game writes.
+- `[Paths] SEED_DIR` (or `--seed-dir`) names a folder whose `<short name>\` has the files a game's write folder starts
+  with, such as a cabinet's number set in a test menu. A file already there is never replaced.
+
+### Network outputs
+
+`[Outputs] OUTPUTS_NETWORK = true` sends the lamps and the drive board's commands to BackForceFeeder or MAMEHooker, with
+MAME's protocol: TCP port 8000, announced on UDP 8001. [GAMES.md](GAMES.md) gives each game's lamps.
+
+### When something goes wrong
+
+`linuxloader.log`, beside the loader or at the root of the write folder, is made anew at each start of a game; the one
+before is `linuxloader.old.log`. Join it to a bug report.
+
 ## Building & Running
 
 ### Linux
@@ -88,6 +161,13 @@ Each cabinet is a PC running its own `linuxloader.exe`, on the same local networ
 folder (`--write-dir` or `[Paths] WRITE_DIR`) holding that cabinet's game settings. The Windows firewall must let
 `linuxloader.exe` in (or be off on that network). The settings below go in the `[Network]` section of `linuxloader.ini`,
 or on the command line as `--set Network.KEY=value`.
+
+### The automatic link
+
+`LINK = AUTO`, in a game's options, needs no number nor cabinet count: the cabinets find each other on the network
+(UDP 50766, to let through the firewall) and take their numbers in the order they start the game. Start them within
+`LINK_WAIT` (10 s) of each other. The sheets of [GAMES.md](GAMES.md) say which games take it, and how a linked race
+starts. It was tried with copies on one PC; the links checked on real cabinets used the keys below.
 
 ### The keys
 

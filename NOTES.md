@@ -48,7 +48,7 @@ Work goes on the branch `dev/ffbedition`; `main` is not used for it.
 
 ### Document
 
-- README.md and docs: the options and how to use them. GAMES.md: what works in each game. RELEASE.txt: what
+- README.md and docs: the options and how to use them. GAMES.md: one sheet per game. RELEASE.txt: what
   each release changes for the user. This file: the principles and the build.
 - Comments in the code give the reason and the rule, not the story of the tests.
 - A text shown to the user is written in English inside `tr()` or `N_()`, then translated in `lang/fr.po`.

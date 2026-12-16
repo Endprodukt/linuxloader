@@ -1,322 +1,869 @@
-# Bilan des jeux Linux de racecab1 sur le loader Windows
+# Supported games
 
-Rempli au fur et à mesure, jeu par jeu (demande du 22/10). Chaque jeu est copié seul depuis racecab1, débarrassé des
-fichiers TeknoParrot et FFB Plugin, essayé, puis mis à la Corbeille. Build MinGW ; essais en mode agent (fenêtre
-cachée, entrées injectées, retour de force lu dans le modèle de la carte servo), puis à travers vJoy (fenêtre visible).
-Depuis le 22/10 au matin, le loader demande le GPU dédié des portables à deux GPU (`NvOptimusEnablement`) : ce PC a une
-GeForce RTX 3050 Laptop à côté de l'Intel UHD, et les essais tournent sur la GeForce.
+The games this edition of Linux Loader runs on Windows, then one sheet per game: its own options, its controls,
+its force feedback, its link, its lamps and what is known not to work. The options common to all games and
+the link between cabinets are in [README.md](README.md); how each game links, in
+detail, in [docs/Link-Cabinets.md](docs/Link-Cabinets.md); how the fork is built and tested is in
+[NOTES.md](NOTES.md).
 
-Légende : ✅ vérifié · ⚠️ partiel ou non vérifié · ❌ ne marche pas · ⏳ pas encore essayé · — sans objet
+The driving games have full sheets: this fork works on them and tests them. The other Lindbergh games come
+from upstream Linux Loader and have shorter sheets.
 
-## Inventaire du partage de racecab1 (23/10)
+The sheets describe release 3.0.15 -21 (16 December 2026).
 
-`\\racecab1\C\racecab\Games` : 65 dossiers. Chacun parcouru sur 4 niveaux (dossiers de données exclus) : en-tête
-des fichiers sans extension, `.elf`, `.bin`, `.out` lu (ELF ou non), fichiers `.exe` comptés. **18 jeux Linux**, les
-47 autres sont des jeux Windows (le projet windowsloader). Les deux ELF de Daytona Championship USA sont des programmes
-annexes (`Sega\assets\rpi-billboard`, une mise à jour), pas le jeu.
+## Reading the sheets
 
-| Dossier sur racecab1 | Système | Programme | Dans le loader | État |
-|:--|:--|:--|:--|:--|
-| Outrun 2 SP SDX - SEGA Lindbergh | Lindbergh | `disk0/Jennifer/Jennifer` | `OUTRUN_2_SP_SDX_*` | ✅ partie, FFB RS422, menu de service |
-| Hummer Extreme - SEGA Lindbergh | Lindbergh | `disk0/hummer_Master.elf` | `HUMMER_EXTREME_SBST` | ✅ partie, FFB RS422 (vibrations), menu de service ; dump en 2560×1440 |
-| Sega Race TV - SEGA Lindbergh | Lindbergh | `drive.elf` | `SEGA_RACE_TV_SBPF` | ✅ partie complète, FFB RS422, menu de service |
-| R-Tuned Ultimate Street Racing - SEGA Lindbergh | Lindbergh | `dsr` (et variantes TeknoParrot) | `R_TUNED_SBQW` | ✅ course entière, FFB RS422, menu de test, vJoy ; MSVC : plus de plantage |
-| Initial D 4 - SEGA Lindbergh | Lindbergh | `id4.elf` | `INITIALD_4_SBML_REVB` | ✅ partie, FFB (par défaut), menu de service, vJoy |
-| Initial D 4 Export (Fr Traduction) - SEGA Lindbergh | Lindbergh | `id4.elf` (Rev D) | `INITIALD_4_EXP_SBNK_REVD` | ✅ partie, FFB, menu de service, vJoy |
-| Initial D 5 Export - SEGA Lindbergh | Lindbergh | `id5.exe` (ELF) | `INITIALD_5_EXP20_SBTS` | ✅ partie (HUD complet), FFB, menu de test, vJoy ; MinGW et MSVC |
-| Dead Heat - Namco ES1 | Namco ES1 | `a.elf` | `DEAD_HEAT_US` | ✅ course (MinGW et MSVC), FFB (Kickback), menu de test, vJoy |
-| Maximum Heat 3D - Namco ES1 | Namco ES1 | `a.elf` | `MAXIMUM_HEAT_3D` | ✅ partie, FFB, menu de test, vJoy |
-| Nirin - Namco ES1 | Namco ES1 | `exec/a.elf` | `NIRIN` | ✅ course, menu de test, vJoy |
-| Dead Heat Riders - Namco N2 | Namco N2 | `a.elf` | `DEAD_HEAT_RIDERS` | ✅ course, FFB, menu de test, vJoy |
-| Wangan Midnight Maximum Tune 3 (Export) - Namco N2 | Namco N2 | `main` | `WANGAN_MIDNIGHT_MT3` | ✅ course (MinGW et MSVC), FFB, menu de test, son, lecteur-imprimante de cartes (carte neuve écrite puis relue), vJoy |
-| Wangan Midnight Maximum Tune 3DX+ (Japan) - Namco N2 | Namco N2 | `main` | `WANGAN_MIDNIGHT_MT3DX` | ✅ course (MinGW et MSVC), FFB, menu de test, vJoy, cartes (neuve, lue, écrite et imprimée en fin de partie), jeu sans lecteur |
-| Cruisn Blast 1.25 - Raw Thrills PC based | Raw Thrills (Linux) | `game` | `CRUISN_BLAST` | ✅ course, FFB, calibrage et menu de test, son FMOD et SDL (mode agent, 17/11) |
-| Cruisn Blast 2.31 - Raw Thrills PC based | Raw Thrills (Linux) | `game` | — | ❌ abandonné |
-| Gaelco Championship Tuning Race - Gaelco PC Based | Gaelco PC | image disque, `.../salidas/car` | `GAELCO_TUNING_RACE` | ✅ course, FFB, menu Test, son émulé, vJoy |
-| Ring Riders - Gaelco PC Based | Gaelco PC | image disque, `.../salidas/gameport` | `RING_RIDERS` | ✅ course, FFB, menu TEST, son émulé, vJoy |
-| Tokyo Cop - Gaelko PC Based | Gaelco PC | image disque, `.../salidas/gameport` | `TOKYO_COP` | ✅ poursuite, FFB, menu de test, son émulé, vJoy |
+- **State**:
+  - *plays*: races played from the coin to the finish or the end of the time, with the controls and force
+    feedback of the sheet;
+  - *plays, with reservations*: something is missing or was not checked, said in the sheet;
+  - *upstream*: listed as working by upstream Linux Loader; not tested by this fork.
+- **Short name**: the name in `[Game.<short name>]`, in the window's title and in `--list-games`. The loader
+  recognizes a game by its program's code, not by its file name. CRC-32 values are those of a clean dump of the
+  whole file.
+- **Own options** are in the section `[Game.<short name>]` of `linuxloader.ini`; the settings menu (Tab) and the
+  picker's game options show them, except where the sheet says "in the file only".
+- **Controls**: the keys of `controls.ini`, in `[Common]` and in the section of the game's kind. See
+  [Keys common to the driving games](#keys-common-to-the-driving-games). A control the sheet does not name does
+  nothing known in that game.
+- **Force feedback**, in the table, says where it comes from: *Sega servoboard* and *Kickback board* (the cabinet's
+  wheel board is emulated) or *motor outputs* (the game computes the torque). The general settings are in
+  [README.md](README.md#force-feedback).
+- **Link**: the most cabinets the game takes. "Proven" means a race shared by two real cabinets, with the date it
+  was last seen; "one PC" means several copies linked on one PC (`LOCAL_LINK_ADDRESS`). No link of three or more
+  cabinets was tried between PCs. `LINK_ID` and `LINK_CABINETS` are only written when the game's settings file
+  already exists in the write folder: save the test menu once first.
+- **Lamps and outputs**: the names sent by the outputs (`[Outputs]` of `linuxloader.ini`). `RawLamps` is the first
+  byte of the game's outputs, `RawLamps1` the second, and so on; `lamp0` is bit 7 of `RawLamps`, `lamp7` its bit 0,
+  `lamp8` bit 7 of `RawLamps1`. `RawDrive` carries the servo board's commands.
+- **Not listened to**: most tests were run without speakers. Sound is said to be checked only where a sheet says so.
 
-Bilan (23/10, nuit) : 16 des 18 jeux Linux se jouent entièrement (course, FFB, menu de test, vJoy), Maximum Tune 3
-et 3DX+ avec leurs cartes, R-Tuned, Initial D 4 Japon, Initial D 5 et Dead Heat compris ; restent les deux Cruis'n
-Blast (non faits). Les courses de Maximum Tune 3 et 3DX+ en MSVC, dernière
-limite connue de cette build, sont corrigées le 24/10. Dans `gameData.c` (l'état que montre le sélecteur), Dead Heat Riders,
-Nirin, Maximum Tune 3 et 3DX+ sont en `WORKING`.
+## The games
 
-Jeux Windows (47) : Taito Type X, X+ et X2 (Battle Gear 4 et ses deux Tuned 2.8, Chase H.Q. 2, D1GP Arcade, Valve
-Limit R, Wacky Races) ; SEGA Ringedge, NU, Ringwide, ALLS, Europa-R et PC (Initial D 6 AA, 7 AAX, 8 Infinity,
-Initial D Arcade Stage Zero 1.31 et 2.30, K.O. Drive, Let's Go Safari, Sonic & Sega All Stars Racing, Sega World
-Drivers Championship, Sega Rally 3 en 9 éditions et Revo, Daytona Championship USA et sa New Season Edition, Ford
-Racing Full Blown, Showdown, Storm Racer G) ; Namco ES3, ES3X et ES3B (Mario Kart Arcade GP DX 1.10 et 1.18,
-Maximum Tune 5, 5DX+, 6) ; Raw Thrills avant Cruis'n Blast (Batman, Cars, Dirty Drivin, H2 Overdrive) ; Konami (GTI
-Club Super Mini Fiesta, Road Fighters 3D) ; autres (Crazy Ride, CrazySpeed, Frenzy Express, Storm Rider, Wasteland
-Racers 2071).
+### Driving games
 
-## Cartes réelles et modes d'affichage (23/10)
+| Game | Short name | Platform | State | Force feedback | Link |
+|---|---|---|---|---|---|
+| [OutRun 2 SP SDX](#outrun-2-sp-sdx-outrun2-outrun2-rev-a) | `outrun2`, `outrun2-rev-a` | Lindbergh, 2006 | plays | Sega servoboard | 4 |
+| [Hummer, Hummer Extreme](#hummer-and-hummer-extreme-hummer-sdlx-hummer-hummer-ext-hummer-ext-mdx) | `hummer`, `hummer-sdlx`, `hummer-ext`, `hummer-ext-mdx` | Lindbergh, 2008 and 2009 | plays (Extreme); the others upstream | Sega servoboard | 4 |
+| [SEGA Race TV](#sega-race-tv-srtv) | `srtv` | Lindbergh, 2008 | plays | Sega servoboard | 4 |
+| [R-Tuned: Ultimate Street Racing](#r-tuned-ultimate-street-racing-r-tuned) | `r-tuned` | Lindbergh, 2008 | plays | Sega servoboard | 4 |
+| [Initial D Arcade Stage 4 Export](#initial-d-arcade-stage-4-export-id4-exp-rev-b--c--d) | `id4-exp-rev-b`, `-c`, `-d` | Lindbergh, 2007 | plays (Rev D) | Sega servoboard | 2 |
+| [Initial D Arcade Stage 4 (Japan)](#initial-d-arcade-stage-4-japan-id4-rev-a--b--c--d--g--z) | `id4-rev-a` to `-z` | Lindbergh, 2007 | plays (Rev B) | Sega servoboard | not working |
+| [Initial D Arcade Stage 5](#initial-d-arcade-stage-5-id5-exp-id5-exp-20-id5-exp-20a-id5-jap-rev-a--c--f) | `id5-exp`, `id5-exp-20`, `id5-exp-20a`, `id5-jap-rev-a`, `-c`, `-f` | Lindbergh, 2009 | plays (Export 2.0) | Sega servoboard | 2 (Export 2.0) |
+| [Harley-Davidson: King of the Road](#harley-davidson-king-of-the-road-harley) | `harley` | Lindbergh, 2009 | upstream | none | none on Windows |
+| [Dead Heat](#dead-heat-deadheat) | `deadheat` | Namco ES1, 2011 | plays | Kickback board | 4 |
+| [Maximum Heat 3D](#maximum-heat-3d-maxheat3d) | `maxheat3d` | Namco ES1, 2011 | plays | Kickback board | 4 |
+| [Dead Heat Riders](#dead-heat-riders-deadheatriders) | `deadheatriders` | Namco N2, 2013 | plays, with reservations | Kickback board | 4 |
+| [Nirin](#nirin-nirin) | `nirin` | Namco ES1, 2009 | plays | none (no motor) | 4 |
+| [Wangan Midnight Maximum Tune 3](#wangan-midnight-maximum-tune-3-mt3) | `mt3` | Namco N2, 2007 | plays | Kickback board | 4 |
+| [Wangan Midnight Maximum Tune 3DX+](#wangan-midnight-maximum-tune-3dx-mt3dx) | `mt3dx` | Namco N2, 2008 | plays, with reservations | Kickback board | 4 |
+| [Championship Tuning Race](#championship-tuning-race-gaelcotuning) | `gaelcotuning` | Gaelco PC, 2005 | plays | motor outputs | 4 |
+| [Ring Riders](#ring-riders-ringriders) | `ringriders` | Gaelco PC, 2004 | plays | motor outputs | 4 |
+| [Tokyo Cop](#tokyo-cop-tokyocop) | `tokyocop` | Gaelco PC, 2003 | plays | motor outputs | 2 |
+| [Cruis'n Blast 1.25](#cruisn-blast-cruisnblast) | `cruisnblast` | Raw Thrills PC, 2017 | plays | motor torque | 8 |
 
-- **Passthrough série** (Tab > Options du jeu > Cartes) : carte moteur du volant, carte de mouvement d'OutRun SP
-  SDX et carte JVS, chacune « Émulée » ou « Vraie carte sur COMn » ; sous Windows le port COM est réglé comme le
-  jeu règle son port Linux. Vérifié sur OutRun SDX avec un faux boîtier de l'autre côté d'une paire virtuelle
-  (COM10/COM11) : la carte moteur et le JVS dialoguent, les pièces s'affichent. Pas encore essayé avec de vraies
-  cartes.
-- **Description des jeux** : carte d'E/S des contrôles et carte moteur de chaque jeu (sélecteur, Options du jeu).
-- **Affichage** : `BORDERLESS` et `BORDERLESS_STRETCH` (plein écran fenêtré) ; `FULLSCREEN` change désormais la
-  résolution de l'écran pour celle du jeu.
+In release -21, `--list-games` and the picker say that Cruis'n Blast has no force feedback and no link, that Nirin has
+no link and that Harley-Davidson has one: the sheets are right. The list is corrected since.
 
-## Synthèse par jeu et par fonction
+### Other games
 
-| Jeu | Démarrage | Affichage | Contrôles | vJoy | Retour de force | Menu de service | Remarques |
-|:--|:--|:--|:--|:--|:--|:--|:--|
-| Initial D 4 Export FR (Rev D) | ✅ | ✅ 1360×768 plein cadre | ✅ pièces, Start, volant, gaz, frein | ✅ partie menée par vJoy, retour de force reçu | ✅ couple 84, amortisseur 86, vibrations 85 | ✅ menu complet, navigation, test des sorties | menus et démo en français |
-| Maximum Heat 3D | ✅ contrôle du link passé (borne seule) | ✅ 1360×768 | ✅ pièces, menus à l'accélérateur, volant, frein, vue | ✅ partie menée par vJoy, retour de force reçu | ✅ ressort, amortisseur, couple (carte Kickback) | ✅ menu de test, test des E/S, retour au jeu | caméra coupée (pas de /dev/video0) |
-| Dead Heat Riders | ✅ (environ 70 s : réseau, caméra absente) | ✅ 1360×768 (MinGW et MSVC) | ✅ pièces, Nitro (DECIDE), Vue, Enter, guidon, accélérateur, frein (contact) ; test des commandes juste | ✅ course menée par vJoy (pièces, Nitro, guidon, accélérateur, frein), retour de force reçu | ✅ carte Kickback : ressort, amortisseur, couple | ✅ menu de test, I/O TEST, SWITCH TEST | photos absentes (pas de caméra) |
-| Nirin | ✅ | ✅ 1360×768 (MinGW et MSVC) | ✅ pièces, OK (View), Select (pencher), guidon, poignée, frein, shift up/down ; test des commandes juste | ✅ course menée par vJoy | — (pas de moteur) | ✅ menu de test, I/O TEST, SWITCH TEST |  |
-| Wangan Midnight Maximum Tune 3 (Export) | ✅ contrôles HANDLE et CARD passés (CARD R/W OFF dans le menu de test) ; réseau absent (borne seule) | ✅ 640×480 : pilote NVIDIA intégré au programme remplacé par la fenêtre du loader (MinGW et MSVC) | ✅ pièces, accélérateur (menus), volant, frein, View Change, Intrude Change, levier en H à 6 vitesses depuis Gear Up/Down ; SWITCH TEST juste | ⏳ | ✅ carte Kickback : ressort, amortisseur, couple | ✅ menu de test, GAME OPTIONS, I/O TEST, SWITCH TEST | son par OpenAL Soft (capture WAV) ; cartes : lecteur-imprimante pas encore émulé |
-| Ring Riders | ✅ | ✅ sur GPU NVIDIA (blanc sur Intel : register combiners) | ✅ pièces, Start, guidon (sens corrigé), poignée, frein | ✅ course menée par vJoy (pièce, Start, Service, guidon, poignée, frein), retour de force reçu | ✅ moteur du guidon (rappel au centre, sens corrigé) et vibreur | ✅ menu TEST, Input/Output, mire | son émulé (carte son Gaelco) ; plateforme de mouvement absente (« MOTION SYSTEM ERROR LOG ») |
-| Tokyo Cop | ✅ | ✅ sur GPU NVIDIA | ✅ pièces, klaxon (Start), volant (sens corrigé), accélérateur, frein (contact, nouveau), sirène, vue | ✅ poursuite menée par vJoy (pièce, klaxon, volant, accélérateur, sirène, frein), retour de force reçu | ✅ moteur du volant (rappel au centre, sens corrigé) | ✅ menu TEST (code de touche 0x14), Controls Test, mire | son émulé ; « MOTION SYSTEM ERROR! » (siège mobile absent) |
-| Gaelco Championship Tuning Race | ✅ (dérouleur C++ du jeu) | ✅ 720×540 natif | ✅ pièces, Start, volant, accélérateur, frein, vue, palettes (boîte manuelle) | ✅ course menée par vJoy (pièce, Start, volant, accélérateur, frein, vue), retour de force reçu | ✅ moteur du volant (rappel au centre) | ✅ menu Test, Controls Test (toutes les commandes affichées justes) | son émulé ; plateforme de mouvement absente ; « Control de produccion » (écran d'usine) fait quitter le jeu |
-| Dead Heat (non-régression) | ✅ (link d'une borne seule, environ 60 s) | ✅ sur GPU NVIDIA | ✅ course | ✅ partie menée par vJoy, retour de force reçu | ✅ ressort, amortisseur, couple | ✅ menu de test, I/O TEST | revérifié le 23/10 (MinGW et MSVC) ; patch du PCB ID retiré |
+All *upstream*: none of them was played by this fork.
 
-## Bilan par fonction (22/10)
+| Game | Short names | Platform | Kind |
+|---|---|---|---|
+| [After Burner Climax](#after-burner-climax) | `abc`, `abc-rev-a`, `-b`, `abc-sdx`, `abc-sdx-rev-a`, `abc-se`, `abc-se-rev-a` | Lindbergh, 2006 | flying |
+| [The House of the Dead 4, 4 Special](#the-house-of-the-dead-4-4-special-and-ex) | `hod4-rev-a`, `-b`, `-c`, `hod4-sp`, `hod4-sp-rev-b` | Lindbergh, 2005 and 2006 | shooting |
+| [The House of the Dead EX](#the-house-of-the-dead-4-4-special-and-ex) | `hod-ex` | Lindbergh, 2008 | shooting |
+| [Let's Go Jungle!, Special](#lets-go-jungle) | `lgj`, `lgj-rev-a`, `lgj-sp` | Lindbergh, 2006 and 2007 | shooting |
+| [Ghost Squad Evolution](#ghost-squad-evolution) | `gsevo` | Lindbergh, 2007 | shooting |
+| [Rambo](#rambo) | `rambo`, `rambo-cn` | Lindbergh, 2008 | shooting |
+| [Primeval Hunt](#primeval-hunt) | `ph` | Lindbergh, 2008 | shooting |
+| [Too Spicy](#too-spicy) | `2spicy` | Lindbergh, 2007 | shooting |
+| [Virtua Fighter 5](#virtua-fighter-5) | `vf5`, `vf5-rev-a`, `-b`, `-e`, `vf5-exp`, `vf5-r`, `vf5-r-rev-d`, `-g`, `vf5-fs-rev-a`, `-b`, `vf5-fs-rev-b-6000` | Lindbergh, 2005 to 2010 | fighting |
+| [Virtua Tennis 3](#virtua-tennis-3) | `vt3`, `vt3-rev-a`, `-b`, `-c` | Lindbergh, 2006 | sport |
+| [MJ4, Answer x Answer](#mj4-and-answer-x-answer) | `mj4-rev-g`, `mj4-evo`, `axa`, `axalive` | Lindbergh | mahjong and quiz |
+| [Segaboot and the Server Boxes](#segaboot-and-the-server-boxes) | `segaboot-24`, `segaboot-24-sym`, `id4-rev-d-serverbox`, `id5-jap-serverbox` | Lindbergh | system programs |
 
-- **Démarrage** : les 8 jeux démarrent et se jouent (ID4 FR, Maximum Heat 3D, Dead Heat, Dead Heat Riders, Nirin,
-  Ring Riders, Tokyo Cop, Gaelco Tuning) ; les clés de Dead Heat Riders et de Nirin sont répondues par le loader
-  (demande du 22/10 au soir).
-- **Affichage** : chaque jeu à sa résolution native (1360×768 pour Namco et ID4, 640×480 Ring Riders et Tokyo Cop,
-  720×540 Gaelco Tuning), mise à l'échelle par le loader ; ASPECT_RATIO aligné sur windowsloader ; GPU dédié demandé
-  (indispensable aux jeux Gaelco, qui dessinent avec les register combiners NVIDIA).
-- **Contrôles** : tous vérifiés en mode agent (pièces, Start, volant, pédales, boutons propres à chaque jeu) et, pour
-  les jeux Gaelco, dans leur propre écran de test des commandes. Corrigé en route : le sens du volant des trois jeux
-  Gaelco, le frein de Tokyo Cop (un contact), ses boutons sirène et vue, la touche fantôme du port 0x42.
-- **Retour de force** : chaque carte du jeu est convertie en trames de la carte servo Sega pour le modèle FFB du
-  loader (ID4 : `_sSCI::send` ; Namco : carte Kickback ; Gaelco : sorties moteur 4 et 5 et vibreur). Le sens du rappel
-  est vérifié par le signe du couple pour les jeux Gaelco.
-- **vJoy** : les cinq jeux qui démarrent sont joués de bout en bout par vJoy, le retour de force reçu par vJoy (Ring
-  Riders 3 574 forces constantes et 71 vibrations en course, Tokyo Cop 900, Tuning 1 909).
-- **Menu de service** : ouvert et parcouru pour ID4 FR, Maximum Heat 3D, Ring Riders, Tokyo Cop (depuis aujourd'hui)
-  et Gaelco Tuning ; Dead Heat aussi depuis le 23/10.
-- **Son** : non vérifié pour ID4 et les jeux Namco (essais sans écoute). Jeux Gaelco : leur carte son est émulée
-  (`hardware/gaelco/gaelcoSound.c`, ci-dessous) ; la musique de Tuning capturée est identique à son échantillon
-  (corrélation 1,000, niveau attendu), Ring Riders et Tokyo Cop jouent du début à la fin.
-- **Mouvement** : les plateformes et sièges mobiles Gaelco sont absents (messages « MOTION SYSTEM ERROR », sans gêne
-  pour le jeu).
+## Keys common to the driving games
 
-## Détail par jeu
+The game's kind chooses the section: `[Driving]` for all the games of the first table. Defaults of a new
+`controls.ini` (`--create controls`), keyboard first; a gamepad and a joystick have theirs too.
 
-### Initial D 4 Export FR (Rev D, SBNK)
-- **Démarrage** : l'écran « Card Stocker Cleaning » venait du `sram.bin` neuf (compteur du stocker à 0) : les
-  vérifications de nettoyage renvoient 0, comme pour ID5.
-- **Affichage** : `initialD.ini` de TeknoParrot (1920×1080, hors des limites du jeu) donnait une image de 800×1080
-  coupée ; la résolution est maintenant imposée, en jeu (taille de la fenêtre) et dans le programme de test
-  (1360×768).
-- **Contrôles** (mode agent) : pièces, Start, menus (licence, constructeur, modèle, couleur, boîte, mode, circuit,
-  rival), course : départ, accélération jusqu'à 174 km/h, volant à gauche et à droite, frein.
-- **Retour de force** : la carte de retour de force d'ID4 (`cFeedbackSCI`) parle le protocole de la carte servo
-  Sega sur un port série ; ses trames de 4 octets (`_sSCI::send`) vont maintenant au modèle FFB du loader, à l'agent
-  et aux network outputs. En course : 3 641 trames de couple (84), 55 vibrations (85), l'amortisseur (86).
-- **Menu de service** : programme de test (`-t`) : « GAME TEST MODE », navigation avec Service, Test pour entrer et
-  sortir (test des sorties vu).
-- **vJoy** : partie menée entièrement par vJoy (pièces, Start dans les menus, accélérateur, volant) dans une fenêtre
-  visible ; vJoy reçoit 48 forces constantes (non nulles dès le départ de la course), 6 conditions, 2 vibrations.
-- `id4.elf` est l'ELF anglais ; les textes français viennent des données ; `id4.elf originallllll` (traduit) non
-  essayé.
+| controls.ini key | Default keyboard | Use |
+|---|---|---|
+| `P1_Steer`, or `P1_Steer_Left` / `P1_Steer_Right` | left and right arrows | wheel or handlebar |
+| `P1_Gas`, or `P1_Gas_Digital` | up arrow | accelerator |
+| `P1_Brake`, or `P1_Brake_Digital` | down arrow | brake |
+| `GearUp`, `GearDown` | A, Z | gears |
+| `ViewChange` | V | view |
+| `Boost`, `BoostRight` | Q, W | nitro and other game buttons |
+| `MusicChange` | M | music and other game buttons |
+| `Up`, `Down`, `Left`, `Right` | I, K, J, L | panel or test menu buttons |
+| `CardInsert` | F7 | player's card in, then out |
+| `Keypad0` to `Keypad9`, `KeypadStar`, `KeypadHash` | numeric keypad | Cruis'n Blast's PIN pad |
+| `P1_Start`, `P1_Coin`, `P1_Service` | 1, 5, S | in `[Common]` |
+| `P2_Coin` | 6 | second coin slot |
+| `Test`, `ExitGame` | T, Esc | in `[Common]` |
 
-### Maximum Heat 3D (Namco ES1, US DRIVE rév. 8807)
-- Le moteur de Dead Heat (rév. 6273) : entrée de jeu (CRC partiel 0xF932E88E) et groupe commun avec Dead Heat ;
-  mêmes patches à ses adresses (groupe du link, destructeurs) ; cartes N2 et Kickback émulées par une
-  table d'adresses par jeu.
-- **Démarrage** : ses shaders commencent par `#version 120` (la déclaration de `gl_TexCoord` va après) ; la caméra
-  (`USE_CAMERA_DEVICE`) est coupée ; le contrôle du link au démarrage passe maintenant comme sur une borne seule :
-  - le jeu règle lui-même son adresse (`sudo ifconfig eth0 192.168.32.115`) et la relit (`ifconfig.pl`, ioctl) :
-    le loader garde l'adresse réglée ;
-  - ce PC répond pour cette adresse : ses propres paquets multicast reviennent de 192.168.32.115, ses connexions
-    TCP vers elle vont à 127.0.0.1, `getpeername`/`getsockname`/`accept` rendent son adresse ;
-  - au passage : options de socket Linux traduites, `write`/`read` sur les sockets, `shutdown` en cdecl.
-- **Contrôles** (mode agent) : pièces, accélérateur pour choisir (voiture, couleur, ville, cadre photo), course :
-  départ, jusqu'à 211 km/h, boîte, volant, frein, changement de vue.
-- **Retour de force** : 287 ressorts, 17 amortisseurs, 178 forces constantes en course (carte Kickback → trames
-  servo).
-- **Menu de service** : interrupteur Test (qui reste enclenché) : menu, curseur, test des E/S ; Test relâché, le jeu
-  redémarre.
-- **vJoy** : partie menée par vJoy ; vJoy reçoit 50 conditions et des forces constantes en course.
-- Dead Heat à revérifier (code commun modifié) : à recopier quand le partage sera libre.
+- Names are the keyboard's positions (scancodes): on an AZERTY keyboard, Q, A, Z and W are elsewhere.
+- A joystick's pedals are read by default as BackForceFeeder's vJoy device gives them: accelerator on Y-, brake on
+  Z-. Other wheels need their pedals mapped on the Controls page (Tab).
+- Some games, OutRun 2 among them, need a small `Steer_DeadZone`.
+- **Test** on a Lindbergh game: the game restarts in its test program, as on a cabinet; leaving the menu starts the
+  game again. On Dead Heat, Maximum Heat 3D, Dead Heat Riders and Nirin the switch stays on until Test is pressed
+  again.
 
-### Changements pour tous les jeux (22/10)
-- **GPU dédié** : `NvOptimusEnablement` et `AmdPowerXpressRequestHighPerformance` exportés par le loader (les jeux
-  visent NVIDIA ; Gaelco dessine avec les register combiners que l'Intel n'a pas).
-- **Titre de fenêtre** : « titre [nom court] - FPS: n » (`[id4-exp-rev-d]`, `[deadheat]`...) pour l'autodétection de
-  BackForceFeeder, comme windowsloader (demande de l'utilisateur relayée par windowsloader).
-- **ASPECT_RATIO** aligné sur windowsloader : 4:3 et 16:9 sont la forme du cadre, l'image garde la sienne dedans avec
-  des bandes noires ; seuls les modes étirés étirent ; 4:3_LETTERBOX = 4:3.
-- Mode agent sans manette : le modèle de la carte servo démarre quand même (le journal `ffb` de l'agent marche avec
-  vJoy caché).
+### Options common to several games
 
-### Dead Heat Riders (Namco, DH RIDERS rév. 1247)
-- Le moteur de Dead Heat : entrée de jeu (CRC partiel 0x5D3DF1CD), groupe Dead Heat (shaders, entrées).
-- libstdc++ plus récente (GLIBCXX_3.4.14) : le loader choisit maintenant `libstdc++.so.6.0.N` selon ce que le jeu
-  demande ; `libstdc++.so.6.0.14` ajoutée aux dépendances (reprise de `ElfLdr2\libs` de TeknoParrot) ; `fgetpos`,
-  `fsetpos`, `strtof`, `strtold`, `strtoul`, `frexpl`, libusb sans périphérique.
-- **Démarrage** (environ 70 s) : contrôle du réseau d'une borne seule (60 s), I/O CHECK « CONNECTING OK », attente de
-  la caméra (10 s, abandonnée seule), démo.
-- **Cartes** : N2 et Kickback émulées par `deadHeatIo.c` (même bloc que Dead Heat, calibrage espacé de 16 octets,
-  type de couple à 0, auto-test passé). Pas de levier de vitesses.
-- **Contrôles** (mode agent, SWITCH TEST) : Nitro sur Boost (aussi « DECIDE » des menus), View Change, Service, Enter
-  (Start), guidon -300/+300 (LEFT OK/RIGHT OK), accélérateur +1000, frein en contact.
-- **Course** : San Francisco, de la 7e à la 3e place, 198 km/h avec la nitro ; retour de force : ressort, amortisseur,
-  couple constant en virage. MinGW et MSVC.
-- **vJoy** : partie menée par vJoy dans une fenêtre visible (pièces, Nitro = bouton 7 de vJoy, guidon, accélérateur,
-  frein) jusqu'à 207 km/h ; vJoy reçoit 307 forces constantes et 469 conditions.
-- Photos des joueurs absentes (pas de caméra).
+| Option | Values (default) | Games | What it does |
+|---|---|---|---|
+| `FFB_GAIN` | 0 to 400 % (0, Auto) | every driving game but Harley-Davidson and Nirin | This game's force, on top of `FFB_STRENGTH`. Auto makes up for the gain the game asks of its servo board, as a cabinet's strong motor would: a game asking 50 % gets 200 %. The game's own force cap still applies. Applied at once. |
+| `LINK` | `OFF`, `AUTO` (`OFF`) | said in each sheet | `AUTO`: the cabinets that start the game find each other on the network (UDP 50766), the first started is cabinet 1, and the game's link settings follow, whatever its test menu says. `OFF`: the test menu and `[Network]` decide. |
+| `LINK_WAIT` | 500 to 30000 ms (10000) | as `LINK` | With `LINK = AUTO`: the cabinets started within this time of the first one play together. |
+| `CARD_READER` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`) | Initial D 4 and 5, R-Tuned, Maximum Tune 3 and 3DX+, Virtua Fighter 5, Virtua Tennis 3 | A real card reader of the PC instead of the card key: the card held to it picks the player's card. Its port is `CARD_READER_DEVICE` (in the file only). Contributed by Legired; no real reader was tried by this fork. |
 
-### Nirin (Namco ES1, NRN100, 2009)
-- Entrée de jeu (CRC partiel 0x71E72FF6), groupe Dead Heat (shaders, interrupteur Test qui reste enclenché) ; six
-  fonctions de libc et une de SDL ajoutées (dont un vrai `longjmp`).
-- **Démarrage** : contrôles BACKUP DATA, JV I/O et CLOCK passés ; démo et écran titre. Carte d'E/S N2 émulée par
-  `deadHeatIo.c` (bloc d'état d'une `n2jvio` plus ancienne, sans carte Kickback). Sauvegardes : `save0`/`save1`
-  créés, `mkdir` et `find ... | sort` du jeu faits par le loader, `rename` qui remplace comme sous Linux.
-- **Contrôles** (mode agent) : pièces comptées (CREDIT 2/2) ; dans le SWITCH TEST : Test, Service, Select (haut),
-  Enter (Start), shift up (GearUp), shift down (GearDown), guidon dans les deux sens.
-- **Menu de service** : interrupteur Test enclenché : MENU, I/O TEST, SWITCH TEST.
-- **Partie** : « Insert 2 Coin(s) », OK des menus = bouton View, choix du mode, de la moto, de la boîte, du circuit ;
-  course : tour complet, jusqu'à 249 km/h, la moto penche avec le guidon. MinGW et MSVC ; menée aussi par vJoy dans
-  une fenêtre visible (BACKUP DATA OK, JV I/O OK, CLOCK OK au démarrage).
-- **Calibrage** : le défaut de `data/save/testmode/handle_setting.lua` chargé par la remise à zéro du jeu quand il
-  manque (sinon le guidon tournait à gauche des deux côtés) ; test des commandes : CENTER/LEFT/RIGHT OK, ACCEL et
-  BRAKE de MIN à MAX.
-- Plus de « BACKUP ERROR » au démarrage (liste `find` et `st_ctime` corrigés).
-- Retour de force : le guidon de Nirin n'a pas de moteur (pas de carte Kickback dans le jeu).
+`LINK = AUTO` was contributed by Legired and tried by its author with copies of the games on one PC. The links
+proven on cabinets used the `[Network]` keys.
 
-### Wangan Midnight Maximum Tune 3 (Namco N2, Export, 2007)
-- Entrée de jeu (CRC partiel 0xEC016AFD), groupe Dead Heat. Boost 1.33.1, Cg et sa libstdc++ sont dans `libso`,
-  ajouté aux dossiers de recherche ; les liens symboliques de Linux y sont devenus de petits fichiers qui contiennent
-  le nom de leur cible, que le loader suit maintenant.
-- **Affichage** : le pilote NVIDIA « arcade » est lié dans le programme (couche `adm*`, qui pilote `/dev/nvidia`
-  lui-même, et 1 102 points d'entrée OpenGL que le pilote remplit à l'exécution). Ses fonctions `adm*` sont
-  répondues par la fenêtre et le contexte du loader (`graphics/admBridge.c`) et chaque point d'entrée OpenGL saute à
-  la fonction du loader du même nom (346 utilisées, une seule absente puis ajoutée :
-  `glGetCompressedTexImageARB`, sans laquelle les voitures sortaient noires : le jeu relit leurs textures compressées
-  pour les peindre). Shaders Cg compilés par le Cg.dll de Windows. 640×480.
-- **Démarrage** : `prepend-n2.pl` (dossiers du disque de travail, son copié dans `/tmp`) fait par le loader ;
-  `/proc/cpuinfo` lu jusqu'à la fin ; mémoire d'Alchemy par `sbrk` (région réservée, pages engagées au fur et à
-  mesure) ; clavier d'Alchemy lu sur l'entrée standard non bloquante. Contrôles du démarrage : HANDLE CHECK passé,
-  réseau absent (« CANT START NETWORK », sans gêne pour une borne seule).
-- **Cartes** : N2 émulée par `deadHeatIo.c` (bloc d'état de la `n2jvio` de Nirin) ; calibrage en centre et course ;
-  carte Kickback en type de couple 0 (auto-test passé), ses champs ailleurs que ceux de Dead Heat.
-- **Lecteur-imprimante de cartes** (`hardware/namco/n2CardPrinter.c`) émulé sur son port série (`/dev/ttyM2`) : avec
-  CARD R/W à ON dans GAME OPTIONS, CARD CHECK passe ; « Do you have a card? » attend la carte (touche CardInsert, F7) ;
-  sans carte, « Purchase a new card? » en donne une neuve (distributeur), le jeu y écrit le joueur (constructeur,
-  voiture, couleur, boîte, nom) et l'imprime ; elle est enregistrée dans `[Cards] CARDFILE_01` (`Card_01.crd`), au
-  format texte .RAW des émulateurs de cartes. Relue à la partie suivante : « Card data confirmed », AAAAA 00-01,
-  Skyline GT-R V-Spec II, 60 parties. La carte d'exemple du dossier `Card Data` est refusée (éjectée) : faite pour
-  une autre borne ou version. Le premier démarrage avec CARD R/W à ON attend la liaison entre bornes (~5 min,
-  « DATA MERGE »), les suivants non. Pas encore vu : l'écriture et l'éjection de fin de course (la voiture du mode
-  agent reste au point mort contre le mur).
-- **Contrôles** (mode agent, SWITCH TEST) : pièces (2 pour 1 crédit), Test et Service (menus), volant (RIGHT OK),
-  accélérateur (OK), frein, View Change (bouton 9), Intrude Change (bouton 10, Boost) ; le levier en H à six
-  vitesses (quatre contacts) est mené par Gear Up et Gear Down (neutre au départ, de N à 6).
-- **Partie** : démo (logos, film), « Do you have a card? », marque, voiture, couleur, boîte, mode Story, rival,
-  course sur la Daikoku Line jusqu'à 119 km/h ; voitures à leurs couleurs.
-- **Retour de force** : ressort qui suit la vitesse, amortisseur, couple constant en virage (journal de l'agent).
-- **Son** : l'OpenAL de NVIDIA (pour la puce nForce) est lié dans le programme ; ses fonctions sautent à OpenAL Soft
-  (`hardware/namco/n2Sound.c`) ; tous les sons du jeu sont en PCM. Capturé en WAV : silence des logos, musique de la
-  démo, moteur et musique en course. Les mixeurs SSE d'OpenAL Soft sont coupés pour ce jeu : ils supposent une pile
-  alignée sur 16 octets que leur thread n'a pas toujours (plantage une fois sur deux vers la 27e seconde).
-- Paramètres : `tmp/data/testmode.lua`, `bookkeeping.lua`, `cardbackup.lua` écrits dans le dossier du jeu.
-- **Options du jeu** (Tab) : « Jouer sans le lecteur de cartes », coché par défaut : le jeu se joue sans carte
-  dès la première fois, sans passer par CARD R/W dans son menu de test (`[Game.mt3] NO_CARD_READER`). Décoché, c'est
-  CARD R/W qui décide (à ON : les cartes ci-dessus).
-- **Build MSVC** : la course se bloquait au chargement (thread de course sans fin dans
-  `CSectionManager::GetSectInfo_InterArea` sur un odomètre NaN). Corrigé le 24/10 : le mode `"rt"` d'`fopen` que la
-  bibliothèque C de MSVC refusait une fois le `b` ajouté (la cinématique d'avant-course n'avait pas sa table), et le
-  point de départ fait de locales non initialisées d'un rival sans personnage (journal, demande 96, dans
-  l'historique git de `NOTES.md`).
+The Lindbergh games also have a **Boards** part on the same page: the JVS I/O board, the drive board of the driving
+games but Harley-Davidson (`/dev/ttyS0`) and OutRun 2's motion board (`/dev/ttyS1`) are emulated, or passed to a real
+board on a COM port.
 
-- **C++ des programmes à dérouleur propre** : un programme qui lie son propre dérouleur d'exceptions (le runtime C++
-  d'Intel, Gaelco Tuning) enregistre son `.eh_frame` par son propre `__register_frame_info`, appelé par la PLT ; le
-  loader branchait ces relocations sur son pont (libgcc de MinGW) : la liste du jeu restait vide et toute exception
-  finissait en abort. Comme ld.so, la définition du programme gagne maintenant pour ces quatre fonctions.
-- **Volant des trois jeux Gaelco** : la carte Gaelco lit la gauche en valeur haute ; Ring Riders et Tokyo Cop
-  tournaient à l'envers (et leur moteur poussait dans le sens du braquage). Vérifié dans les trois écrans de test des
-  commandes, dans les menus (sélection à droite avec le volant à droite) et par le signe du couple.
-- **`findStaticFnAddr` sous Windows** ne rend plus que les fonctions définies par le jeu (comme la lecture de
-  `.symtab` sous Linux) ; il passait par la résolution générale et rendait le pont du loader pour un nom que le jeu
-  importe : le remplacement posait alors un saut du pont vers lui-même. Sur MSVC (qui fusionne les fonctions
-  identiques), les trois jeux Gaelco tournaient en rond à la création de leur fenêtre.
-- **Fichiers pris pour des sockets** : `read`, `write` et `close` passaient à Winsock tout descripteur dont la valeur
-  était aussi celle d'une socket ouverte ; Ring Riders a ainsi attendu dans `recv` en lisant ses modèles (selon les
-  valeurs des handles, d'où un défaut intermittent). Un descripteur ouvert de la libc est maintenant toujours un
-  fichier.
-- **Build MSVC** : Ring Riders, Tokyo Cop et Gaelco Tuning démarrent aussi sur MSVC (démos ; Tuning jusqu'en course).
-- **vJoy des jeux Gaelco (22/10, après le bilan)** : la boîte du pare-feu n'y était pour rien. Deux causes : les jeux
-  Gaelco chargent 45 à 60 s en lancement normal (la pièce envoyée avant est perdue), et vJoy n'expose plus que 4 axes
-  (X, Y, Z, Rz) : SDL voit l'accélérateur sur l'axe 3, le `controls.ini` de test l'attendait sur l'axe 5 (réglage d'un
-  vJoy à 6 axes) ; corrigé dans `build-mingw/controls.ini`. Service se tient environ une seconde.
+## Sega Lindbergh: driving games
 
-### Son des jeux Gaelco (22/10, après le bilan)
-- La carte son Gaelco est un échantillonneur de 16 voies à 48 kHz. Au démarrage, le jeu lui envoie toute sa banque
-  (`roms.new` : 14 à 22 Mo, une table d'en-têtes de 32 octets puis les échantillons), décrite par le `sound.h` livré
-  avec Tuning : début, longueur, pas de phase à 48 kHz (2730 = 32 kHz, 3763 = 44,1 kHz), gain (0x4000 = 1), type
-  (16 bits, 8 bits, IMA ADPCM 4 bits, quartet haut d'abord : le seul ordre où les deux voies d'une musique stéréo se
-  ressemblent, 0,82 contre 0,11).
-- Commandes (`add_comm`) : préparer une voie (échantillon, boucle), la lancer, fréquence (0x0FFF = hauteur
-  d'origine), panoramique sur 4 sorties (0 gauche, 1 droite ; 2 et 3 non entendues), volume et vitesse de rampe,
-  keyoff (fondu), stop ; commandes d'interface : volume général (le réglage du jeu au carré, 0,25 par défaut), balance,
-  voies en cours, `sound_start`, tampon prêt.
-- `gaelcoSound.c` mixe en stéréo sur le périphérique audio du loader : mis en pause par Tab, muet en mode agent caché.
-  `LL_SOUND_WAV=<fichier>` enregistre ce que joue la carte (vérification sans écouter).
-- Vérifié par captures (MinGW et MSVC) : Tuning, la musique de la démo à la hauteur et au niveau exacts, puis menus et
-  course ; Ring Riders et Tokyo Cop, démo et partie. Pas encore écouté sur les haut-parleurs.
+Controls: the JVS I/O board (Sega 837-14572) is emulated. Force feedback: the Sega servo board (RS422) is
+emulated, its replies included, for a wheel with force effects or vJoy; a gamepad only rumbles.
 
-### Ring Riders (Gaelco PC, 2004)
-- Image disque Linux complète : chemins absolus pris dans l'image (`/home/joc2001/...`, `/home/save0/...`).
-- La carte d'interface Gaelco émulée (`hardware/gaelco/gaelcoIo.c`) : le jeu l'appelle par des appels système du
-  noyau Gaelco (`iogaelco_*`, int 0x80 n° 229 à 236), remplacés par leurs symboles :
-  - commande 8 : les registres des commandes (0 et 1 les contacts, actifs bas sauf le bouton d'urgence ; 4 à 8 les
-    voies analogiques) ; commandes 6 et 7 : les compteurs des monnayeurs ; port 0x41 bit 1 : le bouton Test ;
-  - commande 9 : les sorties (4 et 5 le moteur du guidon, 6 et 7 les vibreurs) → trames de la carte servo ;
-  - Ring Riders : registre 0 bit 5 Start, bit 1 Service ; voie 4 le guidon, 5 la poignée (inversée), 6 le frein
-    (plage fixe) ; le jeu calibre lui-même ses voies : le loader les balaie aux deux bouts au démarrage.
-- Rendu correct sur la GeForce (register combiners NVIDIA) ; blanc sur l'Intel.
-- Course jouée en mode agent (jusqu'à 138 km/h, dépassements, frein) ; retour de force : 1 146 trames de couple,
-  26 vibrations ; menu TEST (Service), navigation (Start descend, gauche monte), mire.
-- Guidon corrigé le 22/10 : l'écran Input/Output affichait 230 (+0,85) guidon à gauche, et le moteur poussait du côté
-  du braquage ; inversé, la moto penche et tourne du bon côté et le couple ramène au centre (gauche −0,29, droite
-  +0,60 en course).
-- Manque : la plateforme de mouvement.
+### OutRun 2 SP SDX (`outrun2`, `outrun2-rev-a`)
 
-### Tokyo Cop (Gaelco PC, 2003)
-- GCC 2.95 : ses méthodes `iolinux` font les appels système elles-mêmes, remplacées aussi ; son ancienne interface lit
-  les commandes sur des ports (0x40, 0x41, 0x44 à 0x47) et écrit le couple du moteur sur les ports 0x44 et 0x45.
-- Voies : 4 le volant, 5 l'accélérateur, 6 le frein (non inversés).
-- Démo, menus (mode, agent, quartier, mission, garage), poursuite jusqu'à 113 km/h ; retour de force : 217 trames
-  de couple.
-- Menu de test (22/10) : `readDirectTest` (le port 0x41) n'est jamais appelée ; la boucle principale entre en test sur
-  le bit 0x800, le code de touche 0x14 du port 0x42 (0x10 le crédit de service), comme Tuning. Le loader y renvoyait
-  0xFF : la touche 0x1F du pavé numérique enfoncée en permanence. Menu : vue monte, sirène descend, klaxon entre ;
-  Controls Test : volant 25 à gauche, 230 à droite, accélérateur 255, frein, sirène, vue justes.
-- Son câblage (`test_io`) : port 0x40 bit 4 le frein (un contact : il ne freinait pas jusqu'ici ; le loader le lève
-  au-delà du quart de la voie de frein), bit 5 le klaxon (confirme les menus : Start) ; port 0x41 bit 0 la vue, bit 1
-  la sirène. En poursuite, freinage de 111 à 48 km/h, puis de 106 à 0 km/h.
-- Volant corrigé comme Ring Riders (la sélection du garage partait à droite volant à gauche).
-- Son : il n'envoyait aucune commande tant que la carte ne disait pas son tampon prêt (commande d'interface 11 chez
-  lui, 13 chez les deux autres).
-- Manque : le siège mobile.
+Lindbergh Yellow, 2006, DVP-0015 and DVP-0015A, `Jennifer` (CRC-32 `821C3404`; Rev A `B2CE9B23`), 800x480. It
+plays, alone and linked. The test menu is another program, `JenTest`: the loader starts it only when the game's
+program is named exactly `Jennifer`. At 640x480 the game takes its Chihiro layout.
 
-### Gaelco Championship Tuning Race (Gaelco PC, 2005)
-- Ajouts : `scandir`/`alphasort`, `XQueryKeymap`, la bibliothèque XF86VidMode liée en statique remplacée (modes par
-  le pont X11, gamma en identité), socket Ethernet brute laissée en échec.
-- L'abandon après 40 s n'était pas dans les données : la démo cherche « Retrovisor01 » dans chaque vue, aussi dans
-  m_exhvp02a qui n'a que RETROVISOR02 ; `findMaterial` lance une exception que `iniEfecObjectSpotViewPort` attrape. Sous
-  le loader, le dérouleur d'Intel lié au jeu ne trouvait aucune FDE (`_Unwind_Find_Fde` → abort) : voir « C++ des
-  programmes à dérouleur propre » plus haut.
-- Résolution native 720×540 (codée en dur dans le jeu) : l'entrée disait 640×480, l'image était coupée.
-- Commandes (`Mandos::readControls`) : registre 0 bit 2 Start, bit 3 la vue, bits 4 et 5 les palettes ; registre 2 le
-  code d'une touche (0x10 crédit de service, 0x14 menu de test) ; voies 4, 5 et 6 le volant, l'accélérateur et le
-  frein, que le jeu calibre lui-même (balayées au démarrage). Parties en mode agent : pièce, menus (mode, voiture,
-  boîte, circuit), course jusqu'à 215 km/h, boîte manuelle N-1-2-3 puis 3-2-1 aux palettes, changement de vue (le
-  rétroviseur s'affiche).
-- Retour de force : sorties 4 et 5 comme Ring Riders ; volant tenu à gauche, le couple pousse à droite (−0,39 en
-  moyenne), et l'inverse.
-- Menu Test : Adjust Screen, Controls, Sound, Motion System, Settings... ; Controls Test : Start, accélérateur 1,00,
-  frein 1,00, volant −0,82 à gauche et +0,82 à droite. « Control de produccion » (numéro de série, adresse MAC) fait
-  quitter le jeu au deuxième Start : écran d'usine, non creusé.
-- vJoy : course menée par vJoy (pièce, Start, volant, accélérateur, frein, vue), 1 909 forces constantes reçues.
+**Own options**: `FFB_GAIN`; `LINK` and `LINK_WAIT` (Rev A only); and:
+
+| Option | Values (default) | What it does |
+|---|---|---|
+| `SKIP_OUTRUN_CABINET_CHECK` | `true` / `false` (`false`) | For a cabinet without a drive board: skips the drive board and tower checks, the wheel then without force feedback. Ignored while the drive board is emulated, which passes them. |
+
+**Controls**:
+
+| Game's control | controls.ini key | Type | What it does |
+|---|---|---|---|
+| Steering, accelerator, brake | `P1_Steer`, `P1_Gas`, `P1_Brake` | wheel axis, pedals | Drives. The test menu's INPUT TEST shows `00H` to `FFH` |
+| Start | `P1_Start` | button | Starts, confirms |
+| View change | `ViewChange` | button | View |
+| Shift up, shift down | `GearUp`, `GearDown` | buttons | Gears |
+
+The wheel and pedals are calibrated in the test menu, CALIBRATION SETTING.
+
+**Force feedback**: Sega servoboard. The game sends mostly a spring, a damper and bumps (grass, gravel, shocks),
+and torque only to centre the wheel. It asks for half the board's gain and caps the force at 38 %: the automatic
+`FFB_GAIN` gives back the half, not the cap. According to a user, the spring exists only with the cabinet type DX or
+SDX of the test menu; with STANDARD the wheel stays loose. DX is advised, as SDX also expects its motion board.
+
+**Link**: up to 4. Proven (16 December 2026).
+
+- `[Network]`: `OR2_IPADDRESS` (this cabinet), `OR2_NETMASK`, `LINK_ID`, `LINK_CABINETS`. The cabinets' addresses
+  must follow one another in LINK ID order.
+- By hand: test menu, GAME ASSIGNMENTS: LINK ID, TOTAL MACHINE, the same GROUP everywhere.
+- The game waits on "CHECKING NETWORK NOW" when TOTAL MACHINE is above the cabinets running (read in the game).
+
+**Lamps and outputs**: checked by a user with the test menu's OUTPUT TEST.
+
+| Lamp | Also named | What it is |
+|---|---|---|
+| `lamp0` | `LampStart` | Start, lit only during "PUSH START" |
+| `lamp4` | `LampView1` | View change |
+| `lamp2` | `LampDriverL`, `LampLeader` | Driver lamp L |
+| `lamp5` | `LampDriverR`, `LampLeader` | Driver lamp R |
+
+**Known limits**:
+
+- `Jennifer_patched`, the program TeknoParrot changes, draws a quarter of the scene: use the original.
+- The test menu's TAIL LAMP reaches none of the lamps.
+- The motion board is not really emulated: the game's orders to the moving platform are dropped, without an answer.
+
+### Hummer and Hummer Extreme (`hummer-sdlx`, `hummer`, `hummer-ext`, `hummer-ext-mdx`)
+
+Lindbergh Yellow, 1280x768.
+
+| Version | Short name | Year, DVP | Program, CRC-32 | Tested by this fork |
+|---|---|---|---|---|
+| Hummer SDLX | `hummer-sdlx` | 2008, DVP-0057 | `a.elf`, `653BC83B` | no |
+| Hummer | `hummer` | 2008, DVP-0057B | `a.elf`, `04D88552` | no |
+| Hummer Extreme | `hummer-ext` | 2009, DVP-0079 | `hummer_Master.elf`, `05647A8E` | yes: it plays, alone and linked |
+| Hummer Extreme MDX | `hummer-ext-mdx` | 2009, DVP-0083 | `hummer_Master.elf`, `4442EA15` | no |
+
+**Own options**: `FFB_GAIN`; `LINK` and `LINK_WAIT` (Hummer Extreme only); and:
+
+| Option | Values (default) | What it does |
+|---|---|---|
+| `HUMMER_FLICKER_FIX` | `true` / `false` (`false`) | A shader patch for the flickering some graphics cards show. |
+
+**Controls**:
+
+| Game's control | controls.ini key | Type | What it does |
+|---|---|---|---|
+| Steering, accelerator, brake | `P1_Steer`, `P1_Gas`, `P1_Brake` | wheel axis, pedals | Drives |
+| Start | `P1_Start` | button | Starts, confirms |
+| View change | `ViewChange` | button | View |
+| Boost | `Boost` | button | Boost. `GearDown` is the same input for this game |
+
+**Force feedback**: Sega servoboard. Damper and vibration (up to 50 Hz), almost no torque. The game sets neither
+gain nor cap: the board's 50 % applies, which the automatic `FFB_GAIN` makes up for.
+
+**Link**: up to 4 (Hummer Extreme). Proven (16 December 2026).
+
+- `[Network]`: `IP_CAB1` to `IP_CAB4`, the same list on every cabinet, unused ones on free addresses; `LINK_ID`,
+  `LINK_CABINETS`.
+- The other versions are given the `IP_CAB` addresses too, but their link was not tried, and `LINK_ID` is not
+  written for them.
+
+**Lamps and outputs**: `RawLamps`. The game drives `lamp2`, `lamp3`, `lamp4` and `lamp5`; what each one is on the
+cabinet is
+not known.
+
+**Known limits**:
+
+- Loading can take about a minute.
+- A user reported that Hummer Extreme MDX does not start; the cause was not found.
+
+### SEGA Race TV (`srtv`)
+
+Lindbergh Yellow, 2008, DVP-0044, `drive.elf` (CRC-32 `F99E5635`), 640x480. It plays: whole games, alone and
+linked.
+
+**Own options**: `FFB_GAIN`, `LINK`, `LINK_WAIT`.
+
+**Controls**:
+
+| Game's control | controls.ini key | Type | What it does |
+|---|---|---|---|
+| Steering | `P1_Steer` | wheel axis | Steers; chooses in the menus |
+| Accelerator | `P1_Gas` | pedal | Accelerates; confirms in the menus |
+| Brake | `P1_Brake` | pedal | Brakes |
+| Start | `P1_Start` | button | Starts |
+| View change | `ViewChange` | button | View |
+| Other buttons | `Boost`, `GearUp`, `GearDown` | buttons | Player 2's button 1, up and down on the board |
+
+**Force feedback**: Sega servoboard. Torque, up to about 40 % of full scale seen in a race, and a damper.
+
+**Link**: up to 4, one MAIN and three SUB. Proven (3 November 2026); a later attempt, with -21, showed the link but
+did not reach a shared race.
+
+- `[Network]`: `SRTV_IPADDRESS` (this cabinet), `LINK_ID` (1 is the MAIN, exactly one).
+- By hand: test menu, CABINET ID 1 (MAIN), 2 (SUB)...
+- To race together: Start, then MULTI-PLAYER (wheel to the left) and the accelerator; the others have 10 seconds to
+  press Start on "JOIN NOW!".
+
+**Lamps and outputs**: `RawLamps`, the JVS outputs as the game sends them; which is which was not looked at.
+
+**Known limits**: white roads and cars on an Intel HD 4600 were corrected in -19 and the correction confirmed on that
+card. AMD was not tried.
+
+### R-Tuned: Ultimate Street Racing (`r-tuned`)
+
+Lindbergh Yellow, 2008, DVP-0060, `dsr` (CRC-32 `089D6051`), 640x480. It plays: whole races, alone and linked.
+
+**Own options**: `FFB_GAIN`, `LINK`, `LINK_WAIT`, `CARD_READER` and:
+
+| Option | Values (default) | What it does |
+|---|---|---|
+| `EMULATE_HW210_CARDREADER` | `true` / `false` (`true`) | Emulates the HW210 IC card reader; the cards are `CARDFILE_01` and `CARDFILE_02` of `[Cards]`. |
+
+**Controls**:
+
+| Game's control | controls.ini key | Type | What it does |
+|---|---|---|---|
+| Steering, accelerator, brake | `P1_Steer`, `P1_Gas`, `P1_Brake` | wheel axis, pedals | Drives; one press of the accelerator per menu screen |
+| Start | `P1_Start` | button | Starts |
+| View change | `ViewChange` | button | View |
+| Boost left, boost right | `Boost`, `BoostRight` | buttons | Boost |
+| Gears | `GearUp`, `GearDown` | buttons | Gears |
+| Card | `CardInsert` | button | Puts the card in, then takes it out |
+
+**Force feedback**: Sega servoboard: damper, torque and centring.
+
+**Link**: up to 4, UDP 10600. Proven (1 November 2026); not confirmed again with -21.
+
+- `[Network]`: `IP_CAB1` to `IP_CAB4`, `LINK_ID`, `LINK_CABINETS`. Keep `LINK_CABINETS` equal to the cabinets
+  running: more would most likely make the game wait forever.
+- By hand: test menu, LINK SETTING.
+
+**Lamps and outputs**: `RawLamps`; which is which was not looked at.
+
+### Initial D Arcade Stage 4 Export (`id4-exp-rev-b`, `-c`, `-d`)
+
+Lindbergh Yellow, 2007, DVP-0030B, C and D, `id4.elf` (CRC-32 `C345E213`, `98E6A516`, `F67365C9`), 1360x768. Rev D
+plays, alone and linked, also with the French texts of a translated copy. Rev B and C were not tested.
+
+**Own options**: `FFB_GAIN`, `LINK`, `LINK_WAIT`, `CARD_READER` and:
+
+| Option | Values (default) | What it does |
+|---|---|---|
+| `EMULATE_ID_CARDREADER` | `true` / `false` (`true`) | Emulates the license card reader, the cards kept in files (`InidCrd000.crd`...). |
+| `ID_STEERING_REDUCTION_PERCENTAGE` | 0 to 100 % (0) | Part of the wheel's travel used: a smaller turn of the wheel for a full turn in the game. 0: the whole travel. Applied at once. |
+
+In `[Cards]`: `ID_CARDFILE_AUTOLOAD` (`true`) presents the card by itself when the game asks for it, otherwise
+`CardInsert` does; `ID_CARDFOLDER` is the cards' folder; `ARCSERVER` and `AIME_ACCESS_CODE` keep the card on an
+ArcServer (contributed by Legired, not tried by this fork).
+
+**Controls**:
+
+| Game's control | controls.ini key | Type | What it does |
+|---|---|---|---|
+| Steering, accelerator, brake | `P1_Steer`, `P1_Gas`, `P1_Brake` | wheel axis, pedals | Drives |
+| Start | `P1_Start` | button | Starts, confirms in the menus |
+| Menu up and down | `Up`, `Down` | buttons | Choose in the menus: they do not follow the wheel |
+| View change | `ViewChange` | button | View |
+| Shift up, shift down | `GearUp`, `GearDown` | buttons | Gears |
+| Card | `CardInsert` | button | Puts the card in, then takes it out |
+
+Two credits are enough for the game to open the license question by itself.
+
+**Force feedback**: Sega servoboard, through the game's feedback board: torque, damper and vibration.
+
+**Link**: 2 cabinets, as a pair; four cabinets make two pairs. Proven (3 November 2026); a later attempt, with -21,
+stopped at the choice of the car.
+
+- `[Network]`: `ID_IP_SEAT_1` and `ID_IP_SEAT_2`, the same on both; `LINK_ID` (1 and 2 are a pair, 3 and 4 another).
+  `LINK_ID` is written for Rev D only: on Rev B and C, use `LINK = AUTO`, `ID_SEAT` or the test menu.
+- By hand: test menu, GAME ASSIGNMENTS, SEAT NUMBER 1P and 2P. `ID_SEAT` (`S`, `1` or `2`) replaces that setting.
+- To race together: at the choice of the mode, Down twice (In-store Battle), then Start, on both cabinets.
+
+**Lamps and outputs**: `RawLamps`; which is which was not looked at.
+
+**Known limits**: the black spots that fly over the road are dead leaves, part of the game.
+
+### Initial D Arcade Stage 4 (Japan) (`id4-rev-a`, `-b`, `-c`, `-d`, `-g`, `-z`)
+
+Lindbergh Yellow, 2007 (Rev Z 2009), DVP-0019A to Z, `id4.elf` (Rev A `22905D60`, B `43582D48`, C `2D2A18C1`, D
+`9BFD0D98`, G `9CF9BBCC`), 1360x768. Rev B plays: a race to the end of the time, with its player's card. The other
+versions were not tested.
+
+**Own options, controls, force feedback, lamps and outputs**: as [Stage 4
+Export](#initial-d-arcade-stage-4-export-id4-exp-rev-b--c--d),
+without `LINK` and `LINK_WAIT`.
+
+**Link**: not working. The Japanese game pairs its seats through the shop's Server Box. The loader answers in its
+place, but the game's network did not start with two copies on one PC; nothing was tried on cabinets.
+
+### Initial D Arcade Stage 5 (`id5-exp`, `id5-exp-20`, `id5-exp-20a`, `id5-jap-rev-a`, `-c`, `-f`)
+
+Lindbergh Yellow, 2009, `id5.elf`, 1360x768.
+
+| Version | Short name | DVP | CRC-32 | Tested by this fork |
+|---|---|---|---|---|
+| Export | `id5-exp` | DVP-0075 | `F99A3CDB` | no |
+| Export 2.0 | `id5-exp-20` | DVP-0084 | `8DF6BBF9` | yes: it plays, alone and linked |
+| Export 2.0 Rev A | `id5-exp-20a` | DVP-0084A | `2AF8004E` | no |
+| Japan Rev A, C, F | `id5-jap-rev-a`, `-c`, `-f` | DVP-0070A, C, F | `E4F202BB`, `400C09CD`, `2E6732A3` | no |
+
+**Own options**: those of [Stage 4 Export](#initial-d-arcade-stage-4-export-id4-exp-rev-b--c--d) (`LINK` and
+`LINK_WAIT`
+for Export 2.0 and 2.0 Rev A only), and:
+
+| Option | Values (default) | What it does |
+|---|---|---|
+| `ID5_CHINESE_LANGUAGE` | `true` / `false` (`false`) | The game in Chinese. Export 2.0 and 2.0 Rev A only. |
+
+**Controls**: as Stage 4 Export, menus with `Up`, `Down` and `P1_Start`.
+
+**Force feedback**: Sega servoboard, as Stage 4 Export. The test menu's FORCE FEEDBACK passes; its "CHECKING" takes
+about 21 seconds.
+
+**Link**: 2 cabinets, as a pair (Export 2.0 and 2.0 Rev A). Proven with Export 2.0 (3 November 2026); a later attempt,
+with -21, stopped at the choice of the car.
+
+- The same `[Network]` keys as Stage 4 Export; `LINK_ID` is written for Export 2.0 only, not for 2.0 Rev A. By hand:
+  GAME ASSIGNMENTS, SERVER BOX, then SEAT NUMBER A1 and A2.
+- To race together: at the choice of the mode, Down twice (店内対戦, in-store battle), then Start, on both.
+
+**Lamps and outputs**: `RawLamps`; which is which was not looked at.
+
+### Harley-Davidson: King of the Road (`harley`)
+
+Lindbergh Red, 2009, DVP-5007, `chopperM.elf` (CRC-32 `75B48E22`), 1360x768. Upstream: not tested by this fork.
+
+**Own options**:
+
+| Option | Values (default) | What it does |
+|---|---|---|
+| `HARLEY_ANALOG_REMAP` | `true` / `false` (`false`) | Swaps the handlebar and throttle channels, for a real JVS board. |
+
+**Controls**: `P1_Steer`, `P1_Gas`, `P1_Brake`, `P1_Start`, `GearUp`, `GearDown`, `ViewChange`, `MusicChange`.
+
+**Force feedback**: none by default, the game's servo board is not emulated for it. **Link**: none on
+Windows: only the Linux version puts `IP_CAB1` to `IP_CAB4` in place of the game's addresses. **Lamps and outputs**:
+`RawLamps`.
+
+## Namco
+
+Controls: the N2 I/O board is emulated, its analogue pedals and coin counters included. The wheel and pedals use the
+game's own calibration. Force feedback: the Kickback board is emulated, its spring, viscosity, torque and centre
+played on the wheel.
+
+The link of these games (Nirin apart) is Namco's: multicast 225.0.0.1 and TCP, port 50765. They need no address key:
+the game's address is taken from the PC's network.
+
+### Dead Heat (`deadheat`)
+
+Namco System ES1, 2011, "US DRIVE" rev. 6273, `a.elf`, 1360x768. It plays. A start alone waits about 60 seconds for
+other cabinets.
+
+**Own options**: `FFB_GAIN`, `LINK`, `LINK_WAIT` and, in the file only:
+
+| Option | Values (default) | What it does |
+|---|---|---|
+| `CAMERA` | `AUTO`, `PICTURE`, `OFF` or a camera's exact name (`AUTO`) | The camera of the players' photos: the PC's first camera, always the still picture, or no camera. A camera that fails or stops is replaced by the still picture. |
+| `CAMERA_PICTURE` | JPG or PNG file (empty: black) | The still picture. |
+
+**Controls**:
+
+| Game's control | controls.ini key | Type | What it does |
+|---|---|---|---|
+| Steering | `P1_Steer` | wheel axis | Steers; chooses in the menus |
+| Accelerator | `P1_Gas` | pedal | Accelerates; starts and confirms in the menus |
+| Brake | `P1_Brake` | pedal | Brakes |
+| Nitro | `Boost` | button | Nitro |
+| View change | `ViewChange` | button | View |
+| Gear lever, four gears | `GearUp`, `GearDown` | buttons | Move the lever by one gear |
+| Test menu | `Test`, `Up`, `Down`, `P1_Start`, `P1_Service` | buttons | Test stays on until pressed again; Start is Enter, Service is back |
+
+**Force feedback**: Kickback board: spring, damper and torque.
+
+**Link**: up to 4. Proven by earlier releases (tests of 31 October and 1 November 2026, relayed) and not confirmed
+again with -21; three copies on one PC show "LINKED= 3".
+
+- `[Network]`: `LINK_ID`, `LINK_CABINETS`.
+- By hand: test menu, GAME OPTIONS: PCB ID, TOTAL MACHINES (the same everywhere), NET GROUP (the third number of the
+  PCs' addresses: 1 for 192.168.1.x).
+
+**Lamps and outputs**: `lamp0` View, `lamp1` Nitro, `lamp2` PinKey, `lamp3` SheetKey, `lamp4` RingTopKey, `lamp5`
+RingCenterKey,
+`lamp6` RingBottomKey (the game's own names).
+
+**Known limits**: 52 to 57 frames per second in places on the test cabinets; some cars look darker on Intel graphics.
+
+### Maximum Heat 3D (`maxheat3d`)
+
+Namco System ES1, 2011, "US DRIVE" rev. 8807, `a.elf`, 1360x768. Dead Heat's engine. It plays.
+
+**Own options**: those of [Dead Heat](#dead-heat-deadheat), and:
+
+| Option | Values (default) | What it does |
+|---|---|---|
+| `STEREO_3D` | `true` / `false` (`false`) | For the cabinet's 3D monitor: each eye on every other line. Otherwise the game is drawn in 2D. |
+
+**Controls, force feedback, lamps and outputs**: as Dead Heat.
+
+**Link**: up to 4, settings as Dead Heat; its NET GROUP can stay as it is. Proven (1 November 2026); not confirmed
+again with -21.
+
+**Known limits**: with one webcam of the test cabinets the picture stopped during the game: the still picture then
+replaces it until the camera gives pictures again.
+
+### Dead Heat Riders (`deadheatriders`)
+
+Namco N2, 2013, "DH RIDERS" rev. 1247, `a.elf`, 1360x768. The motorbike successor of Dead Heat. It plays, without the
+players' photos. A start takes about 70 seconds: 60 for other cabinets, 10 for the camera.
+
+**Own options**: `FFB_GAIN`.
+
+**Controls**:
+
+| Game's control | controls.ini key | Type | What it does |
+|---|---|---|---|
+| Handlebar | `P1_Steer` | wheel axis | Steers; chooses in the menus |
+| Throttle | `P1_Gas` | pedal | Accelerates |
+| Brake | `P1_Brake` | pedal | Brakes; the game reads a contact, on past half the travel |
+| Nitro | `Boost` | button | Nitro; confirms in the menus (DECIDE) |
+| View change | `ViewChange` | button | View |
+| Test menu | `Test`, `Up`, `Down`, `P1_Start`, `P1_Service` | buttons | As Dead Heat |
+
+It has no gears.
+
+**Force feedback**: Kickback board: spring, damper, and torque in bends.
+
+**Link**: up to 4 (3 copies on one PC). Proven (16 December 2026).
+
+- `[Network]`: `LINK_ID`. Its menu keeps the total at 4, so a smaller link waits about 60 seconds at the start.
+- By hand: test menu, GAME OPTIONS, PCB ID. No `LINK = AUTO`.
+
+**Lamps and outputs**: `lamp0` View, `lamp1` Nitro, `lamp2` to `lamp7` without names in the game.
+
+**Known limits**: its camera is not emulated: no photos.
+
+### Nirin (`nirin`)
+
+Namco System ES1, 2009, NRN100, `exec/a.elf`, 1360x768. A motorbike race. It plays, alone and linked.
+
+**Own options**: none.
+
+**Controls**:
+
+| Game's control | controls.ini key | Type | What it does |
+|---|---|---|---|
+| Handlebar | `P1_Steer` | wheel axis | Leans and steers; chooses in the menus |
+| Throttle, brake | `P1_Gas`, `P1_Brake` | pedals | Accelerates, brakes |
+| View change | `ViewChange` | button | View; confirms in the menus (OK) |
+| Shift up, shift down | `GearUp`, `GearDown` | buttons | Gears |
+| Test menu | `Test`, `Up`, `P1_Start`, `P1_Service` | buttons | Up is Select, Start is Enter |
+
+**Force feedback**: none: the cabinet's handlebar has no motor.
+
+**Link**: up to 4, UDP 10001. Proven (16 December 2026); four copies linked on one PC.
+
+- `[Network]`: `IP_CAB1` to `IP_CAB4`, the same list on every cabinet; `LINK_ID`.
+- By hand: test menu, PCB ID, and OPERATION TYPE MULTI on every linked cabinet. No `LINK = AUTO`.
+- To race together: a cabinet that starts while another one races is asked "Challenge rivals?".
+
+**Lamps and outputs**: none sent.
+
+**Known limits**:
+
+- In a race, parts of the road and walls turn black or see-through for a few frames per lap, seen on NVIDIA and on
+  a cabinet; the cause was not found.
+- "BACKUP ERROR" shows once, at the very first start without saved data.
+- A cabinet alone whose saved settings say MULTI shows "LINK ERROR, NETWORK TIMED OUT": set SINGLE in the test menu.
+  The loader only chooses SINGLE when there are no saved settings yet and no `LINK_ID`.
+
+### Wangan Midnight Maximum Tune 3 (`mt3`)
+
+Namco N2, 2007, Export version, `main`, 640x480. It plays, alone and linked, with or without cards. Its sound was
+checked on recordings (attract music, engine, race music).
+
+**Own options**: `FFB_GAIN`, `LINK`, `LINK_WAIT`, `CARD_READER` and:
+
+| Option | Values (default) | What it does |
+|---|---|---|
+| `NO_CARD_READER` | `true` / `false` (`true`) | Plays without the card reader, as with CARD R/W OFF in the test menu. Off, the test menu decides; with CARD R/W ON the card reader-printer is emulated, and the first start waits for the link check (about 5 minutes). |
+
+With cards, `CardInsert` offers `CARDFILE_01` of `[Cards]` (`Card_01.crd`) to the reader. Without a card, "Purchase a
+new card?" makes a new one, which the game writes and prints. Cards made for another cabinet or version are refused.
+`ARCSERVER` and `AIME_ACCESS_CODE` keep the card on an ArcServer (contributed by Legired, not tried by this fork).
+
+**Controls**:
+
+| Game's control | controls.ini key | Type | What it does |
+|---|---|---|---|
+| Steering | `P1_Steer` | wheel axis | Steers; chooses in the menus |
+| Accelerator | `P1_Gas` | pedal | Accelerates; confirms in the menus |
+| Brake | `P1_Brake` | pedal | Brakes; cancels in the menus |
+| Six-speed H shifter | `GearUp`, `GearDown` | buttons | Move it by one gear, from neutral to 6 |
+| View change | `ViewChange` | button | View |
+| Intrude change | `Boost` | button | Answers the other players' challenges |
+| Card | `CardInsert` | button | Offers the card |
+
+**Force feedback**: Kickback board: a spring that follows the speed, a damper, and torque in bends.
+
+**Link**: up to 4. Proven (31 October 2026); with -21 the link was announced ("2 Cars in linked play") but no shared
+race
+was started.
+
+- `[Network]`: `LINK_ID`, `LINK_CABINETS`. By hand: test menu, GAME OPTIONS: PCB ID, TOTAL MACHINE, GROUP ID.
+- The PC's address is taken from the network card that leads to the Internet: it must be the cabinets' network.
+
+**Lamps and outputs**: `lamp0` View, `lamp1` Intrude.
+
+### Wangan Midnight Maximum Tune 3DX+ (`mt3dx`)
+
+Namco N2, 2008, Japanese version, `main`, 640x480. Maximum Tune 3's engine. It plays, with reservations: see its link
+and its known limits.
+
+**Own options, controls, force feedback, lamps and outputs**: as [Maximum Tune
+3](#wangan-midnight-maximum-tune-3-mt3).
+
+**Link**: up to 4, settings as Maximum Tune 3. A duel between two cabinets was raced on 31 October 2026; with -21 both
+screens followed each other, the shared race was not confirmed. Three copies linked on one PC.
+
+- To race together: the first player keeps "Accepting VS" on the challenge screen after the transmission; the other
+  one,
+  during the first one's race, answers YES to the offer to join.
+- With more cabinets set than present it checks for about 300 seconds at the start, then links those present.
+
+**Known limits**: on Intel graphics the yellow and blue of the attract are swapped.
+
+## Gaelco
+
+Controls: Gaelco's interface board is emulated. The games calibrate their controls by themselves at the start: the
+loader sweeps each of them from end to end, as a technician would. Their sound board is emulated; Championship Tuning
+Race's music was compared with its sample and is the same.
+
+The three games were made for NVIDIA cards; their effects are translated for the other ones since -18. They were tried
+on NVIDIA and Intel, not on AMD.
+
+The link needs no address key. Where a game broadcasts, the loader sends it on the PC's network.
+
+### Championship Tuning Race (`gaelcotuning`)
+
+Gaelco PC, 2005, `car`, 720x540. It plays, alone and linked.
+
+**Own options**: `FFB_GAIN`, `LINK`, `LINK_WAIT`.
+
+**Controls**:
+
+| Game's control | controls.ini key | Type | What it does |
+|---|---|---|---|
+| Steering, accelerator, brake | `P1_Steer`, `P1_Gas`, `P1_Brake` | wheel axis, pedals | Drives |
+| Start | `P1_Start` | button | Starts, confirms |
+| View change | `ViewChange` | button | View |
+| Paddles | `GearUp`, `GearDown` | buttons | Gears, with the manual gearbox |
+| Test menu | `Test` | button | Its Controls Test shows each control |
+| Service credit | `P1_Service` | button | Credit |
+
+**Force feedback**: motor outputs: the wheel's torque, back to the centre, and the shaker.
+
+**Link**: up to 4. Proven (16 December 2026).
+
+- `[Network]`: `LINK_ID`. By hand: test menu, Link, mode 1 to 4.
+
+**Lamps and outputs**: `lamp5` and `lamp6` are the cabinet's lamps; `lamp7` is the coin meter and `lamp4` the
+sound's mute.
+
+**Known limits**: the moving seat is not emulated. "Control de produccion", a factory screen of the test menu, closes
+the game.
+
+### Ring Riders (`ringriders`)
+
+Gaelco PC, 2004, `gameport`, 640x480. A motorbike race. It plays, alone and linked. The game's folder must keep the
+whole Linux disk image: it reads absolute paths.
+
+**Own options**: `FFB_GAIN`.
+
+**Controls**:
+
+| Game's control | controls.ini key | Type | What it does |
+|---|---|---|---|
+| Handlebar | `P1_Steer` | wheel axis | Leans and steers |
+| Throttle | `P1_Gas` | pedal | Accelerates; confirms in the menus |
+| Brake | `P1_Brake` | pedal | Brakes |
+| Start | `P1_Start` | button | Starts; goes down in the test menu |
+| Test menu | `P1_Service` (held about a second), `P1_Start`, `Left` | buttons | Opens it; down; up |
+
+**Force feedback**: motor outputs: the handlebar's torque, back to the centre, and the shaker.
+
+**Link**: up to 4. Proven (16 December 2026). Nothing to set: the cabinets are numbered in the order of their
+addresses. No `LINK = AUTO`.
+
+**Lamps and outputs**: `lamp4` to `lamp7`, and `lamp8`, `lamp12` and `lamp13`, are the cabinet's lamps; `lamp2` is
+the platform's
+security, `lamp10` the coin meter and `lamp15` the sound's mute.
+
+**Known limits**: the moving platform is not emulated. 48 to 57 frames per second on an Intel HD 4600.
+
+### Tokyo Cop (`tokyocop`)
+
+Gaelco PC, 2003, `gameport`, 640x480. It plays, alone and linked.
+
+**Own options**: `FFB_GAIN`, `LINK`, `LINK_WAIT`.
+
+**Controls**:
+
+| Game's control | controls.ini key | Type | What it does |
+|---|---|---|---|
+| Steering, accelerator | `P1_Steer`, `P1_Gas` | wheel axis, pedal | Drives |
+| Brake | `P1_Brake` | pedal | Brakes; the game reads a contact, on past a quarter of the travel |
+| Horn | `P1_Start` | button | Starts, confirms |
+| Siren | `MusicChange` | button | Siren; goes down in the test menu |
+| View change | `ViewChange` | button | View; goes up in the test menu |
+| Test menu | `Test` (held about a second) | button | The horn enters |
+| Service credit | `P1_Service` | button | Credit |
+
+**Force feedback**: motor outputs: the wheel's torque, back to the centre.
+
+**Link**: 2, a master and a slave. Proven (16 December 2026).
+
+- `[Network]`: `LINK_ID` (1 master, 2 slave). The master's address, for the slave, is in the test menu, Link settings.
+
+**Lamps and outputs**: `lamp8` is the siren button's, `lamp12` and `lamp13` the cabinet's; `lamp10` is the coin meter.
+
+**Known limits**: the moving seat is not emulated, and the loader keeps the motion system off: the game stopped on
+"MOTION SYSTEM ERROR!" otherwise (before -17).
+
+## Raw Thrills
+
+### Cruis'n Blast (`cruisnblast`)
+
+Raw Thrills PC, 2017, version 1.25, `game` (CRC-32 `B919DBD6`), 1360x768. It plays, alone and linked. The loader takes
+the decrypted program only: the original one, under its HASP envelope, is not recognized, and version 2.31 is not
+supported. First ported from aderumier's fork of Linux Loader.
+
+Any internal resolution works (`[Display] WIDTH` and `HEIGHT`), and `ASPECT_RATIO = 21:9` with a size wider than 16:9,
+such as 3440x1440, shows more of the race on the sides (contributed by Endprodukt).
+
+**Own options**: `FFB_GAIN`, `LINK`, `LINK_WAIT`.
+
+**Controls**:
+
+| Game's control | controls.ini key | Type | What it does |
+|---|---|---|---|
+| Steering, accelerator | `P1_Steer`, `P1_Gas` | wheel axis, pedal | Drives; calibrated at the game's first start |
+| Brake | `P1_Brake` | pedal | Brakes; a contact, on past half the travel |
+| Start | `P1_Start` | button | Starts, confirms; also the boost in a race |
+| View | `ViewChange` | button | View; back in the operator's menu |
+| Tunes | `MusicChange` | button | Music; down in the operator's menu |
+| Volume up, volume down | `Up`, `Down` | buttons | Volume; up and down in the operator's menu |
+| PIN pad | `Keypad0` to `Keypad9`, `KeypadStar`, `KeypadHash` | buttons | The players' accounts |
+| Coins | `P1_Coin`, `P2_Coin` | buttons | The two coin slots |
+| Operator's menu | `Test`, held 1.5 seconds | button | Opens it; Test chooses, `P1_Service` goes back |
+
+**Force feedback**: the game's motor torque, with its effects (bumps, crashes, off road) in a race; in the menus, a
+quarter of the centring the game asks for.
+
+**Link**: up to 8. Proven (16 December 2026); a race of three players with three copies on one PC.
+
+- `[Network]`: `LINK_ID` (the machine ID), `LINK_CABINETS` (more than 1 turns its Network on).
+- By hand: operator's menu, Network: On, and a different Machine ID on each cabinet.
+- Firewall: UDP 46500 and 46516 to 46547, or the loader's program. The PC's address is taken from the network card
+  that
+  leads to the Internet.
+
+**Lamps and outputs**: none sent.
+
+**Known limits**:
+
+- 30 to 40 frames per second in a race on an Intel HD 4600.
+- The race's photo shows a test pattern: the camera is not emulated.
+- In 21:9 the menus stay 16:9 and the attract movies are stretched.
+- The picture is white with `ASPECT_RATIO = 4:3_CROP` and `CROP_BARREL` together.
+
+## Sega Lindbergh: other games
+
+All *upstream*: their state is the one given by upstream Linux Loader, in
+[docs/guide-windows.md](docs/guide-windows.md) for most. MJ4 and Answer x Answer are not in that Windows table, and
+Segaboot and the Server Boxes are only marked as working in the loader's own list of games. This fork did not play
+them; changes made for the driving games may have
+touched them. They have no wheel force feedback. Coins, Start, Service and Test are those of `[Common]`, with
+`P2_Start` (2) and `P2_Coin` (6).
+
+### After Burner Climax
+
+`abc` (DVP-0009), `abc-rev-a`, `abc-rev-b`, `abc-sdx` (DVP-0018), `abc-sdx-rev-a`, `abc-se` (DVP-0031),
+`abc-se-rev-a`.
+Lindbergh Yellow, 2006, `abc`, 640x480.
+
+**Controls** (`[Flying]`): `Flying_X`, `Flying_Y` (or `Flying_Left`, `_Right`, `_Up`, `_Down`: the arrows) the stick;
+`Throttle` (or `Throttle_Accelerate` A, `Throttle_Slowdown` Z); `GunTrigger` (Q), `MissileTrigger` (W), `ClimaxSwitch`
+(E). **Own options**: none.
+
+### The House of the Dead 4, 4 Special and EX
+
+| Version | Short name | DVP, year | Program | Resolution |
+|---|---|---|---|---|
+| The House of the Dead 4 Rev A, B, C | `hod4-rev-a`, `-b`, `-c` | DVP-0003A, B, C, 2005 | `hod4M.elf` | 1280x768 |
+| The House of the Dead 4 Special, Rev B | `hod4-sp`, `hod4-sp-rev-b` | DVP-0010, 0010B, 2006 | `hod4M.elf` | 1024x768 |
+| The House of the Dead EX | `hod-ex` | DVP-0063, 2008 | `hodexRI.elf` | 1360x768 |
+
+The test menu is a program of its own (`hod4testM.elf`, `hodextestR.elf`).
+
+**Controls** (`[Shooting]`): `P1_GunX`, `P1_GunY` (mouse), `P1_Trigger` (left button, Q), `P1_Reload` (right button,
+W),
+`P1_GunButton` (middle button, E), `P1_ActionButton` (R); EX's pedals are `P1_PedalLeft` and `P1_PedalRight` (arrows).
+Player 2 has the same keys with `P2_`, without defaults. The gun's shaking is tuned in `[Config]`
+(`ShakeIncreaseRate`,
+`ShakeDecayRate`). 4 Special's ride board is emulated. **Own options**: none.
+
+### Let's Go Jungle!
+
+`lgj` (DVP-0011), `lgj-rev-a` (DVP-0011A), 2006, `lgj_final`, 1360x768; `lgj-sp`, Special (DVP-0036), 2007,
+`lgjsp_app`,
+1024x768. Lindbergh Yellow.
+
+**Own options**: `LGJ_RENDER_WITH_MESA` (`true` / `false`, default `true`): the shaders patched as for Mesa's drivers.
+
+**Controls** (`[Shooting]`): `P1_GunX`, `P1_GunY`, `P1_Trigger`, and player 2's. Special's ride board is emulated.
+Rev A
+only offers its stereo sound option when it runs in export mode.
+
+### Ghost Squad Evolution
+
+`gsevo`, DVP-0029A, 2007, `vsg` (CRC-32 `9D414D18`), Lindbergh Red, 640x480.
+
+**Own options**: `GSEVO_CROSSHAIR_ALWAYS_ON` and `GSEVO_CROSSHAIR_ALWAYS_OFF` (`true` / `false`, default `false`): the
+crosshairs always shown, or always hidden.
+
+**Controls** (`[Shooting]`): `P1_GunX`, `P1_GunY`, `P1_Trigger`, `P1_Reload`, `P1_GunButton`, `P1_ActionButton`, and
+player 2's.
+
+### Rambo
+
+`rambo` (DVP-0069), `rambo-cn`, China (DVP-0078), 2008, `RAMBO_SBQLM.elf`, Lindbergh Red EX, 1280x768.
+
+**Own options**: `RAMBO_GUNS_SWITCH` (`true` / `false`, default `false`): the cabinet's switch that changes how the
+guns
+are shown.
+
+**Controls** (`[Shooting]`): `P1_GunX`, `P1_GunY`, `P1_Trigger`, `P1_Reload`, `P1_GunButton`, and player 2's.
+
+### Primeval Hunt
+
+`ph`, DVP-0048A, 2008, `main.exe` (CRC-32 `4143F6B4`), Lindbergh Red, 640x480 for each screen. The cabinet has a main
+screen and a touch screen.
+
+**Own options**:
+
+| Option | Values (default) | What it does |
+|---|---|---|
+| `PRIMEVAL_HUNT_SCREEN_MODE` | 0 to 4 (2) | Where the touch screen goes: 0 no scaling, 1 no touch screen, 2 side by side, 3 on the right, 4 below. |
+| `PRIMEVAL_HUNT_TEST_SCREEN_SINGLE` | `true` / `false` (`true`) | The test menu on the main screen alone. |
+
+**Controls** (`[Shooting]`): `P1_GunX`, `P1_GunY`, `P1_Trigger`, `P1_Reload`, `P1_GunButton`, and player 2's.
+
+### Too Spicy
+
+`2spicy`, DVP-0027A, 2007, `apacheM.elf` (CRC-32 `FA0F6AB0`), Lindbergh Red, 1280x768. Test program:
+`apachetestM.elf`.
+
+**Controls** (`[Shooting]`): `P1_GunX`, `P1_GunY`, `P1_Trigger`, `P1_Reload`, `P1_PedalLeft`, `P1_PedalRight`.
+**Own options**: none. **Link**: 2 cabinets, with `2SPICY_IP_CAB1` and `2SPICY_IP_CAB2` of `[Network]`; not tried by
+this
+fork.
+
+### Virtua Fighter 5
+
+| Version | Short names | DVP | Year |
+|---|---|---|---|
+| Virtua Fighter 5 | `vf5`, `vf5-rev-a`, `-b`, `-e` | DVP-0008, A, B, E | 2005 |
+| Export | `vf5-exp` | DVP-0043 | 2005 |
+| R | `vf5-r`, `vf5-r-rev-d`, `-g` | DVP-5004, D, G | 2008 |
+| Final Showdown | `vf5-fs-rev-a`, `-b`, `vf5-fs-rev-b-6000` | DVP-5019A, DVP-5020 | 2010 |
+
+Lindbergh Yellow, `vf5`, 1280x768.
+
+**Own options**: `EMULATE_HW210_CARDREADER` (`true` / `false`, default `true`, but `false` for `vf5-exp`) for the IC
+card
+reader, `CARD_READER`.
+
+**Controls** (`[Digital]`): `P1_Up`, `P1_Down`, `P1_Left`, `P1_Right` (arrows), `P1_Button1` (Q), `P1_Button2` (W),
+`P1_Button3` (E), `P1_Card1Insert` (F7), `P2_Card2Insert` (F8), and player 2's.
+
+### Virtua Tennis 3
+
+`vt3` (DVP-0005), `vt3-rev-a`, `-b`, `-c`. Lindbergh Yellow, 2006, `vt3_Lindbergh`, 1360x768. Test program:
+`vt3_testmode`.
+
+**Own options and controls**: as Virtua Fighter 5.
+
+### MJ4 and Answer x Answer
+
+SEGA Network Taisen Mahjong MJ4 (`mj4-rev-g`, DVP-0049G, 2007), MJ4 Evolution (`mj4-evo`, DVP-0081, 2008), `mj4`;
+Network Taisen Quiz Answer x Answer (`axa`, DVP-0025H) and Answer x Answer Live! (`axalive`, DVP-0087D),
+`q2satl_lind`.
+Lindbergh Yellow, 1024x768. The touch screen is emulated with the mouse.
+
+**Own options**: `MJ4_ENABLED_ALL_THE_TIME` (`true` / `false`, default `false`): the game also runs at the hours its
+servers refused.
+
+**Controls** (`[Mahjong]`): `ButtonA` to `ButtonN`, `ButtonChi`, `ButtonPon`, `ButtonKan`, `ButtonReach`,
+`ButtonAgari`,
+`ButtonCancel` (F1 to F6), `CardInsert` (F7).
+
+### Segaboot and the Server Boxes
+
+`segaboot-24` and `segaboot-24-sym` are Segaboot 2.4, the Lindbergh's own start and test program.
+`id4-rev-d-serverbox`
+and `id5-jap-serverbox` are the shop server programs of the Japanese Initial D 4 and 5. They are recognized; this fork
+does not use them.
