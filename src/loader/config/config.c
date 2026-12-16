@@ -290,7 +290,7 @@ void setDefaultValues(EmulatorConfig *cfg)
     cfg->ffbPhysicsEngine = 100;
     cfg->ffbPhysicsImpacts = 100;
     cfg->ffbPhysicsMenu = 100;
-    cfg->cbFfbPhysics = 1;
+    cfg->cbFfbPhysics = 0;
     cfg->cbFfbSteering = 100;
     cfg->cbFfbDrift = 100;
     cfg->cbFfbRoad = 100;
