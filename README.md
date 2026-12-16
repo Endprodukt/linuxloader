@@ -55,7 +55,7 @@ Default keys: 5 coin, 1 start, T test, S service, Escape quits, F11 or Alt+Enter
 | Setting | Values (default first) |
 |:--|:--|
 | `DISPLAY_MODE` | `WINDOW`, `FULLSCREEN`, `BORDERLESS`, and the same with `_STRETCH` (the picture fills the window or screen) |
-| `ASPECT_RATIO` | `ORIGINAL`, `4:3`, `16:9` (black bars), these two with `_STRETCH` (deformed) or `_CROP` (cut), and `21:9` for Cruis'n Blast |
+| `ASPECT_RATIO` | `ORIGINAL`, `4:3`, `16:9` (black bars), these two with `_STRETCH` (deformed) or `_CROP` (cut), and `21:9` for Cruis'n Blast and OutRun 2 (`WIDE_SCREEN` in its options) |
 | `WIDTH`, `HEIGHT` | `AUTO` (the game's own), or the size the game draws at |
 | `DISPLAY_INDEX` | 0, the first display, or another one's number |
 | `VSYNC` | `false`, `true`, `-1` (adaptive) |
