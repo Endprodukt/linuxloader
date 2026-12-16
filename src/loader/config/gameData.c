@@ -128,18 +128,20 @@ int gameDataHasServoBoard(const GameData *game)
 }
 
 // Force feedback the loader gives a wheel: the servo board's, the Kickback board's of the Namco games (but Nirin's
-// motorbike, hardware/namco/deadHeatIo.c), the motor outputs of the Gaelco boards (hardware/gaelco/gaelcoIo.c)
+// motorbike, hardware/namco/deadHeatIo.c), the motor outputs of the Gaelco boards (hardware/gaelco/gaelcoIo.c),
+// Cruis'n Blast's wheel motor (hardware/rawthrills/cruisnBlast.c)
 int gameDataHasFfb(const GameData *game)
 {
     if (game->gameGroup == GROUP_DEAD_HEAT)
         return game->crc32 != NIRIN;
-    if (game->gameGroup == GROUP_GAELCO)
+    if (game->gameGroup == GROUP_GAELCO || game->crc32 == CRUISN_BLAST)
         return 1;
     return gameDataHasServoBoard(game);
 }
 
 // A link between cabinets the loader sets up from [Network]: ID_IP_SEAT_1 and 2 (Initial D 4 Export, Initial D 5
-// Export 2.0), OR2_IPADDRESS (OutRun 2), IP_CAB1 to 4 (Harley, Hummer, R-Tuned), 2SPICY_IP_CAB1 and 2, SRTV_IPADDRESS
+// Export 2.0), OR2_IPADDRESS (OutRun 2), IP_CAB1 to 4 (Hummer, R-Tuned, Nirin, and Harley on Linux only: patchNetwork.c's
+// inet_aton), 2SPICY_IP_CAB1 and 2, SRTV_IPADDRESS, Cruis'n Blast's machine ID (LINK_ID)
 int gameDataHasLink(const GameData *game)
 {
     switch (game->crc32)
@@ -149,17 +151,23 @@ int gameDataHasLink(const GameData *game)
         case INITIALD_4_EXP_SBNK_REVD:
         case INITIALD_5_EXP20_SBTS:
         case INITIALD_5_EXP20_SBTS_REVA:
-        case HARLEY_DAVIDSON_SBRG:
         case R_TUNED_SBQW:
         case SEGA_RACE_TV_SBPF:
         case TOO_SPICY_SBMV:
+        case CRUISN_BLAST:
             return 1;
+        case HARLEY_DAVIDSON_SBRG:
+#ifdef __linux__
+            return 1;
+#else
+            return 0;
+#endif
         default:
             // Namco's Dead Heat engine (Dead Heat, Maximum Heat 3D, Dead Heat Riders, Maximum Tune 3 and 3DX+): its
-            // multicast group between cabinets, or between the copies on one PC. Not Nirin, its link not working yet.
+            // multicast group between cabinets, or between the copies on one PC; Nirin's UDP to each IP_CAB address.
             // Gaelco's: Tuning Race's and Ring Riders' broadcasts (their data read by SIGIO), Tokyo Cop's TCP, set in
             // their test menus (Ring Riders by itself)
             return game->gameGroup == GROUP_OUTRUN || game->gameGroup == GROUP_HUMMER ||
-                   (game->gameGroup == GROUP_DEAD_HEAT && game->crc32 != NIRIN) || game->gameGroup == GROUP_GAELCO;
+                   game->gameGroup == GROUP_DEAD_HEAT || game->gameGroup == GROUP_GAELCO;
     }
 }
