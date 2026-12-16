@@ -183,6 +183,11 @@ const GameOption gameOptionTable[] = {
         "without force feedback. Ignored with the emulated drive board, which passes them."),
      GAME_OPTION_SWITCH, FIELD(skipOutrunCabinetCheck), false,
      NULL, NULL, 0, 1, true, outrun},
+    {"WIDE_SCREEN", N_("Wide screen"),
+     N_("Drawn wider than the game's 5:3 (16:9, 21:9): the 3D view shows more on the sides, the menus and the HUD keep "
+        "their shape, in the race the HUD's sides move out to the screen's edges; 21:9 sizes are then kept with the "
+        "aspect ratio 21:9. Unticked: the game's own picture."),
+     GAME_OPTION_SWITCH, FIELD(outrunWideScreen), false, NULL, NULL, 0, 1, true, outrun},
     {"SOUND_MUSIC", N_("Sound: music"),
      // xgettext:no-c-format (shown as it is)
      N_("The music's volume, in % of the game's own. No sound goes above the full scale: a raise stops there."),

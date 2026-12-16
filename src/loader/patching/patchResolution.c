@@ -2368,7 +2368,7 @@ static void outrunHookSprDraw(int which, const char *fn, int vtxOffset, int call
 static void outrunWidescreen(void)
 {
     float aspect = (float)gWidth / (float)gHeight;
-    if (aspect <= 1.01f * 800.0f / 480.0f)
+    if (!getConfig()->outrunWideScreen || aspect <= 1.01f * 800.0f / 480.0f)
         return;
 
     // Camera_Init: the race camera's aspect ratio, 5:3 (mov ecx, 1.6667). Its vertical field of view comes from a 4:3
