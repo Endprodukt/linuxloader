@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// Cruis'n Blast's telemetry force feedback ([Game.<short name>] FFB_TELEMETRY): effects worked out from the player's
+// Cruis'n Blast's physics force feedback ([Game.<short name>] FFB_PHYSICS): effects worked out from the player's
 // car, played on top of the game's own force feedback (Wheel_Set's torque, unchanged).
 
 // The effects added, as the board model's: constant + to the left, the spring's centre -1 (the axis' left end) to 1,
@@ -20,7 +20,7 @@ typedef struct
     int sinePeriodMs;
 } CruisnBlastFfbEffects;
 
-// FFB_TELEMETRY is on and the game is Cruis'n Blast 1.25, whose addresses this reads
+// FFB_PHYSICS is on and the game is Cruis'n Blast 1.25, whose addresses this reads
 bool cruisnBlastFfbActive(void);
 // The game's functions it reads the car with, and its objects knocked over hooked, once the game is loaded
 void cruisnBlastFfbInstall(void);

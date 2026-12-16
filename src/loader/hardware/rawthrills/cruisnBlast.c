@@ -14,7 +14,7 @@
 //   the two coins.
 // - The force feedback: the wheel's motor (Wheel_Set, -1..1, + turning left) as the Sega servo board's torque frames of
 //   the loader's force feedback; in the menus the centring they ask for, a quarter of it; in a race the game's, with
-//   its effects (bumps, crashes, off road) turned on. With FFB_TELEMETRY, effects worked out from the car are played
+//   its effects (bumps, crashes, off road) turned on. With FFB_PHYSICS, effects worked out from the car are played
 //   on top of it (cruisnBlastFfb.c).
 
 #include <windows.h>
@@ -232,7 +232,7 @@ static int wheelSet(float force)
     }
     else if (!inRace)
         force = *(volatile float *)(uintptr_t)CB_WHEEL_MENU_FORCE * 0.25f; // at full strength the wheel is hard to turn
-    cruisnBlastFfbSample(inRace != 0); // the car read for FFB_TELEMETRY
+    cruisnBlastFfbSample(inRace != 0); // the car read for FFB_PHYSICS
     if (force > 1.0f)
         force = 1.0f;
     if (force < -1.0f)

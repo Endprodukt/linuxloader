@@ -119,7 +119,7 @@ sudo ln -s /lib/i386-linux-gnu/libglut.so /lib/i386-linux-gnu/libglut.so.3
 
 ### Cruis'n Blast
 
-- Telemetry force feedback: `[Game.cruisnblast]` `FFB_TELEMETRY = true` (on by default; Tab window, Game options,
+- Physics force feedback, as OutRun's: `[Game.cruisnblast]` `FFB_PHYSICS = true` (on by default; Tab window, Game options,
   switched on and off at once) keeps the game's own force feedback (its centring and its knocks) and adds effects
   worked out from the player's car on top: the steering's weight and resistance growing with the speed, the wheel
   drawn towards the counter-steer while the car drifts (pumping the gas in a turn), the engine's shake with its revs,
@@ -129,7 +129,7 @@ sudo ln -s /lib/i386-linux-gnu/libglut.so /lib/i386-linux-gnu/libglut.so.3
   pavement edges and bumps (a front wheel's jerk the steering to its side, a rear wheel's shake it); a rattle at
   each wall hit and a scrape along one, and a knock from the side of each object knocked over (signs, cones, glass),
   which the game gives no force of its own. The flights stay as the game makes them: nothing is added in the air.
-  These effects only in a race (the attract and the menus keep the game's own, unchanged). `FFB_TELEMETRY_STEERING`,
+  These effects only in a race (the attract and the menus keep the game's own, unchanged). `FFB_PHYSICS_STEERING`,
   `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` (percent, 0 to 200) weigh each part; `FFB_STRENGTH` and
   `FFB_INVERT` still apply. Off: the game's force feedback alone.
 
