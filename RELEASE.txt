@@ -8,6 +8,14 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
 (linuxloader.exe --create config <folder>).
 
 
+3.0.15 -23 (2026-12-16)
+-----------------------
+- OutRun 2 SP SDX, linked: a cabinet whose neighbour left the link no longer freezes on the title screen.
+  The game starts again by itself, waits for the other cabinets, and the link resumes when they are back.
+- Escape also ends a game that froze: when a game has drawn nothing for 3 seconds, Escape ends the program
+  and lets the wheel go. Only the keyboard's Escape, as long as controls.ini gives it to ExitGame.
+- Not tried yet: real cabinets with this release, a cabinet leaving in the middle of a race, AMD cards.
+
 3.0.15 -22 (2026-12-16)
 -----------------------
 - OutRun 2 SP SDX, from Endprodukt (pull request 9), in Game options, all off or neutral by default:

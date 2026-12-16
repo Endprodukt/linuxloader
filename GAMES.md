@@ -9,7 +9,7 @@ detail, in [docs/Link-Cabinets.md](docs/Link-Cabinets.md); how the fork is built
 The driving games have full sheets: this fork works on them and tests them. The other Lindbergh games come
 from upstream Linux Loader and have shorter sheets.
 
-The sheets describe release 3.0.15 -22 (16 December 2026).
+The sheets describe release 3.0.15 -23 (16 December 2026).
 
 ## Reading the sheets
 
@@ -174,6 +174,8 @@ impacts. `FFB_STRENGTH` and `FFB_INVERT` apply to it, not `FFB_GAIN`. The game a
   must follow one another in LINK ID order.
 - By hand: test menu, GAME ASSIGNMENTS: LINK ID, TOTAL MACHINE, the same GROUP everywhere.
 - The game waits on "CHECKING NETWORK NOW" when TOTAL MACHINE is above the cabinets running (read in the game).
+- When a cabinet leaves during the attract, the others start the game again by themselves and wait for it; the link
+  resumes when it is back.
 
 **Lamps and outputs**: checked by a user with the test menu's OUTPUT TEST.
 
