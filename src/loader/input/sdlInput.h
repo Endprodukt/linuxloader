@@ -250,6 +250,7 @@ int initSdlInput(const char *controlsPath);
 int loadProfileFromIni(const IniSection *section);
 void loadGlobalConfig(const IniConfig *ini);
 void processChangedActions();
+bool keyExitsGame(SDL_Scancode key);
 void processSdlEvent(const SDL_Event *e);
 void initJvsMappings();
 void setDefaultMappings();

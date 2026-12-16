@@ -85,6 +85,7 @@ void sharedSigioPoll(void);
 // (INVALID_SOCKET: not one of the game's sockets)
 int sharedSocketFdNew(SOCKET s);
 SOCKET sharedSocketOf(int fd);
+bool socketNonBlocking(SOCKET s);
 #endif
 
 #ifdef __cplusplus

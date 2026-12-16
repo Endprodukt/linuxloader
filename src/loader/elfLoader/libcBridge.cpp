@@ -364,7 +364,6 @@ namespace LibcBridge
         MAP("sigwait", bridgeSigwait);
         MAP("psignal", bridgePsignal);
         MAP("setitimer", bridgeSetitimer);
-        MAP("alarm", bridgeStubSuccess);
         // R-Tuned mounts its media and traces its allocations: nothing to do here
         MAP("mount", bridgeStubSuccess);
         MAP("umount", bridgeStubSuccess);

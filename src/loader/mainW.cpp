@@ -58,6 +58,7 @@ extern "C" { uint32_t partialElfCrc = 0; } // read from C (config.c)
 extern SDLControllers sdlJoysticks;
 
 extern int gGrp;
+extern uint32_t gId;
 
 extern "C" { HMODULE hGlDLL = NULL; } // read from C (gpuVendor.c)
 
@@ -338,7 +339,16 @@ int segabootExitCode(int status)
         testMode = testMode || isTestModeArg(s_argv[i]);
     if (testMode)
         return SEGABOOT_EXIT_GAME;
-    if (takeTestFlag() || jvsTestPressedRecently()) // the flag, or Test pressed just before
+    bool testFlag = takeTestFlag();
+    // OutRun 2 leaves the same flag when it ends because the link lost a cabinet, to join the link anew: the game again,
+    // which waits for the other cabinets, and not the test menu
+    if (testFlag && status == 0 && (gId == OUTRUN_2_SP_SDX_SBMB || gId == OUTRUN_2_SP_SDX_SBMB_REVA) &&
+        !jvsTestPressedRecently())
+    {
+        log_warn("OutRun 2 ended without Test pressed (the link lost a cabinet): the game again");
+        return SEGABOOT_EXIT_GAME;
+    }
+    if (testFlag || jvsTestPressedRecently()) // the flag, or Test pressed just before
         return SEGABOOT_EXIT_TEST;
     return status;
 }

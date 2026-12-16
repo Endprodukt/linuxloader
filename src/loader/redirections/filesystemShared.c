@@ -978,7 +978,7 @@ static void socketNonBlockingNote(SOCKET s, bool on)
     ReleaseSRWLockExclusive(&nonBlockingLock);
 }
 
-static bool socketNonBlocking(SOCKET s)
+bool socketNonBlocking(SOCKET s)
 {
     bool on = false;
     AcquireSRWLockShared(&nonBlockingLock);

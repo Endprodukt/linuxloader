@@ -573,8 +573,74 @@ void sdlApplyDisplaySettings(void)
     }
 }
 
+#ifdef _WIN32
+// Escape on a game that froze: its keys are read when it draws a picture (pollEvents), so a game waiting for ever for
+// something would keep the screen. This thread reads the key itself once no events were read for FROZEN_MS, and ends the
+// program at once: the frozen thread holds the window and the OpenGL context, which cannot be closed from here.
+// Only Escape, as long as controls.ini gives it to ExitGame
+#define FROZEN_MS 3000
+
+static SDL_AtomicInt lastPoll; // GetTickCount, at the last pollEvents
+
+// The keyboard is the game's: its window, or the one Windows puts in its place once it no longer answers
+static bool frozenGameHasForeground(HWND game)
+{
+    typedef HWND(WINAPI * HungWindowFromGhostWindowFn)(HWND);
+    HWND front = GetForegroundWindow();
+    if (!front || front == game)
+        return front != NULL;
+    HungWindowFromGhostWindowFn hungWindow =
+        (HungWindowFromGhostWindowFn)(void *)GetProcAddress(GetModuleHandleA("user32.dll"), "HungWindowFromGhostWindow");
+    return hungWindow && hungWindow(front) == game;
+}
+
+static DWORD WINAPI stopWheel(LPVOID unused)
+{
+    (void)unused;
+    ffbStopAtExit();
+    return 0;
+}
+
+static DWORD WINAPI frozenWatch(LPVOID window)
+{
+    for (;;)
+    {
+        Sleep(50);
+        DWORD silent = GetTickCount() - (DWORD)SDL_GetAtomicInt(&lastPoll);
+        if (silent < FROZEN_MS || !(GetAsyncKeyState(VK_ESCAPE) & 0x8000) || !frozenGameHasForeground((HWND)window))
+            continue;
+        log_warn("Escape: the game has drawn nothing for %lu s, the program is ended", silent / 1000);
+        // The wheel let go first, on its own thread: the frozen game may hold what it needs
+        HANDLE wheel = CreateThread(NULL, 0, stopWheel, NULL, 0, NULL);
+        if (wheel)
+            WaitForSingleObject(wheel, 1500);
+        Sleep(100); // the log's last lines
+        TerminateProcess(GetCurrentProcess(), 0);
+    }
+    return 0;
+}
+
+static void frozenWatchPoll(void)
+{
+    static bool started = false;
+    SDL_SetAtomicInt(&lastPoll, (int)GetTickCount());
+    if (started || !g_SdlWindow || !sdlInputInitialized)
+        return;
+    started = true;
+    // The agent's game waits between its steps, and reads no keyboard
+    if (agentActive() || !keyExitsGame(SDL_SCANCODE_ESCAPE))
+        return;
+    HANDLE thread = CreateThread(NULL, 0, frozenWatch, windowHandle(g_SdlWindow), 0, NULL);
+    if (thread)
+        CloseHandle(thread);
+}
+#endif
+
 void pollEvents()
 {
+#ifdef _WIN32
+    frozenWatchPoll();
+#endif
     SDL_Event event;
     while (SDL_PollEvent(&event))
     {

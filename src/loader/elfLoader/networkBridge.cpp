@@ -254,6 +254,7 @@ static void bridgeFreeaddrinfo(LinuxAddrinfo *list)
 }
 
 extern "C" int bridgeShutdown(SOCKET s, int how);
+extern "C" unsigned int bridgeAlarm(unsigned int seconds);
 static struct hostent *bridgeGethostbyname(const char *name);
 
 namespace NetworkBridge
@@ -274,6 +275,7 @@ namespace NetworkBridge
         MAP("recv", bridgeRecv);
         MAP("sendto", bridgeSendto);
         MAP("recvfrom", bridgeRecvfrom);
+        MAP("alarm", bridgeAlarm);
         MAP("sendmsg", bridgeSendmsg);
         MAP("recvmsg", bridgeRecvmsg);
         MAP("getsockname", bridgeGetsockname);
@@ -914,13 +916,49 @@ extern "C" int bridgeSend(SOCKET fd, const char *buf, int len, int flags)
     return ret;
 }
 
+// alarm(): the games use its signal only to get out of a recvfrom that nothing comes to. OutRun 2's receive thread sets 2 s
+// before each one and reads its stop flag after it: when the link is lost the game waits for that thread to end, for
+// ever if recvfrom never returns. No signal here: the calling thread's next recvfrom waits until then at most
+static thread_local ULONGLONG t_alarmAt = 0; // GetTickCount64, 0 for none
+
+extern "C" unsigned int bridgeAlarm(unsigned int seconds)
+{
+    ULONGLONG now = GetTickCount64();
+    unsigned int left = t_alarmAt > now ? (unsigned int)((t_alarmAt - now + 999) / 1000) : 0;
+    t_alarmAt = seconds ? now + seconds * 1000ULL : 0;
+    return left;
+}
+
+// Waits for a datagram until the thread's alarm: false when the alarm came first
+static bool waitBeforeAlarm(SOCKET s)
+{
+    if (!t_alarmAt)
+        return true;
+    ULONGLONG now = GetTickCount64();
+    ULONGLONG left = t_alarmAt > now ? t_alarmAt - now : 0;
+    fd_set readable;
+    FD_ZERO(&readable);
+    FD_SET(s, &readable);
+    struct timeval timeout = {(long)(left / 1000), (long)(left % 1000) * 1000};
+    if (select(0, &readable, NULL, NULL, &timeout) != 0) // a datagram, or an error recvfrom will tell
+        return true;
+    t_alarmAt = 0;
+    return false;
+}
+
 extern "C" int bridgeRecvfrom(SOCKET fd, char *buf, int len, int flags, struct sockaddr *from, int *fromlen)
 {
     SOCKET s = gameSocket(fd);
     log_info(">>> recvfrom ENTRY: socket=%lld, len=%d (THIS MAY BLOCK!)", (long long)fd, len);
     sharedSigioPoll();
-    if (flags & 0x40)
-        flags &= ~0x40;
+    bool dontWait = (flags & 0x40) != 0; // MSG_DONTWAIT
+    flags &= ~0x40;
+    if (!dontWait && !socketNonBlocking(s) && !waitBeforeAlarm(s))
+    {
+        errno = mapWSAErrorToErrno(WSAEINTR);
+        log_info(">>> recvfrom EXIT: the alarm");
+        return -1;
+    }
     int ret = recvfrom(s, buf, len, flags, from, fromlen);
     char text[32];
     if (ret == SOCKET_ERROR)

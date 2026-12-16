@@ -2385,6 +2385,18 @@ void updateCombinedAxes()
     }
 }
 
+// The key alone ends the game (controls.ini's ExitGame), not as a part of a combination
+bool keyExitsGame(SDL_Scancode key)
+{
+    for (int i = 0; i < MAX_INPUT_BINDINGS; i++)
+    {
+        const ControlBinding *binding = &gKeyBindings[key].bindings[i];
+        if (binding->type == INPUT_TYPE_KEY && binding->action == LA_ExitGame && binding->comboGroupId == -1)
+            return true;
+    }
+    return false;
+}
+
 /**
  * @brief Processes all actions that have changed state since the last frame.
  * It iterates through the "dirty list", reads the current state of each action,
