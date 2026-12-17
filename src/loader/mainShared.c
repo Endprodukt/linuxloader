@@ -577,6 +577,8 @@ static void listGames(bool csv)
                (unsigned)count);
 }
 
+void printVersion();
+
 void printUsage(char *programName)
 {
     printf("%s [GAME_PATH] [OPTIONS]\n", myBasename(programName));
@@ -592,8 +594,9 @@ void printUsage(char *programName)
     printf("  --list-guids       | -lg Lists available SDL controllers GUIDs.\n");
     printf("  --list-games [csv]       Lists the supported games: short name, version, executable, its CRC32, force\n");
     printf("                           feedback, link between cabinets, name\n");
-    printf("  --version          | -v  Writes the version on one line and quits, e.g.\n");
-    printf("                           linuxloader v3.0.15-ffbedition-20261216-23-njz3 FFB Edition (32-bit)\n");
+    printf("  --version          | -v  Writes the version on one line and quits:\n");
+    printf("                           ");
+    printVersion();
     printf("  --help             | -h  Displays this usage text\n");
     printf("  --config           | -c  Specifies configuration ini file path (default: linuxloader.ini, or the\n");
     printf("                           game's <short name>.ini beside it when there is one)\n");
