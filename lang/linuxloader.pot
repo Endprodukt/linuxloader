@@ -1532,6 +1532,7 @@ msgid ""
 "side of each object knocked over (signs, cones, glass...), on top of the "
 "game's own knocks, in %."
 msgstr ""
+
 #: src/loader/config/gameOptions.c
 #, no-c-format
 msgid ""

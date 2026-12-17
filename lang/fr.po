@@ -1668,6 +1668,7 @@ msgstr ""
 "Une secousse à chaque choc contre un mur et un frottement le long de "
 "celui-ci, et un coup du côté de chaque objet renversé (panneaux, cônes, "
 "vitres...), en plus des chocs propres au jeu, en %."
+
 #: src/loader/config/gameOptions.c
 #, no-c-format
 msgid ""
