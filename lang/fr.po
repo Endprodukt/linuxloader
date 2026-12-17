@@ -5,7 +5,7 @@ msgstr ""
 "Project-Id-Version: Lindbergh Loader\n"
 "Report-Msgid-Bugs-To: https://github.com/njz3/linuxloader/issues\n"
 "POT-Creation-Date: 2026-12-17 10:10+0100\n"
-"PO-Revision-Date: 2026-10-28 15:00+0100\n"
+"PO-Revision-Date: 2026-12-17 12:00+0100\n"
 "Last-Translator: njz3\n"
 "Language-Team: French\n"
 "Language: fr\n"
@@ -1384,25 +1384,24 @@ msgid "Configuration"
 msgstr "Configuration"
 
 #: src/loader/config/gameOptions.c
-#, fuzzy
 msgid "Emulated (the card key, the card files)"
-msgstr "Émuler le lecteur de cartes"
+msgstr "Émulé (la touche de carte, les fichiers de cartes)"
 
 #: src/loader/config/gameOptions.c
 msgid "Real PC/SC reader"
-msgstr ""
+msgstr "Vrai lecteur PC/SC"
 
 #: src/loader/config/gameOptions.c
 msgid "Real PN532 reader (serial port)"
-msgstr ""
+msgstr "Vrai lecteur PN532 (port série)"
 
 #: src/loader/config/gameOptions.c
 msgid "Real Sega Aime reader (serial port)"
-msgstr ""
+msgstr "Vrai lecteur Sega Aime (port série)"
 
 #: src/loader/config/gameOptions.c
 msgid "Real AIC Pico reader (USB)"
-msgstr ""
+msgstr "Vrai lecteur AIC Pico (USB)"
 
 #: src/loader/config/gameOptions.c
 msgid "Default (no scaling)"
@@ -1804,7 +1803,7 @@ msgstr ""
 
 #: src/loader/config/gameOptions.c
 msgid "Card reader"
-msgstr ""
+msgstr "Lecteur de cartes"
 
 #: src/loader/config/gameOptions.c
 msgid ""
@@ -1815,6 +1814,13 @@ msgid ""
 "out. PC/SC: ACR122U, Sony RC-S300/RC-S380; PN532 and Sega: their serial port "
 "in CARD_READER_DEVICE; AIC Pico: found by itself."
 msgstr ""
+"Émulé : la touche de carte et les fichiers de cartes, comme avant. Les "
+"autres : une vraie carte (Aime, Banapass, FeliCa) posée sur un vrai lecteur "
+"du PC choisit la carte de ce joueur (un fichier propre à chaque code "
+"d'accès, ou celle d'ArcServer si [Cards] ARCSERVER est défini) et "
+"l'insère ; retirée du lecteur, elle est éjectée. PC/SC : ACR122U, Sony "
+"RC-S300/RC-S380 ; PN532 et Sega : leur port série dans "
+"CARD_READER_DEVICE ; AIC Pico : trouvé tout seul."
 
 #: src/loader/config/gameOptions.c
 msgid "Render with the Mesa patches"
