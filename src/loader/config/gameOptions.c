@@ -244,6 +244,12 @@ const GameOption gameOptionTable[] = {
         "servo board made up for, as a real cabinet's strong motor would give it: a game asking 50 % gets 200 % (OutRun 2, "
         "Hummer); one asking its full gain, 100 %. The game's own force cap still applies."),
      GAME_OPTION_RANGE, FIELD(ffbGameGain), false, NULL, NULL, 0, 400, false, servoBoard},
+    {"FFB_CENTRING_SPRING", N_("Centring spring"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The cabinet's own spring, which brings the wheel back to the centre where the game asks no spring of its servo "
+        "board (Hummer), in % of the board's full spring; the game's own spring is taken when it is stronger. 0: none. "
+        "Follows the Force feedback strength and gains."),
+     GAME_OPTION_RANGE, FIELD(ffbCentringSpring), false, NULL, NULL, 0, 100, false, servoBoard},
     {"HUMMER_FLICKER_FIX", N_("Fix the flickering"), N_("A shader patch for the flickering some graphics cards show."),
      GAME_OPTION_SWITCH, FIELD(hummerFlickerFix), false, NULL, NULL, 0, 1, true, hummer},
     {"EMULATE_ID_CARDREADER", N_("Emulate the card reader"), N_("The players' cards kept in files (Cards section)."),

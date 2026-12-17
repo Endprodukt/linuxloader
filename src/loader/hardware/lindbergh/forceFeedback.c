@@ -388,6 +388,15 @@ static WheelEffects boardEffects(void)
     effects.springSaturation = boardOutput(127.0f) * springGain;
     // 128 counts, about 90 degrees, taken as two thirds of the half travel of a 270 degree wheel
     effects.springCentre = -(float)board.springOffset / 128.0f * (2.0f / 3.0f);
+    // The cabinet's own spring (FFB_CENTRING_SPRING), for the games that leave the centring to it: Hummer sends 87 and
+    // never 8B, so the board's spring stays at its force 0. Mechanical: always there, at the centre, whatever 80 and 88
+    // say; the game's spring is taken when stronger
+    float cabinetSpring = boardOutput((float)SDL_clamp(config->ffbCentringSpring, 0, 100) * 127.0f / 100.0f) * springGain;
+    if (cabinetSpring > effects.springStrength)
+    {
+        effects.springStrength = cabinetSpring;
+        effects.springCentre = 0.0f;
+    }
 
     // Behaves like the ratio of its two parameters: 86 10 7F strong, 86 40 40 light, 86 xx 00 none
     float ratio = board.damperSpeed > 0x10 ? 16.0f / (float)board.damperSpeed : 1.0f;
