@@ -3,7 +3,8 @@
 // landings and the nitro: it is kept as it is, and these are added from the player's car, read each frame:
 // - the steering's weight: a spring growing with the speed, the tyres' resistance (a damper), lighter on loose ground;
 // - a drift (the body turned into the turn): the wheel drawn towards the counter-steer, and the tyres' scrub;
-// - the engine: its revs shake the wheel (more on the throttle), the rev limiter buzzes, each gear change knocks;
+// - the engine: its revs shake the wheel (more on the throttle; revved on the start line, it rocks it), the rev
+//   limiter buzzes, each gear change knocks; the boost (the nitro) shakes it hard;
 // - the ground under each wheel, the front ones the most: the asphalt's grain at speed, other hard ground coarser, the
 //   dirt and the grass rumbling and pulling to the side that is in them, the water dragging, the wet road lighter, a
 //   knock when a front wheel goes onto another ground, the road's slope across the car pulling downhill;
@@ -80,6 +81,7 @@ typedef struct
     float steer;
     float slide; // degrees, + the game's drift turning the body to the left of its path (the counter-steer to the right)
     bool air;
+    bool boost; // the nitro burning (IsPlayerNitroActive)
     // Counted, so that the effects' thread misses none between two of its ticks
     int shifts;
     int shiftSign; // + up
@@ -114,6 +116,7 @@ static Telemetry shared;
 static Objects objects;
 
 static void *(*getPlayerCar)(void);
+static bool (*isPlayerNitroActive)(void);
 static void (*sendFlyingDefault)(void *flyer, void *car);
 static void (*sendFlyingKnockdown)(void *flyer, void *car);
 static void (*glassShatter)(void *group, float *position, float *direction, void *car);
@@ -127,6 +130,13 @@ bool cruisnBlastFfbActive(void)
 static float gain(int percent)
 {
     return (float)SDL_clamp(percent, 0, 400) / 100.0f;
+}
+
+float cruisnBlastFfbMenuScale(void)
+{
+    if (!cruisnBlastFfbActive())
+        return 0.25f;
+    return SDL_min(0.6f * gain(getConfig()->cbFfbMenu), 1.0f);
 }
 
 static float dot3(const float *a, const float *b)
@@ -225,6 +235,9 @@ void cruisnBlastFfbInstall(void)
         log_warn("Cruis'n Blast: GetPlayerCar not found, no physics force feedback");
         return;
     }
+    *(void **)&isPlayerNitroActive = findStaticFnAddr("IsPlayerNitroActive");
+    if (!isPlayerNitroActive)
+        log_warn("Cruis'n Blast: IsPlayerNitroActive not found, no shake of the boost");
     // The objects the cars throw (RaceFlyer_Update): only one of its five ways gives the game's own knock (FlyerCollFF)
     // push ebp, edi, esi, ebx; sub esp, imm8 (7 bytes) / imm32 (10)
     *(void **)&sendFlyingDefault =
@@ -294,12 +307,12 @@ static void wheelJolts(const uint8_t *car, Uint64 now, Telemetry *t)
         float j = jolt[w] - shared4;
         if (!(j > -2.0f && j < 2.0f))
             continue;
-        // Below 0.02 the road's own small movements (measured: about 0.015 on London's smooth asphalt)
-        float impulse = j > 0.02f ? j - 0.02f : (j < -0.02f ? (j + 0.02f) * 0.4f : 0.0f);
+        // Below 0.015 the road's own small movements (measured: about 0.015 on London's smooth asphalt)
+        float impulse = j > 0.015f ? j - 0.015f : (j < -0.015f ? (j + 0.015f) * 0.4f : 0.0f);
         if (impulse == 0.0f)
             continue;
         if (WHEEL_FRONT(w))
-            t->kickTotal += (WHEEL_LEFT(w) ? -1.0f : 1.0f) * SDL_fabsf(impulse) * (impulse > 0.0f ? 1.0f : 0.4f);
+            t->kickTotal += (WHEEL_LEFT(w) ? -1.0f : 1.0f) * SDL_fabsf(impulse) * (impulse > 0.0f ? 2.0f : 0.8f);
         t->joltTotal += SDL_fabsf(impulse) * (WHEEL_FRONT(w) ? 1.0f : 0.6f);
     }
 }
@@ -318,6 +331,7 @@ void cruisnBlastFfbSample(bool inRace)
     if (!car)
     {
         t.air = false;
+        t.boost = false;
         t.scraping = false;
         t.touching = false;
         game.flying = false;
@@ -350,6 +364,7 @@ void cruisnBlastFfbSample(bool inRace)
         if (!t.air && game.flying)
             game.landedMs = now;
         game.flying = t.air;
+        t.boost = isPlayerNitroActive && isPlayerNitroActive();
 
         // A gear change while driving (the start line's revs are none)
         int gear = *(const int *)(car + CAR_GEAR);
@@ -459,6 +474,10 @@ static struct
     float jolt;    // their shake now, fading
     float object;  // an object's rattle, fading
     float objectKick;
+    float rpm;      // the revs eased, for their rise
+    float revKick;  // the engine's rocking when revved, + to the right, fading
+    bool boost;
+    Uint64 boostMs; // the boost's start
 } fx;
 
 static float noiseStep(void)
@@ -503,6 +522,8 @@ void cruisnBlastFfbEffects(uint64_t nowMs, CruisnBlastFfbEffects *out)
         fx.weightSmooth = 0.0f;
         fx.slopeSmooth = 0.0f;
         fx.kick = fx.jolt = fx.object = fx.objectKick = 0.0f;
+        fx.rpm = fx.revKick = 0.0f;
+        fx.boost = false;
         return;
     }
 
@@ -568,23 +589,43 @@ void cruisnBlastFfbEffects(uint64_t nowMs, CruisnBlastFfbEffects *out)
         right += road * roll * SDL_clamp(-0.5f * fx.slopeSmooth, -0.12f, 0.12f);
     }
 
-    // The kerbs and the bumps: each wheel's knocks, taken as they come, fading within some 60 ms; their shake 100 ms
+    // The kerbs and the bumps: each wheel's knocks, taken as they come, fading within some 70 ms; their shake 120 ms
     float kick = (float)(t.kickTotal - fx.kickTotal), jolt = (float)(t.joltTotal - fx.joltTotal);
     fx.kickTotal = t.kickTotal;
     fx.joltTotal = t.joltTotal;
-    fx.kick = SDL_clamp(fx.kick * SDL_expf(-dt / 0.06f) + kick, -0.6f, 0.6f);
-    fx.jolt = SDL_clamp(fx.jolt * SDL_expf(-dt / 0.10f) + jolt * 1.2f, 0.0f, 0.6f);
+    fx.kick = SDL_clamp(fx.kick * SDL_expf(-dt / 0.07f) + kick, -0.8f, 0.8f);
+    fx.jolt = SDL_clamp(fx.jolt * SDL_expf(-dt / 0.12f) + jolt * 3.0f, 0.0f, 0.8f);
     right += kerbs * fx.kick;
-    offerSine(out, kerbs * fx.jolt, 25.0f);
+    offerSine(out, kerbs * fx.jolt, 35.0f);
 
-    // The engine: its revs shake the wheel, more on the throttle and slow, the road taking over at speed; the rev
-    // limiter buzzes. Not in the air, left as the game makes it
+    // The engine: its revs shake the wheel, more on the throttle and slow, the road taking over at speed, at 12 Hz
+    // idling to 50 Hz at the top (as fast as the revs, a wheel's motor would barely move); the rev limiter buzzes.
+    // Revved hard on the start line or slow, the engine's torque rocks the car: the wheel jerked to the left, back as
+    // the revs settle. Not in the air, left as the game makes it
+    float rise = fx.rpm > 0.0f && dt > 0.0f ? (t.rpm - fx.rpm) / dt : 0.0f; // revs per second
+    fx.rpm = t.rpm;
+    float slow = 1.0f - SDL_min(t.speed / 20.0f, 1.0f);
+    if (rise > 3000.0f)
+        fx.revKick += SDL_min((rise - 3000.0f) / 20000.0f, 0.05f) * slow;
+    fx.revKick = SDL_clamp(fx.revKick * SDL_expf(-dt / 0.12f), 0.0f, 0.35f);
+    right -= engine * fx.revKick * grounded;
     if (t.rpm > 400.0f && grounded > 0.0f)
     {
-        float shake = engine * (0.015f + 0.025f * t.gas) * (1.0f - 0.6f * pace) * grounded;
-        offerSine(out, shake, 60000.0f / t.rpm);
+        float revs = SDL_clamp((t.rpm - 500.0f) / 7500.0f, 0.0f, 1.0f);
+        float shake = engine * (0.04f + 0.06f * revs + 0.06f * t.gas) * (1.0f - 0.5f * pace) * grounded;
+        offerSine(out, shake, 1000.0f / (12.0f + 38.0f * revs));
         if (t.rpm > 7300.0f && t.gas > 0.5f)
-            offerSine(out, engine * 0.04f * SDL_min((t.rpm - 7300.0f) / 400.0f, 1.0f) * grounded, 16.0f);
+            offerSine(out, engine * 0.10f * SDL_min((t.rpm - 7300.0f) / 400.0f, 1.0f) * grounded, 20.0f);
+    }
+    // The boost: a strong shake while the nitro burns, a kick at its start
+    if (t.boost && !fx.boost)
+        fx.boostMs = nowMs;
+    fx.boost = t.boost;
+    if (t.boost)
+    {
+        float start = nowMs - fx.boostMs < 250 ? 1.0f - (float)(nowMs - fx.boostMs) / 250.0f : 0.0f;
+        offerSine(out, engine * (0.40f + 0.20f * start), 30.0f);
+        right += engine * 0.15f * start * SDL_sinf((float)(nowMs - fx.boostMs) * 2.0f * SDL_PI_F / 125.0f);
     }
     // A gear change: one smooth swing there and back, 90 ms
     if (t.shifts != fx.shifts)

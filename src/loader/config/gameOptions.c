@@ -266,7 +266,8 @@ const GameOption gameOptionTable[] = {
      GAME_OPTION_RANGE, FIELD(cbFfbRoad), false, NULL, NULL, 0, 200, false, cruisnBlast},
     {"FFB_PHYSICS_ENGINE", N_("Physics: engine and gears"),
      // xgettext:no-c-format (shown as it is)
-     N_("The engine's shake with its revs, the rev limiter, the knock of each gear change, in %."),
+     N_("The engine's shake with its revs (revving it on the start line too), the rev limiter, the knock of each gear "
+        "change, and the strong shake of the boost, in %."),
      GAME_OPTION_RANGE, FIELD(cbFfbEngine), false, NULL, NULL, 0, 200, false, cruisnBlast},
     {"FFB_PHYSICS_KERBS", N_("Physics: kerbs and bumps"),
      // xgettext:no-c-format (shown as it is)
@@ -278,6 +279,11 @@ const GameOption gameOptionTable[] = {
      N_("A rattle at each hit of a wall and a scrape along one, and a knock from the side of each object knocked "
         "over (signs, cones, glass...), on top of the game's own knocks, in %."),
      GAME_OPTION_RANGE, FIELD(cbFfbImpacts), false, NULL, NULL, 0, 200, false, cruisnBlast},
+    {"FFB_PHYSICS_MENU", N_("Physics: menus"),
+     // xgettext:no-c-format (shown as it is)
+     N_("Outside the race, the game's own centring of the wheel: 100 % gives it at 60 % of its strength (without the "
+        "physics force feedback, 25 %), in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbMenu), false, NULL, NULL, 0, 200, false, cruisnBlast},
     {"FFB_GAIN", N_("Force feedback gain"),
      N_("This game's force, in percent, on top of the Force feedback strength. 0 (Auto): the gain the game asks of its "
         "servo board made up for, as a real cabinet's strong motor would give it: a game asking 50 % gets 200 % (OutRun 2, "

@@ -1635,11 +1635,13 @@ msgstr ""
 #: src/loader/config/gameOptions.c
 #, no-c-format
 msgid ""
-"The engine's shake with its revs, the rev limiter, the knock of each gear "
-"change, in %."
+"The engine's shake with its revs (revving it on the start line too), the rev "
+"limiter, the knock of each gear change, and the strong shake of the boost, "
+"in %."
 msgstr ""
-"Les vibrations du moteur selon son régime, le rupteur, le choc de chaque "
-"changement de rapport, en %."
+"Les vibrations du moteur selon son régime (aussi quand on accélère sur la "
+"ligne de départ), le rupteur, le choc de chaque changement de rapport, et la "
+"forte vibration du boost, en %."
 
 #: src/loader/config/gameOptions.c
 msgid "Physics: kerbs and bumps"
@@ -1666,6 +1668,15 @@ msgstr ""
 "Une secousse à chaque choc contre un mur et un frottement le long de "
 "celui-ci, et un coup du côté de chaque objet renversé (panneaux, cônes, "
 "vitres...), en plus des chocs propres au jeu, en %."
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"Outside the race, the game's own centring of the wheel: 100 % gives it at 60 "
+"% of its strength (without the physics force feedback, 25 %), in %."
+msgstr ""
+"Hors de la course, le centrage du volant propre au jeu : 100 % le donne à 60 "
+"% de sa force (sans le retour de force physique, 25 %), en %."
+
 #: src/loader/config/gameOptions.c
 msgid "Force feedback gain"
 msgstr "Gain du retour de force"

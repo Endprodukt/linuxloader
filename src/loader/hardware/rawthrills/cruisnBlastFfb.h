@@ -26,6 +26,9 @@ bool cruisnBlastFfbActive(void);
 void cruisnBlastFfbInstall(void);
 // From Wheel_Set, on the game's thread, each frame: the car read (in a race only). The game's own force is left as it is
 void cruisnBlastFfbSample(bool inRace);
+// The share of the game's menu centring the wheel gets: 0.25 (at its full strength the wheel is hard to turn), more
+// with FFB_PHYSICS (FFB_PHYSICS_MENU)
+float cruisnBlastFfbMenuScale(void);
 // The effects at nowMs; called at about 100 Hz by one thread at a time
 void cruisnBlastFfbEffects(uint64_t nowMs, CruisnBlastFfbEffects *out);
 

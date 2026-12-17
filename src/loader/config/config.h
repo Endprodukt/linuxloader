@@ -416,7 +416,7 @@ typedef struct
     int ffbPhysicsMenu;
     // [Game.<short name>] FFB_PHYSICS for Cruis'n Blast (the same keys as OutRun's, off by default): its effects worked
     // out from the car, on top of the game's own force feedback (rawthrills/cruisnBlastFfb.c); FFB_PHYSICS_STEERING,
-    // _DRIFT, _ROAD, _ENGINE, _KERBS, _IMPACTS: each
+    // _DRIFT, _ROAD, _ENGINE, _KERBS, _IMPACTS, _MENU: each
     // part's force in percent
     int cbFfbPhysics;
     int cbFfbSteering;
@@ -425,6 +425,7 @@ typedef struct
     int cbFfbEngine;
     int cbFfbKerbs;
     int cbFfbImpacts;
+    int cbFfbMenu;
     char ffbDevice[128]; // [ForceFeedback] FFB_DEVICE: AUTO or the name of the device the effects go to
     char gamesDir[MAX_PATH_LENGTH]; // [Launcher] GAMES_DIR: the folder the game picker lists
     char language[16];              // [Launcher] LANGUAGE: auto, en or a lang/*.po's name (fr)
