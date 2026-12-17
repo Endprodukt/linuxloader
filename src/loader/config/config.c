@@ -91,6 +91,8 @@ static int detectGame(uint32_t elf_crc)
         config.emulateIDCardReader = gameData->emulateIDCardReader;
         config.emulateTouchscreen = gameData->emulateTouchscreen;
         config.gameLindberghColour = gameData->gameLindberghColour;
+        // Hummer sets no spring force on its servo board (never 8B): its cabinet's spring centres the wheel
+        config.ffbCentringSpring = gameData->gameGroup == GROUP_HUMMER ? 50 : 0;
         return 0;
     }
 
@@ -279,6 +281,7 @@ void setDefaultValues(EmulatorConfig *cfg)
     cfg->ffbDamperGain = 100;
     cfg->ffbSineGain = 100;
     cfg->ffbGameGain = 0;
+    cfg->ffbCentringSpring = 0;
     cfg->or2SoundMusic = 100;
     cfg->or2SoundEffects = 100;
     cfg->or2SoundVoices = 100;
