@@ -14,7 +14,10 @@ int main(int argc, char *argv[])
     char gameELF[MAX_PATH_LENGTH] = {0};
     char libraryPath[MAX_PATH_LENGTH] = {0};
 
-    if (parseArgs(argc, argv, command, originalDir, gameELF, libraryPath) != PARSE_ARGS_SUCCESS)
+    int parsed = parseArgs(argc, argv, command, originalDir, gameELF, libraryPath);
+    if (parsed == PARSE_ARGS_FAILURE) // an unknown option
+        return EXIT_FAILURE;
+    if (parsed != PARSE_ARGS_SUCCESS)
         return EXIT_SUCCESS;
 
     log_info("Starting $ %s", command);

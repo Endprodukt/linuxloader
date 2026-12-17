@@ -592,7 +592,8 @@ void printUsage(char *programName)
     printf("  --list-guids       | -lg Lists available SDL controllers GUIDs.\n");
     printf("  --list-games [csv]       Lists the supported games: short name, version, executable, its CRC32, force\n");
     printf("                           feedback, link between cabinets, name\n");
-    printf("  --version          | -v  Displays the version of the loader and team's names\n");
+    printf("  --version          | -v  Writes the version on one line and quits, e.g.\n");
+    printf("                           linuxloader v3.0.15-ffbedition-20261216-23-njz3 FFB Edition (32-bit)\n");
     printf("  --help             | -h  Displays this usage text\n");
     printf("  --config           | -c  Specifies configuration ini file path (default: linuxloader.ini, or the\n");
     printf("                           game's <short name>.ini beside it when there is one)\n");
@@ -609,6 +610,8 @@ void printUsage(char *programName)
     printf("  --seed-dir PATH          With a write folder: PATH\\<short name> holds the files it starts with, in place of\n");
     printf("                           the game folder's ([Paths] SEED_DIR); a file already there is never replaced\n");
 #endif
+    printf("\nLead Programming/Reversing: %s\nCollaborators: %s\nSpecial Thanks: %s\n", TEAM, COLLABORATORS,
+           SPECIAL_THANKS);
 }
 
 void printCreateUsage(char *programName)
@@ -637,11 +640,11 @@ void printCreateUsage(char *programName)
 
 void printVersion()
 {
-    printf("linuxloader v%d.%d.%d\n", MAJOR_VERSION, MINOR_VERSION, UPDATE_VERSION);
-    printf("Build: %s\n", buildEdition());
-    printf("Lead Programming/Reversing: %s\n", TEAM);
-    printf("Collaborators: %s\n", COLLABORATORS);
-    printf("Special Thanks: %s\n", SPECIAL_THANKS);
+    // One line, as windowsloader writes it, for the cabinet's scripts: "linuxloader <version> <edition> (32-bit)", the
+    // version being the release package's name without "linuxloader-"
+    const char *build = buildEdition(); // "linuxloader-<version> FFB Edition"
+    const char *dash = strchr(build, '-');
+    printf("linuxloader %s (%d-bit)\n", dash ? dash + 1 : build, (int)sizeof(void *) * 8);
 }
 
 void setDbFileEnv(const char *contDbFilePath)
@@ -1129,6 +1132,11 @@ int parseArgs(int argc, char *argv[], char *command, char *originalDir, char *ga
             strncpy(passedGamePath, argv[i + 1], MAX_PATH_LENGTH);
             i++;
             continue;
+        }
+        if (argv[i][0] == '-')
+        {
+            log_error("Unknown option: %s (--help lists them)", argv[i]);
+            return PARSE_ARGS_FAILURE;
         }
         strncpy(forcedGamePath, argv[i], MAX_PATH_LENGTH);
     }

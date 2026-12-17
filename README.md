@@ -35,7 +35,8 @@ developed and built.
 
 Default keys: 5 coin, 1 start, T test, S service, Escape quits, F11 or Alt+Enter full screen.
 
-`linuxloader.exe --help` lists the command line's options, `--list-games` the games it knows.
+`linuxloader.exe --help` lists the command line's options, `--list-games` the games it knows, `--version` writes the
+version on one line (`linuxloader v3.0.15-ffbedition-20261216-23-njz3 FFB Edition (32-bit)`).
 
 ### Settings files
 

@@ -491,7 +491,10 @@ int main(int argc, char *argv[], char *envp[])
     char gamePath[MAX_PATH_LENGTH] = {0};
 
     log_info("Parsing arguments...\n");
-    if (parseArgs(argc, argv, command, originalDir, gameELF, libraryPath) != PARSE_ARGS_SUCCESS)
+    int parsed = parseArgs(argc, argv, command, originalDir, gameELF, libraryPath);
+    if (parsed == PARSE_ARGS_FAILURE) // an unknown option
+        return EXIT_FAILURE;
+    if (parsed != PARSE_ARGS_SUCCESS)
         return EXIT_SUCCESS;
     s_argc = argc;
     s_argv = argv;
