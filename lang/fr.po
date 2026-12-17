@@ -1363,6 +1363,26 @@ msgid "Configuration"
 msgstr "Configuration"
 
 #: src/loader/config/gameOptions.c
+msgid "Emulated (the card key, the card files)"
+msgstr "Émulé (la touche de carte, les fichiers de cartes)"
+
+#: src/loader/config/gameOptions.c
+msgid "Real PC/SC reader"
+msgstr "Vrai lecteur PC/SC"
+
+#: src/loader/config/gameOptions.c
+msgid "Real PN532 reader (serial port)"
+msgstr "Vrai lecteur PN532 (port série)"
+
+#: src/loader/config/gameOptions.c
+msgid "Real Sega Aime reader (serial port)"
+msgstr "Vrai lecteur Sega Aime (port série)"
+
+#: src/loader/config/gameOptions.c
+msgid "Real AIC Pico reader (USB)"
+msgstr "Vrai lecteur AIC Pico (USB)"
+
+#: src/loader/config/gameOptions.c
 msgid "Default (no scaling)"
 msgstr "Par défaut (sans mise à l'échelle)"
 
@@ -1651,6 +1671,27 @@ msgstr "Le jeu en chinois (DVP-0084 et DVP-0084A)."
 msgid "The HW210 IC card reader, its cards kept in files."
 msgstr ""
 "Le lecteur de cartes à puce HW210, ses cartes gardées dans des fichiers."
+
+#: src/loader/config/gameOptions.c
+msgid "Card reader"
+msgstr "Lecteur de cartes"
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"Emulated: the card key and the card files, as before. The others: a real "
+"card (Aime, Banapass, FeliCa) held to a real reader of the PC picks that "
+"player's card (a file of its own per access code, or ArcServer's when "
+"[Cards] ARCSERVER is set) and inserts it; taken off the reader, it is taken "
+"out. PC/SC: ACR122U, Sony RC-S300/RC-S380; PN532 and Sega: their serial port "
+"in CARD_READER_DEVICE; AIC Pico: found by itself."
+msgstr ""
+"Émulé : la touche de carte et les fichiers de cartes, comme avant. Les "
+"autres : une vraie carte (Aime, Banapass, FeliCa) posée sur un vrai lecteur "
+"du PC choisit la carte de ce joueur (un fichier propre à chaque code "
+"d'accès, ou celle d'ArcServer si [Cards] ARCSERVER est défini) et "
+"l'insère ; retirée du lecteur, elle est éjectée. PC/SC : ACR122U, Sony "
+"RC-S300/RC-S380 ; PN532 et Sega : leur port série dans "
+"CARD_READER_DEVICE ; AIC Pico : trouvé tout seul."
 
 #: src/loader/config/gameOptions.c
 msgid "Render with the Mesa patches"
