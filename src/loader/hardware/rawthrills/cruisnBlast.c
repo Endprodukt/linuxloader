@@ -231,7 +231,7 @@ static int wheelSet(float force)
         force = 0.0f;
     }
     else if (!inRace)
-        force = *(volatile float *)(uintptr_t)CB_WHEEL_MENU_FORCE * 0.25f; // at full strength the wheel is hard to turn
+        force = *(volatile float *)(uintptr_t)CB_WHEEL_MENU_FORCE * cruisnBlastFfbMenuScale();
     cruisnBlastFfbSample(inRace != 0); // the car read for FFB_PHYSICS
     if (force > 1.0f)
         force = 1.0f;

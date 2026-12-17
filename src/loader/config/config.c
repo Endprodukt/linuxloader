@@ -297,6 +297,7 @@ void setDefaultValues(EmulatorConfig *cfg)
     cfg->cbFfbEngine = 100;
     cfg->cbFfbKerbs = 100;
     cfg->cbFfbImpacts = 100;
+    cfg->cbFfbMenu = 100;
     strcpy(cfg->ffbDevice, "AUTO");
     strcpy(cfg->gamesDir, "");
     strcpy(cfg->language, "auto");
