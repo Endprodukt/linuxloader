@@ -1070,6 +1070,14 @@ msgid "Kickback board lamp %d"
 msgstr ""
 
 #: src/loader/gui/guiGameOptions.cpp
+msgid "brightness, 0 to 255"
+msgstr ""
+
+#: src/loader/gui/guiGameOptions.cpp
+msgid "A cabinet lamp, named as the game's light test shows it"
+msgstr ""
+
+#: src/loader/gui/guiGameOptions.cpp
 msgid "Cabinet lamp"
 msgstr ""
 

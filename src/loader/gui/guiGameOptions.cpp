@@ -276,6 +276,8 @@ static std::vector<GameLamp> gameLamps(const GameData *data)
                 lamps.push_back({lamp, formatText(tr("Kickback board lamp %s"), deadHeat[lamp])});
         return lamps;
     }
+    if (data->crc32 == CRUISN_BLAST) // no JVS outputs: its lamps by name alone (drawOutputsList)
+        return lamps;
     // Gaelco's bytes of bits, RawLamps and on (hardware/gaelco/gaelcoIo.c): bit 0 first in the uses
     static const char *const lamp = N_("Cabinet lamp"), *const meter = N_("Coin meter"), *const mute = N_("Sound mute");
     if (data->crc32 == TOKYO_COP) // ports 0x40 and 0x41
@@ -368,6 +370,14 @@ void drawOutputsList()
                                     outputs.c_str()),
                          value(namedValues[i])});
     }
+    // A game's outputs by name alone (Cruis'n Blast's lamps, those its cabinet has), as the game sent them
+    const char *outputNames[NET_OUTPUTS_MAX];
+    int outputValues[NET_OUTPUTS_MAX];
+    int outputCount = std::min(netOutputsNamed(outputNames, outputValues, NET_OUTPUTS_MAX), NET_OUTPUTS_MAX);
+    for (int i = 0; i < outputCount; i++)
+        lines.push_back({outputNames[i], tr("brightness, 0 to 255"),
+                         tr("A cabinet lamp, named as the game's light test shows it"),
+                         value(outputValues[i])});
     bool drive = data->gameGroup == GROUP_GAELCO || (data->gameGroup == GROUP_DEAD_HEAT && data->crc32 != NIRIN) ||
                  (data->gameGroup != GROUP_DEAD_HEAT && gameDataHasServoBoard(data));
     if (drive)

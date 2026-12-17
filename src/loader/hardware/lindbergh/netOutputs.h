@@ -59,6 +59,13 @@ typedef struct
 // The game's: their count, at most max copied, each one's value now in values (-1 while the game gave none)
 int netOutputsNamedLamps(NetNamedLamp *lamps, int *values, int max);
 
+// An output of the game's own by its name alone (Cruis'n Blast's lamps, no JVS outputs behind them): sent as
+// "name = value" when it changes, and to the clients that connect later. name lives as long as the program
+#define NET_OUTPUTS_MAX 40
+void netOutputsSet(const char *name, int value);
+// For the settings' list: those sent so far, at most max copied, their values; their count
+int netOutputsNamed(const char **names, int *values, int max);
+
 #ifdef __cplusplus
 }
 #endif

@@ -139,6 +139,58 @@ static int coinPulse(CoinPulse *p, int count)
     return 0;
 }
 
+// The cabinet's lamps: the game's 37 (its light test's, in gLightTestMenuNames' order), each one's brightness 0..1 in
+// gLampVals, which Lamp_Set fills and turns into the lamp board's channels of the cabinet's kind (gCabinetType). Many
+// fade up and down, the wheel's chase: read once a frame in the game's thread (Wheel_Set's call, where they are
+// settled: the chase clears the wheel's lamps and lights one again each frame, which the I/O thread caught half way),
+// only those the cabinet has, by their light test's names, their brightness 0..255
+#define CB_CABINET_TYPE 0x09c52cec // int32: gCabinetType
+#define CB_LAMP_VALUES 0x08ac3040  // 38 floats: gLampVals
+
+static const char *const lampNames[37] = {
+    "LampStart",      "LampKeypad",         "LampView1",           "LampView2",              "LampView3",
+    "LampTunes",      "LampTopSpeaker",     "LampTopRed",          "LampTopWhite",           "LampTopBlue",
+    "LampLeader",     "LampSeatLR",         "LampSeatBack",        "LampDashRed",            "LampDashOrange",
+    "LampDashBlue",   "LampPedestalOuter",  "LampPedestalInner",   "LampMarquee",            "LampCamera",
+    "LampTailpipe",   "LampWheel1",         "LampWheel2",          "LampWheel3",             "LampMoldingRed",
+    "LampMoldingGreenOrange", "LampMoldingBlueYellow", "LampTailLight", "LampPuckOuter",     "LampPuckInner",
+    "LampMarqueeRed", "LampMarqueeGreen",   "LampMarqueeBlue",     "LampTailRed",            "LampTailGreen",
+    "LampTailBlue",   "LampMotionStop"};
+
+// The lamps each kind of cabinet has (Lamp_Set's and LampSC_Set's, LampUnisMotion_Set's, LampDeluxe_Set's channels),
+// a bit each: 1 (Lamp_Set's own), 2 SC, 3 Unis Motion, 4 Deluxe (the one the game reports here)
+#define LAMP(n) (1ull << (n))
+static uint64_t cabinetLamps(int type)
+{
+    switch (type)
+    {
+    case 1:
+        return LAMP(0) | LAMP(2) | LAMP(3) | LAMP(4) | LAMP(11) | LAMP(12);
+    case 2:
+        return 0xFFFFull; // 0 to 15
+    case 3:
+        return LAMP(0) | LAMP(2) | LAMP(5) | (0x7Full << 30); // 30 to 36
+    case 4:
+        return LAMP(0) | LAMP(2) | LAMP(5) | LAMP(10) | (0xFFFull << 18); // 18 to 29
+    default:
+        return (1ull << 37) - 1;
+    }
+}
+
+static void lampsSend(void)
+{
+    uint64_t lamps = cabinetLamps(*(volatile int32_t *)(uintptr_t)CB_CABINET_TYPE);
+    const volatile float *values = (const volatile float *)(uintptr_t)CB_LAMP_VALUES;
+    for (int i = 0; i < 37; i++)
+    {
+        if (!(lamps & LAMP(i)))
+            continue;
+        float value = values[i];
+        int brightness = value > 0.0f ? (value < 1.0f ? (int)(value * 255.0f + 0.5f) : 255) : 0;
+        netOutputsSet(lampNames[i], brightness);
+    }
+}
+
 static int ioLoopHook(int dt)
 {
     int ret = ioLoopOrig(dt);
@@ -230,6 +282,7 @@ static int wheelSet(float force)
     }
     else if (!inRace)
         force = *(volatile float *)(uintptr_t)CB_WHEEL_MENU_FORCE * 0.25f; // at full strength the wheel is hard to turn
+    lampsSend(); // once a frame, in the game's thread
     if (force > 1.0f)
         force = 1.0f;
     if (force < -1.0f)
