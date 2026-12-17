@@ -267,12 +267,13 @@ const GameOption gameOptionTable[] = {
     {"FFB_PHYSICS_ENGINE", N_("Physics: engine and gears"),
      // xgettext:no-c-format (shown as it is)
      N_("The engine's shake with its revs (revving it on the start line too), the rev limiter, the knock of each gear "
-        "change, and the strong shake of the boost, in %."),
+        "change, and the boost's slow sway from side to side, in %."),
      GAME_OPTION_RANGE, FIELD(cbFfbEngine), false, NULL, NULL, 0, 200, false, cruisnBlast},
     {"FFB_PHYSICS_KERBS", N_("Physics: kerbs and bumps"),
      // xgettext:no-c-format (shown as it is)
      N_("Each wheel's knocks from the kerbs, the pavement's edges and the road's bumps: a front wheel's jerks the wheel "
-        "to its side, a rear wheel's shakes it, in %."),
+        "to its side, a rear wheel's shakes it; and the road's waves, the wheel heavier in a dip and lighter over a "
+        "crest, in %."),
      GAME_OPTION_RANGE, FIELD(cbFfbKerbs), false, NULL, NULL, 0, 200, false, cruisnBlast},
     {"FFB_PHYSICS_IMPACTS", N_("Physics: impacts"),
      // xgettext:no-c-format (shown as it is)

@@ -4,12 +4,16 @@
 // - the steering's weight: a spring growing with the speed, the tyres' resistance (a damper), lighter on loose ground;
 // - a drift (the body turned into the turn): the wheel drawn towards the counter-steer, and the tyres' scrub;
 // - the engine: its revs shake the wheel (more on the throttle; revved on the start line, it rocks it), the rev
-//   limiter buzzes, each gear change knocks; the boost (the nitro) shakes it hard;
+//   limiter buzzes, each gear change knocks; the boost (the nitro) sways it slowly from side to side, to be held
+//   straight;
 // - the ground under each wheel, the front ones the most: the asphalt's grain at speed, other hard ground coarser, the
 //   dirt and the grass rumbling and pulling to the side that is in them, the water dragging, the wet road lighter, a
 //   knock when a front wheel goes onto another ground, the road's slope across the car pulling downhill;
 // - the kerbs, the pavement's edges and the bumps: each wheel's own jolt, the car's physics points pushed up apart
-//   from the body; a front wheel's jerks the steering to its side, a rear wheel's shakes it;
+//   from the body; a front wheel's jerks the steering to its side, a rear wheel's shakes it (the hop of a drift's
+//   start softened);
+// - the road's waves: the whole body pushed up (a dip, the foot of a rise) makes the steering heavier with a thud,
+//   lifted (a crest) lighter;
 // - the walls: a rattle on each hit, a scrape while the car slides along one (the game's own knock stays);
 // - the objects knocked over (signs, cones, bins, glass), which the game gives no force: a knock from their side.
 // Nothing is added in the air, nor at the landing: the flights stay the game's own.
@@ -91,6 +95,7 @@ typedef struct
     // takes the growth of
     double kickTotal;
     double joltTotal;
+    double heaveTotal; // the body's upward pushes, + up (a dip), - a crest
     // The ground under each side, shares weighted to the front wheels, 0..1: [0] left, [1] right
     float dirt[2], grass[2], water[2], wet[2], hard[2], edge[2];
     float frontLoose; // the front wheels' share on dirt or grass, 0..1
@@ -271,6 +276,9 @@ static struct
     bool points; // lastRise valid
     float lastRise[4]; // each wheel's rise in the last step, apart from the body's
     int lastKind[2];   // the front wheels' ground, -1 off the ground
+    float lastBody;    // the body's rise in the last step
+    float drift;       // the drift's value the last frame
+    Uint64 driftMs;    // when it last moved fast: a drift's start, its hop
 } game = {.lastKind = {-1, -1}};
 
 // The wheels' jolts: each wheel's rise in the physics' last step, apart from the body's, changed since the last frame;
@@ -290,6 +298,8 @@ static void wheelJolts(const uint8_t *car, Uint64 now, Telemetry *t)
     for (int p = 0; p < POINTS; p++)
         rise[p] = position[p * 3 + 1] - last[p * 3 + 1];
     float body = (rise[4] + rise[5] + rise[6] + rise[7]) * 0.25f;
+    float bodyJolt = game.points ? body - game.lastBody : 0.0f; // the body's push, + up
+    game.lastBody = body;
     float jolt[4], shared4 = 0.0f;
     for (int w = 0; w < 4; w++)
     {
@@ -302,9 +312,17 @@ static void wheelJolts(const uint8_t *car, Uint64 now, Telemetry *t)
     game.points = true;
     if (!settled)
         return;
+    // The road's waves: the body pushed up or let down as a whole, above 0.002 a step (measured: half of the frames
+    // 0, one in ten above 0.0025 on the first track's smooth road)
+    if (bodyJolt > 0.002f && bodyJolt < 1.0f)
+        t->heaveTotal += bodyJolt - 0.002f;
+    else if (bodyJolt < -0.002f && bodyJolt > -1.0f)
+        t->heaveTotal += bodyJolt + 0.002f;
+    // A drift's start makes the car hop (measured: 0.1 to 0.14 at single wheels): a third of it
+    float hop = now - game.driftMs < 300 ? 0.35f : 1.0f;
     for (int w = 0; w < 4; w++)
     {
-        float j = jolt[w] - shared4;
+        float j = (jolt[w] - shared4) * hop;
         if (!(j > -2.0f && j < 2.0f))
             continue;
         // Below 0.015 the road's own small movements (measured: about 0.015 on London's smooth asphalt)
@@ -351,7 +369,11 @@ void cruisnBlastFfbSample(bool inRace)
         // RTCar::GetDriftRot turns it. The car's path itself follows the steering (the arcade's grip): no slide of its
         // own to feel (measured: its body lags the path at each turn-in, which would draw the wheel into the turn)
         float rot = *(const float *)(car + CAR_DRIFT_ROT);
-        t.slide = SDL_clamp(*(const float *)(car + CAR_DRIFT), -1.0f, 1.0f) * -28.8f;
+        float driftValue = SDL_clamp(*(const float *)(car + CAR_DRIFT), -1.0f, 1.0f);
+        if (SDL_fabsf(driftValue - game.drift) > 0.02f) // a drift starting (pumping the gas): about 0.05 a frame
+            game.driftMs = now;
+        game.drift = driftValue;
+        t.slide = driftValue * -28.8f;
         t.slide += rot > -90.0f && rot < 90.0f ? rot : 0.0f;
         if (!(t.speed >= 0.0f && t.speed < 500.0f))
             t.speed = 0.0f;
@@ -469,15 +491,17 @@ static struct
     Uint64 shiftMs;
     int shiftSign;
     Uint64 hitMs;
-    double kickTotal, joltTotal, objectTotal, objectKickTotal; // the totals already taken
+    double kickTotal, joltTotal, heaveTotal, objectTotal, objectKickTotal; // the totals already taken
     float kick;    // the wheels' knock now, + to the right, fading
     float jolt;    // their shake now, fading
+    float heave;   // the road's wave now, + the body pushed up, fading
     float object;  // an object's rattle, fading
     float objectKick;
     float rpm;      // the revs eased, for their rise
     float revKick;  // the engine's rocking when revved, + to the right, fading
     bool boost;
-    Uint64 boostMs; // the boost's start
+    Uint64 boostMs;  // the boost's start
+    float boostLevel; // its sway's strength, 0..1, eased in and out
 } fx;
 
 static float noiseStep(void)
@@ -514,6 +538,7 @@ void cruisnBlastFfbEffects(uint64_t nowMs, CruisnBlastFfbEffects *out)
         fx.wallHits = t.wallHits;
         fx.kickTotal = t.kickTotal;
         fx.joltTotal = t.joltTotal;
+        fx.heaveTotal = t.heaveTotal;
         fx.objectTotal = o.total;
         fx.objectKickTotal = o.kick;
         fx.shiftMs = fx.hitMs = 0;
@@ -521,9 +546,10 @@ void cruisnBlastFfbEffects(uint64_t nowMs, CruisnBlastFfbEffects *out)
         fx.airSmooth = 0.0f;
         fx.weightSmooth = 0.0f;
         fx.slopeSmooth = 0.0f;
-        fx.kick = fx.jolt = fx.object = fx.objectKick = 0.0f;
+        fx.kick = fx.jolt = fx.heave = fx.object = fx.objectKick = 0.0f;
         fx.rpm = fx.revKick = 0.0f;
         fx.boost = false;
+        fx.boostLevel = 0.0f;
         return;
     }
 
@@ -598,6 +624,13 @@ void cruisnBlastFfbEffects(uint64_t nowMs, CruisnBlastFfbEffects *out)
     right += kerbs * fx.kick;
     offerSine(out, kerbs * fx.jolt, 35.0f);
 
+    // The road's waves: pushed up, the steering heavier and a low thud; over a crest, lighter. Eased over 150 ms
+    float heave = (float)(t.heaveTotal - fx.heaveTotal);
+    fx.heaveTotal = t.heaveTotal;
+    fx.heave = SDL_clamp(fx.heave * SDL_expf(-dt / 0.15f) + heave * 12.0f, -0.6f, 0.6f);
+    out->springStrength *= SDL_clamp(1.0f + kerbs * 1.2f * fx.heave * grounded, 0.5f, 1.8f);
+    offerSine(out, kerbs * 0.35f * SDL_max(fx.heave, 0.0f) * grounded, 55.0f);
+
     // The engine: its revs shake the wheel, more on the throttle and slow, the road taking over at speed, at 12 Hz
     // idling to 50 Hz at the top (as fast as the revs, a wheel's motor would barely move); the rev limiter buzzes.
     // Revved hard on the start line or slow, the engine's torque rocks the car: the wheel jerked to the left, back as
@@ -606,26 +639,29 @@ void cruisnBlastFfbEffects(uint64_t nowMs, CruisnBlastFfbEffects *out)
     fx.rpm = t.rpm;
     float slow = 1.0f - SDL_min(t.speed / 20.0f, 1.0f);
     if (rise > 3000.0f)
-        fx.revKick += SDL_min((rise - 3000.0f) / 20000.0f, 0.05f) * slow;
-    fx.revKick = SDL_clamp(fx.revKick * SDL_expf(-dt / 0.12f), 0.0f, 0.35f);
+        fx.revKick += SDL_min((rise - 3000.0f) / 30000.0f, 0.035f) * slow;
+    fx.revKick = SDL_clamp(fx.revKick * SDL_expf(-dt / 0.12f), 0.0f, 0.22f);
     right -= engine * fx.revKick * grounded;
     if (t.rpm > 400.0f && grounded > 0.0f)
     {
         float revs = SDL_clamp((t.rpm - 500.0f) / 7500.0f, 0.0f, 1.0f);
-        float shake = engine * (0.04f + 0.06f * revs + 0.06f * t.gas) * (1.0f - 0.5f * pace) * grounded;
+        float shake = engine * (0.04f + 0.06f * revs + 0.06f * t.gas) * (1.0f - 0.5f * pace) * (1.0f - 0.25f * slow) *
+                      grounded;
         offerSine(out, shake, 1000.0f / (12.0f + 38.0f * revs));
         if (t.rpm > 7300.0f && t.gas > 0.5f)
             offerSine(out, engine * 0.10f * SDL_min((t.rpm - 7300.0f) / 400.0f, 1.0f) * grounded, 20.0f);
     }
-    // The boost: a strong shake while the nitro burns, a kick at its start
+    // The boost: while the nitro burns the wheel sways slowly from side to side, about twice a second and unevenly
+    // (two waves), to be held straight; in within 200 ms, out within 300 ms
     if (t.boost && !fx.boost)
         fx.boostMs = nowMs;
     fx.boost = t.boost;
-    if (t.boost)
+    fx.boostLevel += ((t.boost ? 1.0f : 0.0f) - fx.boostLevel) * SDL_min(dt / (t.boost ? 0.2f : 0.3f), 1.0f);
+    if (fx.boostLevel > 0.001f)
     {
-        float start = nowMs - fx.boostMs < 250 ? 1.0f - (float)(nowMs - fx.boostMs) / 250.0f : 0.0f;
-        offerSine(out, engine * (0.40f + 0.20f * start), 30.0f);
-        right += engine * 0.15f * start * SDL_sinf((float)(nowMs - fx.boostMs) * 2.0f * SDL_PI_F / 125.0f);
+        float s = (float)(nowMs - fx.boostMs) / 1000.0f;
+        float sway = 0.7f * SDL_sinf(s * 2.0f * SDL_PI_F / 0.55f) + 0.3f * SDL_sinf(s * 2.0f * SDL_PI_F / 0.33f + 1.3f);
+        right += engine * 0.30f * fx.boostLevel * sway * grounded;
     }
     // A gear change: one smooth swing there and back, 90 ms
     if (t.shifts != fx.shifts)

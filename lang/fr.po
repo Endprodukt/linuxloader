@@ -1591,6 +1591,99 @@ msgstr ""
 "pendant la démonstration."
 
 #: src/loader/config/gameOptions.c
+msgid ""
+"On top of the game's own force feedback (its centring and its knocks, kept "
+"as they are): effects worked out from the car, the steering's weight growing "
+"with the speed, the counter-steer of a drift, the engine's revs and the gear "
+"changes, the ground under each wheel, the kerbs and the bumps, the walls and "
+"the objects knocked over; the flights left as the game makes them. Unticked: "
+"the game's force feedback alone."
+msgstr ""
+"En plus du retour de force propre au jeu (son centrage et ses chocs, gardés "
+"tels quels) : des effets calculés à partir de la voiture, le poids de la "
+"direction qui croît avec la vitesse, le contre-braquage d'une dérive, le "
+"régime du moteur et les changements de rapport, le sol sous chaque roue, les "
+"bordures et les bosses, les murs et les objets renversés ; les sauts laissés "
+"tels que le jeu les fait. Décoché : le retour de force du jeu seul."
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid "The wheel heavier with the speed, and the tyres' resistance, in %."
+msgstr ""
+"Le volant plus lourd avec la vitesse, et la résistance des pneus, en %."
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The wheel drawn towards the counter-steer while the car drifts, and the "
+"tyres' scrub, in %."
+msgstr ""
+"Le volant attiré vers le contre-braquage pendant que la voiture dérive, et "
+"le frottement des pneus, en %."
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"What is under each wheel, the front ones the most: the asphalt's grain, "
+"other hard ground, the dirt, the grass and the water pulling to the side "
+"that is in them and lighter to steer, a knock when a front wheel goes onto "
+"another ground, the road's slope pulling downhill, in %."
+msgstr ""
+"Ce qui est sous chaque roue, surtout les roues avant : le grain de "
+"l'asphalte, les autres sols durs, la terre, l'herbe et l'eau, qui tirent "
+"vers le côté qui s'y trouve et allègent la direction, un choc quand une roue "
+"avant passe sur un autre sol, la pente de la route qui tire vers le bas, en "
+"%."
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The engine's shake with its revs (revving it on the start line too), the rev "
+"limiter, the knock of each gear change, and the boost's slow sway from side "
+"to side, in %."
+msgstr ""
+"Les vibrations du moteur selon son régime (aussi quand on accélère sur la "
+"ligne de départ), le rupteur, le choc de chaque changement de rapport, et le "
+"lent balancement du boost d'un côté à l'autre, en %."
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: kerbs and bumps"
+msgstr "Physique : bordures et bosses"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"Each wheel's knocks from the kerbs, the pavement's edges and the road's "
+"bumps: a front wheel's jerks the wheel to its side, a rear wheel's shakes "
+"it; and the road's waves, the wheel heavier in a dip and lighter over a "
+"crest, in %."
+msgstr ""
+"Les chocs de chaque roue sur les bordures, les bords des trottoirs et les "
+"bosses de la route : ceux d'une roue avant donnent un coup au volant de son "
+"côté, ceux d'une roue arrière le secouent ; et les ondulations de la route, "
+"le volant plus lourd dans un creux et plus léger sur une crête, en %."
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"A rattle at each hit of a wall and a scrape along one, and a knock from the "
+"side of each object knocked over (signs, cones, glass...), on top of the "
+"game's own knocks, in %."
+msgstr ""
+"Une secousse à chaque choc contre un mur et un frottement le long de celui-"
+"ci, et un coup du côté de chaque objet renversé (panneaux, cônes, "
+"vitres...), en plus des chocs propres au jeu, en %."
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"Outside the race, the game's own centring of the wheel: 100 % gives it at 60 "
+"% of its strength (without the physics force feedback, 25 %), in %."
+msgstr ""
+"Hors de la course, le centrage du volant propre au jeu : 100 % le donne à 60 "
+"% de sa force (sans le retour de force physique, 25 %), en %."
+
+#: src/loader/config/gameOptions.c
 msgid "Force feedback gain"
 msgstr "Gain du retour de force"
 

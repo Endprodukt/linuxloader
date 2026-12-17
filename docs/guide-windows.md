@@ -103,11 +103,12 @@ The follow list of games are supported. It is worth noting that there are multip
   switched on and off at once) keeps the game's own force feedback (its centring and its knocks) and adds effects
   worked out from the player's car on top: the steering's weight and resistance growing with the speed, the wheel
   drawn towards the counter-steer while the car drifts (pumping the gas in a turn), the engine's shake with its revs
-  (revving on the start line rocks the wheel), the rev limiter, a knock at each gear change and a strong shake
-  during the boost; the ground under each wheel, the front ones the most (asphalt
+  (revving on the start line rocks the wheel), the rev limiter, a knock at each gear change and a slow sway
+  from side to side during the boost, the wheel to be held straight; the ground under each wheel, the front ones the most (asphalt
   grain, other hard ground, dirt, grass and water pulling to the side that is in them and lighter to steer, a knock
   when a front wheel goes onto another ground, the road's slope pulling downhill); each wheel's knocks from kerbs,
-  pavement edges and bumps (a front wheel's jerk the steering to its side, a rear wheel's shake it); a rattle at
+  pavement edges and bumps (a front wheel's jerk the steering to its side, a rear wheel's shake it; a drift's
+  hop softened), and the road's waves (the steering heavier in a dip, lighter over a crest); a rattle at
   each wall hit and a scrape along one, and a knock from the side of each object knocked over (signs, cones, glass),
   which the game gives no force of its own. The flights stay as the game makes them: nothing is added in the air.
   These effects only in a race; in the menus the game's own centring, stronger than without it
