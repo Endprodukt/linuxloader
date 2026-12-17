@@ -8,6 +8,11 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
 (linuxloader.exe --create config <folder>).
 
 
+3.0.15 -24 (2026-12-17)
+-----------------------
+- --version writes one line, e.g. "linuxloader v3.0.15-ffbedition-20261217-24-njz3 FFB Edition (32-bit)".
+- An unknown command line option is now an error.
+
 3.0.15 -23 (2026-12-16)
 -----------------------
 Since -16:

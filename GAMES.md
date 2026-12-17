@@ -9,7 +9,7 @@ detail, in [docs/Link-Cabinets.md](docs/Link-Cabinets.md); how the fork is built
 The driving games have full sheets: this fork works on them and tests them. The other Lindbergh games come
 from upstream Linux Loader and have shorter sheets.
 
-The sheets describe release 3.0.15 -23 (16 December 2026).
+The sheets describe release 3.0.15 -24 (17 December 2026).
 
 ## Reading the sheets
 
