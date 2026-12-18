@@ -32,6 +32,7 @@
 #include "../mainShared.h"
 #include "../graphics/overlayMsgs.h"
 #include "wiimoteEvdev.h"
+#include "../hardware/namco/deadHeatIo.h"
 #include "../hardware/namco/n2CardPrinter.h"
 
 // --- GLOBAL STATE AND MAPPINGS ---
@@ -692,6 +693,8 @@ void remapPerGame()
         gJvsMap[PLAYER_2][LA_Boost] = (JVSActionMapping){JVS_CALL_NONE, NONE};
         gJvsMap[PLAYER_2][LA_GearUp] = (JVSActionMapping){JVS_CALL_NONE, NONE};
         gJvsMap[PLAYER_2][LA_GearDown] = (JVSActionMapping){JVS_CALL_NONE, NONE};
+        if (gId == MAXIMUM_HEAT_3D) // its 2D/3D button
+            gJvsMap[PLAYER_1][LA_MusicChange] = (JVSActionMapping){JVS_CALL_SWITCH, (JVSInput)SWITCH_2D3D};
         if (gId == NIRIN)
         {
             // Its shift up and shift down on buttons 3 and 4 (its switch test), no nitro, no gear lever

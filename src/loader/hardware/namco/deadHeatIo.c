@@ -21,6 +21,7 @@
 // the Sega servo board's frames of the loader's FFB model (forceFeedback.c), so the wheel, the agent's journal and the
 // network outputs follow them as for the Lindbergh games. The cabinet's lamps are the Kickback board's too
 // (clKickback::setLamp and its named setters): read in the instance each frame, they are the network outputs' lamps.
+// Nirin's are the I/O board's own outputs (clJVLamp), read where the game leaves them for the board.
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -69,6 +70,11 @@ typedef struct
     // it, which also restarts a count at 0x14 (the flashing, it seems); clrLamp clears both. Maximum Tune 3's are
     // integers, lit when not 0
     uint8_t kickbackLamps, lampCount, lampStride;
+    // Maximum Heat 3D's 2D/3D button, on the board's button 10, and its lamp, the Kickback's first word, before the
+    // others (0: none): the outputs' lamp7, after them, so that they keep Dead Heat's places
+    uint8_t lamp3d;
+    // Nirin's lamps' switches, 2 bytes clJVLamp leaves for the I/O board (0: none)
+    uintptr_t boardLamps;
 } DeadHeatAddresses;
 
 #define GEARBOX_NONE 0
@@ -80,16 +86,17 @@ static const DeadHeatAddresses deadHeatUs = {
     0x0902BB04, 0x0902BB08, 0x0902BAFC, 0x0902BAE8, 0x09033340, 0x087E5ABC, 0x087E5588, 0x09035980,
     0x13C,      0x140,      0x160,      0x1C,       0x200,      GEARBOX_LEVER, true,    true,
     "31c09090", 4,          0,          0x48,       0x49,       0x4A,       0x2C,       false,
-    0x04,       7,          2, // View, Nitro, PinKey, SheetKey, RingTopKey, RingCenterKey, RingBottomKey
+    // View, Nitro, PinKey, SheetKey, RingTopKey, RingCenterKey, RingBottomKey
+    0x04,       7,          2,          0,          0,
 };
 
-// Its lamps one word further
+// Its lamps one word further, after the 2D/3D button's
 static const DeadHeatAddresses maximumHeat3d = {
     0x080AFC40, 0x080AEF50, 0x080AF4A0, 0x080AF240, 0x080AF220, 0x080AEF20, 0x080B4110, 0x080AFD50, 0x080BDEF7,
     0x0917083C, 0x09170840, 0x09170830, 0x0917081C, 0x09178080, 0x0891E120, 0x0891DBC8, 0x0917A6C0,
     0x13C,      0x140,      0x160,      0x1C,       0x200,      GEARBOX_LEVER, true,    true,
     "31c09090", 4,          0,          0x48,       0x49,       0x4A,       0x2C,       false,
-    0x06,       7,          2,
+    0x06,       7,          2,          0x04,       0,
 };
 
 // No gear lever; its main flow and boot also send the I/O board a frame of their own (n2JvioAckTxVsync, n2JvioTxPl)
@@ -98,7 +105,8 @@ static const DeadHeatAddresses deadHeatRiders = {
     0x08F94AA0, 0x08F94AA1, 0x08F94AE8, 0x08F94AF0, 0x08F9C2A0, 0x086A9320, 0x086B2320, 0x08F9E920,
     0x13C,      0x140,      0x160,      0x1C,       0x200,      GEARBOX_NONE, true,     false,
     "31c090",   0x10,       0x080AA4B0, 0x48,       0x49,       0x4A,       0x2C,       false,
-    0x04,       8,          2, // View, Nitro, then six unnamed (clKickback::setLamp's mask on 16 bits)
+    // View, Nitro, then six unnamed (clKickback::setLamp's mask on 16 bits)
+    0x04,       8,          2,          0,          0,
 };
 
 // Its second counter (0x178) is the service credits' (clCoin::addService)
@@ -107,7 +115,7 @@ static const DeadHeatAddresses nirin = {
     0x091A6700, 0x091A6701, 0x091A6748, 0x091A674C, 0x091ACF40, 0x083F1168, 0,          0,
     0x104,      0x108,      0x128,      0x50,       0x1A8,      GEARBOX_NONE, false,    false,
     NULL,       4,          0,          0,          0,          0,          0,          false,
-    0,          0,          0,
+    0,          0,          0,          0,          0x091AD128,
 };
 
 // Maximum Tune 3 (2007): Nirin's state block, its clSystemN2 the same functions (init has no restart), its Kickback
@@ -118,7 +126,8 @@ static const DeadHeatAddresses maximumTune3 = {
     0x09B669E1, 0x09B669E0, 0x09B66A4C, 0x09B66A64, 0x09B5CEE0, 0x09AD8120, 0,          0x09B66A80,
     0x104,      0x108,      0x128,      0x50,       0x1A8,      GEARBOX_H,  false,      false,
     "31c090",   4,          0,          0x3D,       0x3E,       0x3F,       0x20,       true,
-    0x04,       2,          4, // View, Intrude (the challenge's)
+    // View, Intrude (the challenge's)
+    0x04,       2,          4,          0,          0,
 };
 
 // Maximum Tune 3DX+ (Japan, 2008): Maximum Tune 3's boards and fields, its addresses elsewhere
@@ -127,7 +136,7 @@ static const DeadHeatAddresses maximumTune3dx = {
     0x097FC081, 0x097FC080, 0x097FC0EC, 0x097FC104, 0x097EF580, 0x09768E40, 0,          0x097FC054,
     0x104,      0x108,      0x128,      0x50,       0x1A8,      GEARBOX_H,  false,      false,
     "31c090",   4,          0,          0x3D,       0x3E,       0x3F,       0x20,       true,
-    0x04,       2,          4,
+    0x04,       2,          4,          0,          0,
 };
 
 static const DeadHeatAddresses *game = &deadHeatUs;
@@ -273,6 +282,8 @@ static void n2Update(void)
             gear--;
         switches &= ~(SWITCH_GEAR_UP | SWITCH_GEAR_DOWN | SWITCH_GEARS);
         switches |= BUTTON_6 >> (gear - 1);
+        if (switches & SWITCH_2D3D)
+            switches |= BUTTON_10;
     }
 
     float max = (float)((1 << io->capabilities.analogueInBits) - 1);
@@ -350,8 +361,35 @@ static void kickbackLamps(const uint8_t *kickback)
         if (lit)
             lamps |= (uint8_t)(0x80 >> lamp);
     }
+    if (game->lamp3d && (kickback[game->lamp3d] & 0x0F) != 0)
+        lamps |= 0x80 >> 7;
     if (game->lampCount)
         netOutputsSetGpo(0, lamps);
+}
+
+// Nirin's lamps, lamp0 to lamp4: each one's byte and bit in the board's outputs, as the game's table gives them
+// (clJVLamp's LampParam). Its brightness apart is not needed: the game switches a lamp off at 0, and its lamp test
+// switches them on at 0
+static void boardLamps(void)
+{
+    static const struct
+    {
+        uint8_t byte, bit;
+    } table[] = {
+        {0, 0x80}, // VIEW
+        {1, 0x80}, // TAIL2, the lamp test's TAIL LAMP A
+        {1, 0x40}, // TAIL, its TAIL LAMP B
+        {1, 0x10}, // MUFFLER (WHITE)
+        {1, 0x20}, // MUFFLER (BLUE)
+    };
+    if (!game->boardLamps)
+        return;
+    const volatile uint8_t *switches = (const volatile uint8_t *)game->boardLamps;
+    uint8_t lamps = 0;
+    for (int lamp = 0; lamp < (int)(sizeof table / sizeof table[0]); lamp++)
+        if (switches[table[lamp].byte] & table[lamp].bit)
+            lamps |= (uint8_t)(0x80 >> lamp);
+    netOutputsSetGpo(0, lamps);
 }
 
 static void kickbackUpdate(void)
@@ -417,6 +455,7 @@ static int n2Exec(void)
 {
     n2Update();
     kickbackUpdate();
+    boardLamps();
     return 1;
 }
 
