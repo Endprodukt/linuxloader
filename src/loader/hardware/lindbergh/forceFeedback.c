@@ -128,6 +128,13 @@ static int wheelCreateEffect(SDL_Haptic *haptic, SDL_HapticEffect *effect)
 static SDL_HapticEffect wheelSent[WHEEL_EFFECTS];
 static bool wheelSentValid[WHEEL_EFFECTS];
 static bool wheelPlaying[WHEEL_EFFECTS];
+// Windows can take the exclusive access to a DirectInput wheel away while the game runs (a Fanatec ClubSport V2.5
+// loses it once the game's window draws): SDL acquires the device again at the next update, which reports success,
+// but the acquiring stops every effect of the device. Asked every quarter second, a device that reports its effects'
+// status has each one that should play and does not started again.
+static bool wheelStatus = false; // the device reports its effects' status (SDL_HAPTIC_STATUS)
+static Uint64 wheelChecked[WHEEL_EFFECTS];
+static int wheelRestarts = 0;
 
 // The effects put on a wheel: one for each of the board's forces it can play
 static void wheelCreate(SDL_Haptic *haptic)
@@ -137,6 +144,8 @@ static void wheelCreate(SDL_Haptic *haptic)
 
     memset(wheelSentValid, 0, sizeof(wheelSentValid));
     memset(wheelPlaying, 0, sizeof(wheelPlaying));
+    memset(wheelChecked, 0, sizeof(wheelChecked));
+    wheelStatus = (features & SDL_HAPTIC_STATUS) != 0;
 
     if (features & SDL_HAPTIC_GAIN)
         SDL_SetHapticGain(haptic, 100);
@@ -203,6 +212,18 @@ static void wheelUpdate(int id, const SDL_HapticEffect *effect)
 {
     if (id < 0 || id >= WHEEL_EFFECTS)
         return;
+    Uint64 now = SDL_GetTicks();
+    if (wheelStatus && wheelPlaying[id] && now - wheelChecked[id] >= 250)
+    {
+        wheelChecked[id] = now;
+        if (!SDL_GetHapticEffectStatus(ffbHaptic, id))
+        {
+            if (wheelRestarts++ < 20)
+                log_warn("FFB: effect %d had stopped on the device: started again", id);
+            wheelPlaying[id] = false; // started again below with its parameters
+            wheelSentValid[id] = false;
+        }
+    }
     if (wheelSentValid[id] && wheelPlaying[id] && memcmp(&wheelSent[id], effect, sizeof(*effect)) == 0)
         return;
     if (!SDL_UpdateHapticEffect(ffbHaptic, id, effect))
@@ -706,13 +727,23 @@ static SDL_Haptic *ffbOpenNamed(const char *name)
     return NULL;
 }
 
-// The device FFB_DEVICE names, opened here (owned). AUTO, or a name not connected, is the first controller's device,
-// as without the setting, until the named device is plugged in (ffbDevicesChanged).
+// The automatic choice: the first controller's force feedback device, else the first of the others' (a button box or
+// pedals first in the list have none: the wheel after them is taken)
+static SDL_Haptic *ffbAutomatic(void)
+{
+    for (int i = 0; i < MAX_JOYSTICKS; i++)
+        if (sdlJoysticks.haptics[i])
+            return sdlJoysticks.haptics[i];
+    return NULL;
+}
+
+// The device FFB_DEVICE names, opened here (owned). AUTO, or a name not connected, is the automatic choice, as without
+// the setting, until the named device is plugged in (ffbDevicesChanged).
 static SDL_Haptic *ffbOpen(const char *name, bool *owned)
 {
     *owned = false;
     if (sdlFfbAutomatic(name))
-        return sdlJoysticks.haptics[0];
+        return ffbAutomatic();
     SDL_Haptic *haptic = ffbOpenNamed(name);
     if (haptic)
     {
@@ -722,7 +753,7 @@ static SDL_Haptic *ffbOpen(const char *name, bool *owned)
     log_warn("FFB: FFB_DEVICE \"%s\" is not connected or has no usable force feedback: the first controller's is used "
              "until it is plugged in",
              name);
-    return sdlJoysticks.haptics[0];
+    return ffbAutomatic();
 }
 
 static bool hapticConnected(SDL_Haptic *haptic)
@@ -802,8 +833,9 @@ static void ffbDevicesChanged(void)
         return;
     if (ffbHapticOwned && !hapticConnected(ffbHaptic))
     {
-        log_warn("FFB: \"%s\" unplugged: the first controller's device is used until it is plugged in again", name);
-        ffbUse(sdlJoysticks.haptics[0] != ffbHaptic ? sdlJoysticks.haptics[0] : NULL, false);
+        log_warn("FFB: \"%s\" unplugged: the automatic choice is used until it is plugged in again", name);
+        SDL_Haptic *automatic = ffbAutomatic();
+        ffbUse(automatic != ffbHaptic ? automatic : NULL, false);
     }
     else if (!ffbHapticOwned)
     {
@@ -855,7 +887,10 @@ int sdlFfbDevices(char names[][FFB_DEVICE_NAME], int max)
     for (int i = 0; ids && i < count && listed < max; i++)
     {
         const char *name = SDL_GetHapticNameForID(ids[i]);
-        if (name)
+        bool known = false;
+        for (int k = 0; name && k < listed; k++)
+            known = known || sdlFfbNameMatches(names[k], name);
+        if (name && !known)
             SDL_strlcpy(names[listed++], name, FFB_DEVICE_NAME);
     }
     SDL_free(ids);
