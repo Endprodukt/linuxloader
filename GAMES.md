@@ -463,7 +463,8 @@ Namco System ES1, 2011, "US DRIVE" rev. 8807, `a.elf`, 1360x768. Dead Heat's eng
 |---|---|---|
 | `STEREO_3D` | `true` / `false` (`false`) | For the cabinet's 3D monitor: each eye on every other line. Otherwise the game is drawn in 2D. |
 
-**Controls, force feedback, lamps and outputs**: as Dead Heat.
+**Controls, force feedback, lamps and outputs**: as Dead Heat, and the cabinet's 2D/3D button: `MusicChange`, its lamp
+`lamp7`. The button has no effect on the picture while `STEREO_3D` is `false`.
 
 **Link**: up to 4, settings as Dead Heat; its NET GROUP can stay as it is. Proven (1 November 2026); not confirmed
 again with -21.
@@ -530,7 +531,8 @@ Namco System ES1, 2009, NRN100, `exec/a.elf`, 1360x768. A motorbike race. It pla
 
 **Free play**: test menu, coin settings; kept in `save0` and `save1/testmode/testmode_coin.lua`, `FREE_PLAY`.
 
-**Lamps and outputs**: none sent.
+**Lamps and outputs**: `lamp0` View, `lamp1` and `lamp2` the tail lamps A and B, `lamp3` the muffler in white, `lamp4`
+in blue.
 
 **Known limits**:
 
@@ -632,7 +634,7 @@ Gaelco PC, 2005, `car`, 720x540. It plays, alone and linked.
 
 - `[Network]`: `LINK_ID`. By hand: test menu, Link, mode 1 to 4.
 
-**Free play**: `switch.bin`, byte 40, behind the sum at 0x0C. Test menu: the paddles move, the accelerator enters.
+**Free play**: `switch.bin`, byte 80, behind the sum at 0x0C (byte 40: the credits to start). Test menu: the paddles move, the accelerator enters.
 
 **Lamps and outputs**: `lamp5` and `lamp6` are the cabinet's lamps; `lamp7` is the coin meter and `lamp4` the
 sound's mute.
@@ -657,7 +659,8 @@ whole Linux disk image: it reads absolute paths.
 | Start | `P1_Start` | button | Starts; goes down in the test menu |
 | Test menu | `P1_Service` (held about a second), `P1_Start`, `Left` | buttons | Opens it; down; up |
 
-**Force feedback**: motor outputs: the handlebar's torque, back to the centre, and the shaker.
+**Force feedback**: motor outputs: the handlebar's torque, back to the centre, and the shaker. In the wind zones the
+game adds gusts, always to the right (up to 75 %).
 
 **Link**: up to 4. Proven (16 December 2026). Nothing to set: the cabinets are numbered in the order of their
 addresses. No `LINK = AUTO`.
