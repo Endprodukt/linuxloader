@@ -498,6 +498,8 @@ It has no gears.
 - `[Network]`: `LINK_ID`. Its menu keeps the total at 4, so a smaller link waits about 60 seconds at the start.
 - By hand: test menu, GAME OPTIONS, PCB ID. No `LINK = AUTO`.
 
+**Free play**: test menu, COIN OPTIONS, FREE PLAY; kept in `save0` and `save1/testmode/coin.bin`.
+
 **Lamps and outputs**: `lamp0` View, `lamp1` Nitro, `lamp2` to `lamp7` without names in the game.
 
 **Known limits**: its camera is not emulated: no photos.
@@ -525,6 +527,8 @@ Namco System ES1, 2009, NRN100, `exec/a.elf`, 1360x768. A motorbike race. It pla
 - `[Network]`: `IP_CAB1` to `IP_CAB4`, the same list on every cabinet; `LINK_ID`.
 - By hand: test menu, PCB ID, and OPERATION TYPE MULTI on every linked cabinet. No `LINK = AUTO`.
 - To race together: a cabinet that starts while another one races is asked "Challenge rivals?".
+
+**Free play**: test menu, coin settings; kept in `save0` and `save1/testmode/testmode_coin.lua`, `FREE_PLAY`.
 
 **Lamps and outputs**: none sent.
 
@@ -571,6 +575,8 @@ was started.
 
 - `[Network]`: `LINK_ID`, `LINK_CABINETS`. By hand: test menu, GAME OPTIONS: PCB ID, TOTAL MACHINE, GROUP ID.
 - The PC's address is taken from the network card that leads to the Internet: it must be the cabinets' network.
+
+**Free play**: `FreePlay = 1` in `tmp/data/testmode.lua` (3DX+: `tmp/data/etc/testmode.lua`, the same key).
 
 **Lamps and outputs**: `lamp0` View, `lamp1` Intrude.
 
@@ -626,6 +632,8 @@ Gaelco PC, 2005, `car`, 720x540. It plays, alone and linked.
 
 - `[Network]`: `LINK_ID`. By hand: test menu, Link, mode 1 to 4.
 
+**Free play**: `switch.bin`, byte 40, behind the sum at 0x0C. Test menu: the paddles move, the accelerator enters.
+
 **Lamps and outputs**: `lamp5` and `lamp6` are the cabinet's lamps; `lamp7` is the coin meter and `lamp4` the
 sound's mute.
 
@@ -653,6 +661,8 @@ whole Linux disk image: it reads absolute paths.
 
 **Link**: up to 4. Proven (16 December 2026). Nothing to set: the cabinets are numbered in the order of their
 addresses. No `LINK = AUTO`.
+
+**Free play**: `switch.bin`, byte 48 (byte 52: the language, 0 English, 1 Spanish). Start held half a second goes down.
 
 **Lamps and outputs**: `lamp4` to `lamp7`, and `lamp8`, `lamp12` and `lamp13`, are the cabinet's lamps; `lamp2` is
 the platform's
@@ -683,6 +693,8 @@ Gaelco PC, 2003, `gameport`, 640x480. It plays, alone and linked.
 **Link**: 2, a master and a slave. Proven (16 December 2026).
 
 - `[Network]`: `LINK_ID` (1 master, 2 slave). The master's address, for the slave, is in the test menu, Link settings.
+
+**Free play**: `switch.bin`, byte 40, behind the sum at 0x0C (the bytes from 16 on, each one signed).
 
 **Lamps and outputs**: `lamp8` is the siren button's, `lamp12` and `lamp13` the cabinet's; `lamp10` is the coin meter.
 
