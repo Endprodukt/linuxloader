@@ -1591,6 +1591,19 @@ msgid ""
 msgstr ""
 
 #: src/loader/config/gameOptions.c
+msgid "Centring spring"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"Hummer asks its servo board to hold the wheel at a position (the centre in a "
+"race), with a force curve of its own, while the game has the servo on: this "
+"is how strongly. 100: as the cabinet feels, 3.5 times the game's curve. 0: "
+"none. Follows the Force feedback strength and gains."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
 msgid "Fix the flickering"
 msgstr ""
 

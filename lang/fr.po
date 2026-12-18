@@ -1748,6 +1748,24 @@ msgstr ""
 "%. Le plafond de force du jeu s'applique toujours."
 
 #: src/loader/config/gameOptions.c
+msgid "Centring spring"
+msgstr "Ressort de centrage"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"Hummer asks its servo board to hold the wheel at a position (the centre in a "
+"race), with a force curve of its own, while the game has the servo on: this "
+"is how strongly. 100: as the cabinet feels, 3.5 times the game's curve. 0: "
+"none. Follows the Force feedback strength and gains."
+msgstr ""
+"Hummer demande à sa carte servo de tenir le volant à une position (le centre "
+"en course), avec une courbe de force qui lui est propre, tant que le jeu a "
+"le servo activé : voici avec quelle force. 100 : comme sur la borne, 3,5 "
+"fois la courbe du jeu. 0 : aucune. Suit l'intensité et les gains du retour "
+"de force."
+
+#: src/loader/config/gameOptions.c
 msgid "Fix the flickering"
 msgstr "Corriger le scintillement"
 
