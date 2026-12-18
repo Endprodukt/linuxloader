@@ -57,6 +57,8 @@ typedef struct
     int springOffset;  // 87, centred encoder counts: + to the left, 128 is about 90 degrees
     bool springOn;     // 88 00 xx
     int springForce;   // 8B
+    bool springForceSet; // an 8B since the reset
+    bool springAimed;    // an 87 since the reset
     Uint64 lastFrameMs;
     bool torqueDropped;
     // The parameter table, 16 pages of 16 values of 14 bits, written by 9D index page then 9E value. A page holds
@@ -384,7 +386,13 @@ static WheelEffects boardEffects(void)
 
     // The spring's gain scales its stiffness and its saturation, the most force it gives
     float springGain = effectGain(config->ffbSpringGain);
-    effects.springStrength = (board.enabled && board.springOn) ? boardOutput((float)board.springForce) * springGain : 0.0f;
+    // A game that aims the wheel (87) without ever giving the force (8B) nor turning the effects on (80), as Hummer's
+    // test menu after its reset (FF): the board moves the wheel there by itself, here with half its force, as the
+    // other parameters' defaults
+    bool positioning = board.springAimed && !board.springForceSet;
+    int springForce = positioning ? 0x40 : board.springForce;
+    effects.springStrength =
+        ((board.enabled || positioning) && board.springOn) ? boardOutput((float)springForce) * springGain : 0.0f;
     effects.springSaturation = boardOutput(127.0f) * springGain;
     // 128 counts, about 90 degrees, taken as two thirds of the half travel of a 270 degree wheel
     effects.springCentre = -(float)board.springOffset / 128.0f * (2.0f / 3.0f);
@@ -544,6 +552,7 @@ static void sdlFfbWheelDriveboard(const unsigned char *buffer)
             break;
         case 0x87: // spring centre
             board.springOffset = centred;
+            board.springAimed = true;
             board.dirty = true;
             break;
         case 0x88: // spring: 00 enable, 01 disable
@@ -552,6 +561,7 @@ static void sdlFfbWheelDriveboard(const unsigned char *buffer)
             break;
         case 0x8B: // spring force
             board.springForce = buffer[1] & 0x7F;
+            board.springForceSet = true;
             board.dirty = true;
             break;
         case 0x9D: // select a parameter: index, page
@@ -607,7 +617,7 @@ int sdlFfbAgentEffects(float effects[5])
     effects[1] = now.springStrength;
     effects[2] = now.damperStrength;
     effects[3] = now.sineStrength;
-    effects[4] = now.springCentre;
+    effects[4] = -now.springCentre; // +1 left, as the agent's steering
     return 1;
 }
 
@@ -813,8 +823,8 @@ int sdlFfbDevices(char names[][FFB_DEVICE_NAME], int max)
 
 void sdlFfbInit(void)
 {
-    // --agent: no device is touched, the force feedback is only journaled
-    if (agentHidden())
+    // --agent: no device is touched, the force feedback is only journaled; with --agent-inputs it reaches the wheel
+    if (agentHidden() && agentBlocksInputs())
     {
         boardInit(false);
         return;
