@@ -69,6 +69,7 @@ static int netLastError(void)
 
 #define NET_MAX_CLIENTS 8
 #define NET_CLIENT_BUFFER 65536 // a client further behind than this is dropped
+#define NET_STATE_SIZE 8192     // every known value's line, for a client that connects
 #define NET_GPO_BYTES 4
 #define NET_POLL_MS 10
 
@@ -197,14 +198,15 @@ static const NetNamedLamp initialDLamps[] = {
     {"LampStart", {0, -1}}, {"LampView1", {1, -1}}, {"LampUp", {6, -1}},
     {"LampDown", {7, -1}},  {"LampLeft", {8, -1}},  {"LampRight", {9, -1}},
 };
-// Namco's, in the order deadHeatIo.c gives them; Nitro is LampBoost, SheetKey LampSeat, PinKey LampKeypad
+// Namco's, in the order deadHeatIo.c gives them; Nitro is LampBoost, SheetKey LampSeat, PinKey LampKeypad, Nirin's
+// muffler LampTailpipe (Cruis'n Blast's name for it)
 static const NetNamedLamp deadHeatLamps[] = {
     {"LampView1", {0, -1}},   {"LampBoost", {1, -1}},      {"LampKeypad", {2, -1}},     {"LampSeat", {3, -1}},
     {"LampRingTop", {4, -1}}, {"LampRingCenter", {5, -1}}, {"LampRingBottom", {6, -1}}, {"Lamp3D", {7, -1}},
 };
 static const NetNamedLamp nirinLamps[] = {
     {"LampView1", {0, -1}}, {"LampTailA", {1, -1}}, {"LampTailB", {2, -1}},
-    {"LampMufflerWhite", {3, -1}}, {"LampMufflerBlue", {4, -1}},
+    {"LampTailpipeWhite", {3, -1}}, {"LampTailpipeBlue", {4, -1}},
 };
 static const NetNamedLamp maximumTuneLamps[] = {
     {"LampView1", {0, -1}},
@@ -393,7 +395,7 @@ static void acceptClients(void)
         client->socket = s;
         client->outLen = 0;
 
-        char state[2048];
+        char state[NET_STATE_SIZE];
         SDL_LockMutex(stateMutex);
         size_t len = buildState(state, sizeof(state));
         SDL_UnlockMutex(stateMutex);
@@ -606,7 +608,7 @@ static LRESULT CALLBACK winOutputProc(HWND hwnd, UINT message, WPARAM wparam, LP
             winClientCount++;
             log_info("Windows outputs: client registered");
         }
-        char state[2048];
+        char state[NET_STATE_SIZE];
         SDL_LockMutex(stateMutex);
         size_t len = buildState(state, sizeof(state));
         SDL_UnlockMutex(stateMutex);

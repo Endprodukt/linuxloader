@@ -231,7 +231,7 @@ gain nor cap: the board's 50 % applies, which the automatic `FFB_GAIN` makes up 
 
 **Lamps and outputs**: `LampStart` (`lamp0`), `LampHead` (`lamp1`), `LampBoost` (`lamp3`), `LampView1` (`lamp4`): Hummer
 Extreme, seen on a cabinet's test menu. `LampDriverL` (`lamp2`), `LampDriverR` (`lamp5`) and `LampLeader` (either):
-read in the game.
+read in the game. The other versions are assumed to have the same.
 
 **Known limits**:
 
@@ -538,8 +538,8 @@ Namco System ES1, 2009, NRN100, `exec/a.elf`, 1360x768. A motorbike race. It pla
 
 **Free play**: test menu, coin settings; kept in `save0` and `save1/testmode/testmode_coin.lua`, `FREE_PLAY`.
 
-**Lamps and outputs**: `LampView1` (`lamp0`), `LampTailA`, `LampTailB` (`lamp1`, `lamp2`), `LampMufflerWhite`,
-`LampMufflerBlue` (`lamp3`, `lamp4`).
+**Lamps and outputs**: `LampView1` (`lamp0`), `LampTailA`, `LampTailB` (`lamp1`, `lamp2`), `LampTailpipeWhite`,
+`LampTailpipeBlue` (`lamp3`, `lamp4`, the game's muffler lamp).
 
 **Known limits**:
 
@@ -752,7 +752,10 @@ quarter of the centring the game asks for.
 
 **Free play**: operator's menu, Pricing, Freeplay On; kept in `pmuser/adj/save/playerCost/freeplay.0.txt` to `.2.txt`.
 
-**Lamps and outputs**: by name alone, brightness 0 to 255: `LampStart`, `LampView1` to `LampView3`, `LampLeader`...
+**Lamps and outputs**: by name alone, those of the Deluxe cabinet the loader emulates: `LampStart`, `LampView1`,
+`LampTunes`, `LampLeader`, `LampMarquee`, `LampCamera`, `LampTailpipe`, `LampWheel1` to `LampWheel3`,
+`LampMoldingRed`, `LampMoldingGreenOrange`, `LampMoldingBlueYellow`, `LampTailLight`, `LampPuckOuter`,
+`LampPuckInner`. Each one is on from half its brightness, which goes under `brightStart`..., 0 to 255.
 
 **Known limits**:
 

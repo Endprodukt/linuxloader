@@ -359,7 +359,7 @@ void drawOutputsList()
                 lines.push_back({formatText("lamp%d", lamp.index), tr("0 or 1"), lamp.meaning,
                                  value(raw < 0 ? -1 : (raw >> (7 - lamp.index % 8)) & 1)});
     }
-    // The same lamps under names other tools read (netOutputs.c): "lamp2 or lamp5, Supermodel's name (BackForceFeeder)"
+    // The same lamps by their names (netOutputs.c), Supermodel's where it has them
     NetNamedLamp named[NET_NAMED_LAMPS_MAX];
     int namedValues[NET_NAMED_LAMPS_MAX];
     int namedCount = std::min(netOutputsNamedLamps(named, namedValues, NET_NAMED_LAMPS_MAX), NET_NAMED_LAMPS_MAX);
@@ -380,7 +380,7 @@ void drawOutputsList()
     int outputValues[NET_OUTPUTS_MAX];
     int outputCount = std::min(netOutputsNamed(outputNames, outputValues, NET_OUTPUTS_MAX), NET_OUTPUTS_MAX);
     for (int i = 0; i < outputCount; i++)
-        lines.push_back({outputNames[i], tr("brightness, 0 to 255"),
+        lines.push_back({outputNames[i], strncmp(outputNames[i], "bright", 6) == 0 ? tr("brightness, 0 to 255") : tr("0 or 1"),
                          tr("A cabinet lamp, named as the game's light test shows it"),
                          value(outputValues[i])});
     bool drive = data->gameGroup == GROUP_GAELCO || (data->gameGroup == GROUP_DEAD_HEAT && data->crc32 != NIRIN) ||

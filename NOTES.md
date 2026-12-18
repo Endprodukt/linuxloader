@@ -54,6 +54,23 @@ Work goes on the branch `dev/ffbedition`; `main` is not used for it.
 - A text shown to the user is written in English inside `tr()` or `N_()`, then translated in `lang/fr.po`.
 - A commit message says what changes for the user and why.
 
+### Name the outputs
+
+- `Lamp` + the use, in CamelCase. Supermodel's names where it has them (`LampStart`, `LampView1` to `LampView4`,
+  `LampLeader`), which BackForceFeeder knows; the others in the same style (`LampBoost`, `LampBrake`). Not MAME's
+  (`Start_lamp`).
+- The same use has the same name in every game: the nitro's lamp is `LampBoost`, the exhaust's `LampTailpipe`.
+- Then the place, the colour or the number: `LampRingTop`, `LampSideRed`, `LampView2`. `L` and `R` for a side of the
+  cabinet: `LampDriverL`; a direction button is `LampLeft`, `LampRight`.
+- What is not a lamp has no `Lamp`: `CoinMeter`.
+- The value is 0 or 1. The brightness, when it is sent, goes apart, 0 to 255: `brightStart`, `LampStart`'s
+  (Cruis'n Blast, whose lamps are on from half of it, so that a fading one flashes).
+- `RawLamps` and `lampN` (MAME's numbering) stay sent beside the names, unchanged: settings rely on them. A name once
+  released does not change either.
+- Name only what is known, from the game's output test or its code. Without a known use, take the test's own label
+  (`LampRed1`), or `LampCabinet1` for a lamp of the cabinet. The rest stays `lampN`.
+- The tables are in `netOutputs.c` (by name alone: `netOutputsSet`); list the names in the game's sheet in GAMES.md.
+
 ### Have the code reviewed before each commit
 
 - A separate session, which did not write the code, reads the whole diff. It is given the diff and the

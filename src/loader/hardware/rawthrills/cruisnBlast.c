@@ -145,7 +145,8 @@ static int coinPulse(CoinPulse *p, int count)
 // gLampVals, which Lamp_Set fills and turns into the lamp board's channels of the cabinet's kind (gCabinetType). Many
 // fade up and down, the wheel's chase: read once a frame in the game's thread (Wheel_Set's call, where they are
 // settled: the chase clears the wheel's lamps and lights one again each frame, which the I/O thread caught half way),
-// only those the cabinet has, by their light test's names, their brightness 0..255
+// only those the cabinet has, by their light test's names: LampStart 0 or 1, on from half its brightness so that a
+// fading lamp flashes, and brightStart, its brightness 0..255
 #define CB_CABINET_TYPE 0x09c52cec // int32: gCabinetType
 #define CB_LAMP_VALUES 0x08ac3040  // 38 floats: gLampVals
 
@@ -181,6 +182,10 @@ static uint64_t cabinetLamps(int type)
 
 static void lampsSend(void)
 {
+    static char brightNames[37][32]; // netOutputsSet keeps the pointers
+    if (!brightNames[0][0])
+        for (int i = 0; i < 37; i++)
+            snprintf(brightNames[i], sizeof(brightNames[i]), "bright%s", lampNames[i] + 4);
     uint64_t lamps = cabinetLamps(*(volatile int32_t *)(uintptr_t)CB_CABINET_TYPE);
     const volatile float *values = (const volatile float *)(uintptr_t)CB_LAMP_VALUES;
     for (int i = 0; i < 37; i++)
@@ -189,7 +194,8 @@ static void lampsSend(void)
             continue;
         float value = values[i];
         int brightness = value > 0.0f ? (value < 1.0f ? (int)(value * 255.0f + 0.5f) : 255) : 0;
-        netOutputsSet(lampNames[i], brightness);
+        netOutputsSet(lampNames[i], brightness >= 128);
+        netOutputsSet(brightNames[i], brightness);
     }
 }
 
