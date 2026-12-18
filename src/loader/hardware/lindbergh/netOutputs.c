@@ -100,6 +100,12 @@ static bool windowsMode = false; // the running sender is the Windows one (OUTPU
 static uint8_t gpo[NET_GPO_BYTES];
 static bool gpoKnown[NET_GPO_BYTES];
 static int lastDrive = -1;
+static struct
+{
+    const char *name;
+    int value;
+} outputs[NET_OUTPUTS_MAX]; // netOutputsSet's, in the order first sent
+static int outputCount = 0;
 static bool servoSeen = false; // servo board frames sent (netOutputsServo)
 static int servoTorque = 0x80; // their last torque (84), 0x80 for none
 static int servoSine = 0;      // their last sine amplitude (85), 0 for none
@@ -223,6 +229,13 @@ static size_t buildState(char *buf, size_t size)
         if (value < 0)
             continue;
         written = formatLine(buf + len, size - len, namedLamps[i].name, value);
+        if (written > 0)
+            len += (size_t)written;
+    }
+
+    for (int i = 0; i < outputCount && len < size; i++)
+    {
+        written = formatLine(buf + len, size - len, outputs[i].name, outputs[i].value);
         if (written > 0)
             len += (size_t)written;
     }
@@ -920,6 +933,44 @@ int netOutputsGpo(int byteIndex)
     int value = gpoKnown[byteIndex] ? gpo[byteIndex] : -1;
     SDL_UnlockMutex(stateMutex);
     return value;
+}
+
+void netOutputsSet(const char *name, int value)
+{
+    if (!stateMutex || !name)
+        return;
+    SDL_LockMutex(stateMutex);
+    int i = 0;
+    while (i < outputCount && strcmp(outputs[i].name, name) != 0)
+        i++;
+    if (i == outputCount && outputCount < NET_OUTPUTS_MAX)
+    {
+        outputs[outputCount].name = name;
+        outputs[outputCount].value = value + 1; // a change, sent below
+        outputCount++;
+    }
+    if (i < outputCount && outputs[i].value != value)
+    {
+        outputs[i].value = value;
+        if (running)
+            pendingLine(name, value);
+    }
+    SDL_UnlockMutex(stateMutex);
+}
+
+int netOutputsNamed(const char **names, int *values, int max)
+{
+    if (!stateMutex)
+        return 0;
+    SDL_LockMutex(stateMutex);
+    for (int i = 0; i < outputCount && i < max; i++)
+    {
+        names[i] = outputs[i].name;
+        values[i] = outputs[i].value;
+    }
+    int count = outputCount;
+    SDL_UnlockMutex(stateMutex);
+    return count;
 }
 
 int netOutputsLastDrive(void)
