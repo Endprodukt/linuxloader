@@ -445,6 +445,7 @@ int main(int argc, char *argv[], char *envp[])
     // arguments of the game.
     static std::vector<char *> args;
     int agentMode = 0;
+    bool agentDevices = false;
     const int rawArgc = argc; // as given, for the programs segabootSupervise starts
     char **const rawArgv = argv;
     for (int i = 0; i < argc; i++)
@@ -453,6 +454,8 @@ int main(int argc, char *argv[], char *envp[])
             agentMode = 1;
         else if (strcmp(argv[i], "--agent-show") == 0)
             agentMode = 2;
+        else if (strcmp(argv[i], "--agent-inputs") == 0)
+            agentDevices = true;
         else if (strcmp(argv[i], "--segaboot-child") == 0)
             s_segabootChild = true;
         else if (strncmp(argv[i], "--write-dir=", 12) == 0)
@@ -471,7 +474,7 @@ int main(int argc, char *argv[], char *envp[])
             args.push_back(argv[i]);
     }
     if (agentMode)
-        agentInit(agentMode == 2);
+        agentInit(agentMode == 2, agentDevices);
     // Output into a pipe (LOG_FILE's, log/logFile.c, or a front end's): each line through it at once, as on a console,
     // and none lost when the game crashes. Not the agent's, its answers flushed by the agent
     else if (GetFileType(GetStdHandle(STD_OUTPUT_HANDLE)) == FILE_TYPE_PIPE)

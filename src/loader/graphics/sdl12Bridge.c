@@ -184,7 +184,7 @@ uint8_t *sdl12GetKeyState(int *numkeys)
     static uint8_t keys[KEY_LAST];
     memset(keys, 0, sizeof(keys));
     int count = 0;
-    const bool *state = agentActive() ? NULL : SDL_GetKeyboardState(&count);
+    const bool *state = agentBlocksInputs() ? NULL : SDL_GetKeyboardState(&count);
     for (int scancode = 0; state && scancode < count; scancode++)
     {
         if (!state[scancode])

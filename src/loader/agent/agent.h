@@ -9,9 +9,12 @@ extern "C" {
 
 // --agent / --agent-show: the game driven over stdin/stdout by another program, a test or a learning agent, frame
 // by frame, in the protocol of sm2-emu's and Supermodel's agent modes (agent.c has it). --agent: no window shown,
-// no pacing, no device touched. --agent-show: the same, the game in its window at its own pace.
-void agentInit(int show);
+// no pacing, no device touched. --agent-show: the same, the game in its window at its own pace. With --agent-inputs
+// as well: the keyboard and the controllers read as in a normal run, on top of the agent's holds, and the force
+// feedback sent to the wheel (a test bench: what the game gets from a vJoy wheel, read by `get`).
+void agentInit(int show, int devices);
 int agentActive(void);
+int agentBlocksInputs(void); // the agent mode without --agent-inputs: keyboard and controllers not read
 int agentHidden(void);
 
 // Each frame of the game, its picture drawn in the framebuffer `fbo` of width x height: the agent's commands are

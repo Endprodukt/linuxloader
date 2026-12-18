@@ -645,7 +645,7 @@ void pollEvents()
     while (SDL_PollEvent(&event))
     {
         // The agent mode: the inputs are the agent's holds; keyboard, mouse and controllers are not read
-        if (agentActive() && event.type >= SDL_EVENT_KEY_DOWN && event.type < SDL_EVENT_FINGER_DOWN)
+        if (agentBlocksInputs() && event.type >= SDL_EVENT_KEY_DOWN && event.type < SDL_EVENT_FINGER_DOWN)
             continue;
 #ifdef _WIN32
         if (guiOverlayProcessEvent(&event))
@@ -742,7 +742,7 @@ void pollEvents()
     {
         if (gGrp == GROUP_HOD4 || gGrp == GROUP_HOD4_TEST)
             updateGunShake();
-        if (!agentActive()) // built from the controllers' axes, which would undo the agent's holds
+        if (!agentBlocksInputs()) // built from the controllers' axes, which would undo the agent's holds
             updateCombinedAxes();
         realCardPoll(); // a real card held to the PC's reader: inserted as the card key does
         processChangedActions();

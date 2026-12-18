@@ -20,11 +20,13 @@ class AgentError(RuntimeError):
 
 
 class LLAgent:
-    def __init__(self, exe, elf, show=False, config=None, cwd=None, log=None, extra_args=()):
+    def __init__(self, exe, elf, show=False, config=None, cwd=None, log=None, extra_args=(), inputs=False):
         """Start the loader in agent mode. cwd: the folder it runs in (the exe's by default), where controls.ini and
-        linuxloader.ini are looked for. log: a file for the game's output (stderr), os.devnull by default."""
+        linuxloader.ini are looked for. log: a file for the game's output (stderr), os.devnull by default. inputs:
+        --agent-inputs, the keyboard and the controllers read as in a normal run and the force feedback sent to the
+        wheel, so that get() tells what the game gets from a real or vJoy wheel."""
         exe = os.path.abspath(exe)
-        args = [exe, "--agent-show" if show else "--agent"]
+        args = [exe, "--agent-show" if show else "--agent"] + (["--agent-inputs"] if inputs else [])
         if config:
             args += ["-c", os.path.abspath(config)]
         args += list(extra_args) + [os.path.abspath(elf)]

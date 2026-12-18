@@ -236,6 +236,17 @@ static size_t buildState(char *buf, size_t size)
     return len < size ? len : size;
 }
 
+size_t netOutputsState(char *buf, size_t size)
+{
+    if (!stateMutex || size == 0)
+        return 0;
+    SDL_LockMutex(stateMutex);
+    size_t len = buildState(buf, size - 1);
+    SDL_UnlockMutex(stateMutex);
+    buf[len] = '\0';
+    return len;
+}
+
 static void closeClient(NetClient *client)
 {
     if (client->socket != NET_INVALID_SOCKET)

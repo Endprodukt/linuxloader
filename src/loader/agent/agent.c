@@ -1,7 +1,9 @@
 // The agent mode: the game driven over stdin/stdout by another program, frame by frame. One command a line on
 // stdin, one answer on stdout; the game's own output goes to stderr. Once the game draws its first frame:
-// "ready GAME W H" (the picture's size). The commands are those of sm2-emu's and Supermodel's agent modes, so one
-// client drives the three; what native code cannot do is answered "err".
+// "ready GAME W H" (the picture's size). The keyboard and the controllers are not read and the wheel gets no force,
+// unless --agent-inputs is given too: then they are, on top of the holds, so `get` tells what a wheel gives the game.
+// The commands are those of sm2-emu's and Supermodel's agent modes, so one client drives the three; what native code
+// cannot do is answered "err".
 //
 //   step [N]
 //       Run N frames (1 without N) with the holds as they are. Answer: "ok FRAME", then every byte written to the
@@ -22,7 +24,8 @@
 //   ffb
 //       The force feedback since the last `ffb`, from the drive board model: "ffb N", then N lines
 //       "FRAME Steering EFFECT FORCE", EFFECT constant, selfcenter (the spring), damper or vibrate (the sine), FORCE
-//       -1..1 of the device's range, a constant > 0 pushing left; centre, the spring's centre, -1 (left) .. 1. A line each time an effect changes.
+//       -1..1 of the device's range, a constant > 0 pushing left; centre, the spring's centre, 1 (left) .. -1, as the
+//       steering. A line each time an effect changes.
 //   servo on|off / servo
 //       Record the frames the game writes to the drive board, or read them since the last `servo`: "servo N", then N
 //       lines "FRAME B0 B1 B2 B3" in hex.
@@ -39,8 +42,9 @@
 //       The game's memory at ADDRESS (hex): its program runs at its own addresses, 08048000 and up. Answer:
 //       "mem LENGTH" (0 when unreadable), a new line, then the bytes.
 //   tel [KEY,KEY...]
-//       The telemetry, one JSON line: frame, rate, the game, its inputs (switches, analogue channels, coins), the
-//       force feedback; with KEYs, only those keys.
+//       The telemetry, one JSON line: frame, fps, game, title, switches, analog, coins (JVS), inputs (every input by
+//       its name in `inputs`: the value `get` gives), outputs (the network outputs' last values by their names, even
+//       with the server off; null for one the game has not sent yet), ffb; with KEYs, only those keys. The keys are those of windowsloader's agent mode too.
 //   perf [N]
 //       Run N frames (600): "perf frames N wall MS ms/frame".
 //   menu outputs on|off
@@ -80,6 +84,7 @@
 #include "../graphics/overlayMsgs.h"
 #include "../hardware/lindbergh/forceFeedback.h"
 #include "../hardware/lindbergh/jvs.h"
+#include "../hardware/lindbergh/netOutputs.h"
 #include "../input/sdlInput.h"
 #ifdef _WIN32
 #include "../gui/gui.h"
@@ -589,9 +594,39 @@ static bool wanted(const char *keys, const char *key)
     return false;
 }
 
+typedef struct
+{
+    char *json;
+    size_t *n;
+    size_t size;
+    bool first;
+} TelList;
+
+static void telAdd(TelList *list, const char *name, int value)
+{
+    *list->n += (size_t)snprintf(list->json + *list->n, list->size - *list->n, "%s\"%s\":%d", list->first ? "" : ",",
+                                 name, value);
+    list->first = false;
+}
+
+static void telNull(TelList *list, const char *name)
+{
+    *list->n += (size_t)snprintf(list->json + *list->n, list->size - *list->n, "%s\"%s\":null", list->first ? "" : ",", name);
+    list->first = false;
+}
+
+static void telInput(const char *name, AgentInputKind kind, void *context)
+{
+    (void)kind;
+    int player, action;
+    AgentInputKind found;
+    if (sdlInputAgentFind(name, &player, &action, &found))
+        telAdd((TelList *)context, name, sdlInputAgentGet(player, action));
+}
+
 static void commandTel(const char *keys)
 {
-    char json[4096];
+    static char json[32768];
     size_t n = 0;
     JVSIO *io = getJVSIO();
     EmulatorConfig *config = getConfig();
@@ -618,6 +653,51 @@ static void commandTel(const char *keys)
     }
     if (KEY("coins"))
         ADD("[%d,%d]", io->state.coinCount[0], io->state.coinCount[1]);
+    if (KEY("inputs"))
+    {
+        TelList list = {json, &n, sizeof(json), true};
+        ADD("{");
+        int player, action;
+        AgentInputKind kind;
+        if (sdlInputAgentFind("Steer", &player, &action, &kind))
+            telAdd(&list, "Steering", sdlInputAgentGet(player, action));
+        if (sdlInputAgentFind("Gas", &player, &action, &kind))
+            telAdd(&list, "Accelerator", sdlInputAgentGet(player, action));
+        sdlInputAgentList(telInput, &list);
+        ADD("}");
+    }
+    if (KEY("outputs"))
+    {
+        static char state[8192];
+        TelList list = {json, &n, sizeof(json), true};
+        ADD("{");
+        netOutputsState(state, sizeof(state));
+        for (char *line = state, *end; *line; line = end + 1)
+        {
+            end = strchr(line, '\r');
+            if (!end)
+                break;
+            *end = '\0';
+            char *equals = strstr(line, " = ");
+            if (equals && strncmp(line, "mame_", 5) != 0)
+            {
+                *equals = '\0';
+                telAdd(&list, line, atoi(equals + 3));
+            }
+        }
+        // What the game has not sent yet: null, as windowsloader gives it ("not received", not "off")
+        if (netOutputsGpo(0) < 0)
+            telNull(&list, "RawLamps");
+        NetNamedLamp lamps[16];
+        int values[16];
+        int count = netOutputsNamedLamps(lamps, values, 16);
+        for (int i = 0; i < count && i < 16; i++)
+            if (values[i] < 0)
+                telNull(&list, lamps[i].name);
+        if (netOutputsLastDrive() < 0)
+            telNull(&list, "RawDrive");
+        ADD("}");
+    }
     float effects[5];
     if (KEY("ffb"))
     {
@@ -887,10 +967,13 @@ void agentFrame(unsigned int fbo, int width, int height)
     processChangedActions(); // the holds reach the game in the frame that starts
 }
 
-void agentInit(int show)
+static int devices = 0; // --agent-inputs
+
+void agentInit(int show, int useDevices)
 {
     active = 1;
     shown = show;
+    devices = useDevices;
     // The answers on the process's stdout; the game and the loader print to stderr
 #ifdef _WIN32
     int protocol = _dup(_fileno(stdout));
@@ -917,6 +1000,11 @@ void agentInit(int show)
 int agentActive(void)
 {
     return active;
+}
+
+int agentBlocksInputs(void)
+{
+    return active && !devices;
 }
 
 int agentHidden(void)
