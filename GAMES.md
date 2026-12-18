@@ -35,7 +35,8 @@ The sheets describe release 3.0.15 -24 (17 December 2026).
   already exists in the write folder: save the test menu once first.
 - **Lamps and outputs**: the names sent by the outputs (`[Outputs]` of `linuxloader.ini`). `RawLamps` is the first
   byte of the game's outputs, `RawLamps1` the second, and so on; `lamp0` is bit 7 of `RawLamps`, `lamp7` its bit 0,
-  `lamp8` bit 7 of `RawLamps1`. `RawDrive` carries the servo board's commands.
+  `lamp8` bit 7 of `RawLamps1`. `RawDrive` carries the servo board's commands. The lamps
+  known are also sent by name, the same in every game: `LampStart`, `LampView1`, `LampBoost`, `LampBrake`...
 - **Not listened to**: most tests were run without speakers. Sound is said to be checked only where a sheet says so.
 
 ## The games
@@ -228,8 +229,9 @@ gain nor cap: the board's 50 % applies, which the automatic `FFB_GAIN` makes up 
 - The other versions are given the `IP_CAB` addresses too, but their link was not tried, and `LINK_ID` is not
   written for them.
 
-**Lamps and outputs**: `RawLamps`; `lamp0` Start, `lamp1` Head, `lamp3` Boost, `lamp4` View change (Hummer Extreme,
-seen on a cabinet's test menu).
+**Lamps and outputs**: `LampStart` (`lamp0`), `LampHead` (`lamp1`), `LampBoost` (`lamp3`), `LampView1` (`lamp4`): Hummer
+Extreme, seen on a cabinet's test menu. `LampDriverL` (`lamp2`), `LampDriverR` (`lamp5`) and `LampLeader` (either):
+read in the game.
 
 **Known limits**:
 
@@ -264,7 +266,8 @@ did not reach a shared race.
 - To race together: Start, then MULTI-PLAYER (wheel to the left) and the accelerator; the others have 10 seconds to
   press Start on "JOIN NOW!".
 
-**Lamps and outputs**: `RawLamps`, the JVS outputs as the game sends them; which is which was not looked at.
+**Lamps and outputs**: `LampStart` (`lamp0`), `LampBoost` (`lamp3`), `LampView1` (`lamp4`), `LampBlue1` (`lamp6`),
+`LampRed1` (`lamp7`), `LampBlue2` (`lamp8`), `LampRed2` (`lamp9`).
 
 **Known limits**: white roads and cars on an Intel HD 4600 were corrected in -19 and the correction confirmed on that
 card. AMD was not tried.
@@ -298,7 +301,9 @@ Lindbergh Yellow, 2008, DVP-0060, `dsr` (CRC-32 `089D6051`), 640x480. It plays: 
   running: more would most likely make the game wait forever.
 - By hand: test menu, LINK SETTING.
 
-**Lamps and outputs**: `RawLamps`; which is which was not looked at.
+**Lamps and outputs**: `LampStart` (`lamp0`), `LampView1` (`lamp4`), and in red, green and blue: `LampBoostRed`,
+`LampBoostGreen`, `LampBoostBlue` (`lamp3`, `1`, `2`), `LampSideRed`... (`lamp10`, `11`, `12`), `LampSpeakerRed`...
+(`lamp6`, `7`, `8`).
 
 ### Initial D Arcade Stage 4 Export (`id4-exp-rev-b`, `-c`, `-d`)
 
@@ -339,7 +344,8 @@ stopped at the choice of the car.
 - By hand: test menu, GAME ASSIGNMENTS, SEAT NUMBER 1P and 2P. `ID_SEAT` (`S`, `1` or `2`) replaces that setting.
 - To race together: at the choice of the mode, Down twice (In-store Battle), then Start, on both cabinets.
 
-**Lamps and outputs**: `RawLamps`; which is which was not looked at.
+**Lamps and outputs**: `LampStart` (`lamp0`), `LampView1` (`lamp1`), `LampUp` (`lamp6`), `LampDown` (`lamp7`),
+`LampLeft` (`lamp8`), `LampRight` (`lamp9`).
 
 **Known limits**: the black spots that fly over the road are dead leaves, part of the game.
 
@@ -387,7 +393,8 @@ with -21, stopped at the choice of the car.
   GAME ASSIGNMENTS, SERVER BOX, then SEAT NUMBER A1 and A2.
 - To race together: at the choice of the mode, Down twice (店内対戦, in-store battle), then Start, on both.
 
-**Lamps and outputs**: `RawLamps`; which is which was not looked at.
+**Lamps and outputs**: `LampStart` (`lamp0`), `LampView1` (`lamp1`), `LampUp` (`lamp6`), `LampDown` (`lamp7`),
+`LampLeft` (`lamp8`), `LampRight` (`lamp9`).
 
 ### Harley-Davidson: King of the Road (`harley`)
 
@@ -447,9 +454,8 @@ again with -21; three copies on one PC show "LINKED= 3".
 - By hand: test menu, GAME OPTIONS: PCB ID, TOTAL MACHINES (the same everywhere), NET GROUP (the third number of the
   PCs' addresses: 1 for 192.168.1.x).
 
-**Lamps and outputs**: `lamp0` View, `lamp1` Nitro, `lamp2` PinKey, `lamp3` SheetKey, `lamp4` RingTopKey, `lamp5`
-RingCenterKey,
-`lamp6` RingBottomKey (the game's own names).
+**Lamps and outputs**: `LampView1` (`lamp0`), `LampBoost` (`lamp1`, the nitro), `LampKeypad` (`lamp2`), `LampSeat`
+(`lamp3`), `LampRingTop`, `LampRingCenter`, `LampRingBottom` (`lamp4` to `lamp6`).
 
 **Known limits**: 52 to 57 frames per second in places on the test cabinets; some cars look darker on Intel graphics.
 
@@ -464,7 +470,7 @@ Namco System ES1, 2011, "US DRIVE" rev. 8807, `a.elf`, 1360x768. Dead Heat's eng
 | `STEREO_3D` | `true` / `false` (`false`) | For the cabinet's 3D monitor: each eye on every other line. Otherwise the game is drawn in 2D. |
 
 **Controls, force feedback, lamps and outputs**: as Dead Heat, and the cabinet's 2D/3D button: `MusicChange`, its lamp
-`lamp7`. The button has no effect on the picture while `STEREO_3D` is `false`.
+`Lamp3D` (`lamp7`). The button has no effect on the picture while `STEREO_3D` is `false`.
 
 **Link**: up to 4, settings as Dead Heat; its NET GROUP can stay as it is. Proven (1 November 2026); not confirmed
 again with -21.
@@ -501,7 +507,8 @@ It has no gears.
 
 **Free play**: test menu, COIN OPTIONS, FREE PLAY; kept in `save0` and `save1/testmode/coin.bin`.
 
-**Lamps and outputs**: `lamp0` View, `lamp1` Nitro, `lamp2` to `lamp7` without names in the game.
+**Lamps and outputs**: `LampView1` (`lamp0`), `LampBoost` (`lamp1`, the nitro), `lamp2` to `lamp7` without
+names in the game.
 
 **Known limits**: its camera is not emulated: no photos.
 
@@ -531,8 +538,8 @@ Namco System ES1, 2009, NRN100, `exec/a.elf`, 1360x768. A motorbike race. It pla
 
 **Free play**: test menu, coin settings; kept in `save0` and `save1/testmode/testmode_coin.lua`, `FREE_PLAY`.
 
-**Lamps and outputs**: `lamp0` View, `lamp1` and `lamp2` the tail lamps A and B, `lamp3` the muffler in white, `lamp4`
-in blue.
+**Lamps and outputs**: `LampView1` (`lamp0`), `LampTailA`, `LampTailB` (`lamp1`, `lamp2`), `LampMufflerWhite`,
+`LampMufflerBlue` (`lamp3`, `lamp4`).
 
 **Known limits**:
 
@@ -580,7 +587,7 @@ was started.
 
 **Free play**: `FreePlay = 1` in `tmp/data/testmode.lua` (3DX+: `tmp/data/etc/testmode.lua`, the same key).
 
-**Lamps and outputs**: `lamp0` View, `lamp1` Intrude.
+**Lamps and outputs**: `LampView1` (`lamp0`), `LampIntrude` (`lamp1`).
 
 ### Wangan Midnight Maximum Tune 3DX+ (`mt3dx`)
 
@@ -636,8 +643,8 @@ Gaelco PC, 2005, `car`, 720x540. It plays, alone and linked.
 
 **Free play**: `switch.bin`, byte 80, behind the sum at 0x0C (byte 40: the credits to start). Test menu: the paddles move, the accelerator enters.
 
-**Lamps and outputs**: `lamp5` and `lamp6` are the cabinet's lamps; `lamp7` is the coin meter and `lamp4` the
-sound's mute.
+**Lamps and outputs**: `LampStart` (`lamp6`), `LampView1` (`lamp5`), `CoinMeter` (`lamp7`), read in the game; `lamp4`
+is the sound's mute.
 
 **Known limits**: the moving seat is not emulated. "Control de produccion", a factory screen of the test menu, closes
 the game.
@@ -667,9 +674,9 @@ addresses. No `LINK = AUTO`.
 
 **Free play**: `switch.bin`, byte 48 (byte 52: the language, 0 English, 1 Spanish). Start held half a second goes down.
 
-**Lamps and outputs**: `lamp4` to `lamp7`, and `lamp8`, `lamp12` and `lamp13`, are the cabinet's lamps; `lamp2` is
-the platform's
-security, `lamp10` the coin meter and `lamp15` the sound's mute.
+**Lamps and outputs**: `LampStart` (`lamp8`), `LampView1` (`lamp13`), `LampBrake` (`lamp12`), `LampRing1` to `LampRing4`
+(`lamp7` to `lamp4`), `CoinMeter` (`lamp10`), read in the game; `lamp2` is the platform's security, `lamp15` the
+sound's mute.
 
 **Known limits**: the moving platform is not emulated. 48 to 57 frames per second on an Intel HD 4600.
 
@@ -699,7 +706,8 @@ Gaelco PC, 2003, `gameport`, 640x480. It plays, alone and linked.
 
 **Free play**: `switch.bin`, byte 40, behind the sum at 0x0C (the bytes from 16 on, each one signed).
 
-**Lamps and outputs**: `lamp8` is the siren button's, `lamp12` and `lamp13` the cabinet's; `lamp10` is the coin meter.
+**Lamps and outputs**: `LampStart` (`lamp8`, the siren button's), `LampCabinet1` (`lamp13`), `LampCabinet2` (`lamp12`),
+`CoinMeter` (`lamp10`), read in the game.
 
 **Known limits**: the moving seat is not emulated, and the loader keeps the motion system off: the game stopped on
 "MOTION SYSTEM ERROR!" otherwise (before -17).
@@ -744,7 +752,7 @@ quarter of the centring the game asks for.
 
 **Free play**: operator's menu, Pricing, Freeplay On; kept in `pmuser/adj/save/playerCost/freeplay.0.txt` to `.2.txt`.
 
-**Lamps and outputs**: none sent.
+**Lamps and outputs**: by name alone, brightness 0 to 255: `LampStart`, `LampView1` to `LampView3`, `LampLeader`...
 
 **Known limits**:
 

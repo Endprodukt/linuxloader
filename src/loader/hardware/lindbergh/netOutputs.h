@@ -59,6 +59,7 @@ typedef struct
     const char *name;
     int outputs[2];
 } NetNamedLamp;
+#define NET_NAMED_LAMPS_MAX 16 // the longest table's
 // The game's: their count, at most max copied, each one's value now in values (-1 while the game gave none)
 int netOutputsNamedLamps(NetNamedLamp *lamps, int *values, int max);
 

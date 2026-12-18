@@ -169,17 +169,65 @@ static void lampName(int byteIndex, int bit, char *name, size_t size)
     SDL_snprintf(name, size, "lamp%d", byteIndex * 8 + (7 - bit));
 }
 
-// The lamps a game's module knows, also sent under the names other tools read: Supermodel's (LampStart, LampView1,
-// LampLeader, which BackForceFeeder's scripts place where a Model 2/3 cabinet has them), and explicit ones. RawLamps
-// and lampN stay the JVS outputs as they are (a cabinet wired as the original), a mapping made on them is kept
+// The lamps known, also sent under their names: Supermodel's for those it has (LampStart, LampView1, LampLeader, which
+// BackForceFeeder's scripts place where a Model 2/3 cabinet has them), then the same name for the same use in every
+// game (LampBoost for the nitro too). RawLamps and lampN stay the outputs as they are (a cabinet wired as the
+// original), a mapping made on them is kept. Read in the games' output tests, but for the notes below
+// LampLeader: either driver's
 static const NetNamedLamp outrunLamps[] = {
-    {"LampStart", {0, -1}},  // OutRun 2's Start lamp
-    {"LampView1", {4, -1}},  // its View change lamp
-    {"LampLeader", {2, 5}},  // either of its driver lamps
-    {"LampDriverL", {2, -1}}, // Driver lamp L
-    {"LampDriverR", {5, -1}}, // Driver lamp R
+    {"LampStart", {0, -1}},   {"LampView1", {4, -1}},   {"LampLeader", {2, 5}},
+    {"LampDriverL", {2, -1}}, {"LampDriverR", {5, -1}},
 };
-#define NET_NAMED_LAMPS_MAX 8 // the longest table's
+// The drivers' read in clMenuLED::setLampBit
+static const NetNamedLamp hummerLamps[] = {
+    {"LampStart", {0, -1}},   {"LampView1", {4, -1}}, {"LampBoost", {3, -1}},
+    {"LampHead", {1, -1}},    {"LampLeader", {2, 5}}, {"LampDriverL", {2, -1}},
+    {"LampDriverR", {5, -1}},
+};
+static const NetNamedLamp raceTvLamps[] = {
+    {"LampStart", {0, -1}}, {"LampView1", {4, -1}}, {"LampBoost", {3, -1}}, {"LampRed1", {7, -1}},
+    {"LampRed2", {9, -1}},  {"LampBlue1", {6, -1}}, {"LampBlue2", {8, -1}},
+};
+static const NetNamedLamp rTunedLamps[] = {
+    {"LampStart", {0, -1}},      {"LampView1", {4, -1}},        {"LampBoostRed", {3, -1}},    {"LampBoostGreen", {1, -1}},
+    {"LampBoostBlue", {2, -1}},  {"LampSideRed", {10, -1}},     {"LampSideGreen", {11, -1}},  {"LampSideBlue", {12, -1}},
+    {"LampSpeakerRed", {6, -1}}, {"LampSpeakerGreen", {7, -1}}, {"LampSpeakerBlue", {8, -1}},
+};
+static const NetNamedLamp initialDLamps[] = {
+    {"LampStart", {0, -1}}, {"LampView1", {1, -1}}, {"LampUp", {6, -1}},
+    {"LampDown", {7, -1}},  {"LampLeft", {8, -1}},  {"LampRight", {9, -1}},
+};
+// Namco's, in the order deadHeatIo.c gives them; Nitro is LampBoost, SheetKey LampSeat, PinKey LampKeypad
+static const NetNamedLamp deadHeatLamps[] = {
+    {"LampView1", {0, -1}},   {"LampBoost", {1, -1}},      {"LampKeypad", {2, -1}},     {"LampSeat", {3, -1}},
+    {"LampRingTop", {4, -1}}, {"LampRingCenter", {5, -1}}, {"LampRingBottom", {6, -1}}, {"Lamp3D", {7, -1}},
+};
+static const NetNamedLamp nirinLamps[] = {
+    {"LampView1", {0, -1}}, {"LampTailA", {1, -1}}, {"LampTailB", {2, -1}},
+    {"LampMufflerWhite", {3, -1}}, {"LampMufflerBlue", {4, -1}},
+};
+static const NetNamedLamp maximumTuneLamps[] = {
+    {"LampView1", {0, -1}},
+    {"LampIntrude", {1, -1}},
+};
+// Gaelco's, read in the games' code: Ring Riders' I/O test, its brake's (efectoManillar) and its ring's
+// (enableLucesCorona); Tokyo Cop's siren button, which blinks for Start (PintaCoins); Championship Tuning Race's
+// blinks at each choice (Start), the other stays lit in a race (View)
+static const NetNamedLamp ringRidersLamps[] = {
+    {"LampStart", {8, -1}}, {"LampView1", {13, -1}}, {"LampBrake", {12, -1}}, {"LampRing1", {7, -1}},
+    {"LampRing2", {6, -1}}, {"LampRing3", {5, -1}},  {"LampRing4", {4, -1}},  {"CoinMeter", {10, -1}},
+};
+static const NetNamedLamp tokyoCopLamps[] = {
+    {"LampStart", {8, -1}},
+    {"LampCabinet1", {13, -1}},
+    {"LampCabinet2", {12, -1}},
+    {"CoinMeter", {10, -1}},
+};
+static const NetNamedLamp tuningRaceLamps[] = {
+    {"LampStart", {6, -1}},
+    {"LampView1", {5, -1}},
+    {"CoinMeter", {7, -1}},
+};
 static const NetNamedLamp *namedLamps = NULL;
 static int namedLampCount = 0;
 
@@ -808,18 +856,80 @@ static void stopServer(void)
     log_warn(windowsMode ? "Windows outputs: stopped" : "Network outputs: stopped");
 }
 
+#define USE_LAMPS(table)                                                                                               \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        SDL_COMPILE_TIME_ASSERT(table, SDL_arraysize(table) <= NET_NAMED_LAMPS_MAX);                                   \
+        namedLamps = table;                                                                                            \
+        namedLampCount = (int)SDL_arraysize(table);                                                                    \
+    } while (0)
+
+static void selectNamedLamps(const EmulatorConfig *config)
+{
+    switch (config->crc32)
+    {
+        case SEGA_RACE_TV_SBPF:
+            USE_LAMPS(raceTvLamps);
+            return;
+        case R_TUNED_SBQW:
+            USE_LAMPS(rTunedLamps);
+            return;
+        case MAXIMUM_HEAT_3D:
+            USE_LAMPS(deadHeatLamps);
+            return;
+        case DEAD_HEAT_US: // no 2D/3D button
+            USE_LAMPS(deadHeatLamps);
+            namedLampCount = 7;
+            return;
+        case DEAD_HEAT_RIDERS: // the others without names in the game
+            USE_LAMPS(deadHeatLamps);
+            namedLampCount = 2;
+            return;
+        case NIRIN:
+            USE_LAMPS(nirinLamps);
+            return;
+        case WANGAN_MIDNIGHT_MT3:
+        case WANGAN_MIDNIGHT_MT3DX:
+            USE_LAMPS(maximumTuneLamps);
+            return;
+        case RING_RIDERS:
+            USE_LAMPS(ringRidersLamps);
+            return;
+        case TOKYO_COP:
+            USE_LAMPS(tokyoCopLamps);
+            return;
+        case GAELCO_TUNING_RACE:
+            USE_LAMPS(tuningRaceLamps);
+            return;
+        default:
+            break;
+    }
+    switch (config->gameGroup)
+    {
+        case GROUP_OUTRUN:
+        case GROUP_OUTRUN_TEST:
+            USE_LAMPS(outrunLamps);
+            break;
+        case GROUP_HUMMER:
+            USE_LAMPS(hummerLamps);
+            break;
+        case GROUP_ID4_EXP:
+        case GROUP_ID4_JAP:
+        case GROUP_ID5:
+            USE_LAMPS(initialDLamps);
+            break;
+        default:
+            break;
+    }
+}
+
 void netOutputsInit(void)
 {
     EmulatorConfig *config = getConfig();
     if (!stateMutex)
         stateMutex = SDL_CreateMutex();
     SDL_snprintf(gameName, sizeof(gameName), "%s", config->gameShortTitle ? config->gameShortTitle : "lindbergh");
-    if (config->gameGroup == GROUP_OUTRUN || config->gameGroup == GROUP_OUTRUN_TEST)
-    {
-        namedLamps = outrunLamps;
-        namedLampCount = (int)(sizeof(outrunLamps) / sizeof(outrunLamps[0]));
-    }
-    SDL_COMPILE_TIME_ASSERT(namedLamps, sizeof(outrunLamps) / sizeof(outrunLamps[0]) <= NET_NAMED_LAMPS_MAX);
+    selectNamedLamps(config);
     if (config->outputsNetwork)
         netOutputsEnable(true);
 }

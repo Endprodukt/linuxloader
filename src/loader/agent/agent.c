@@ -688,10 +688,10 @@ static void commandTel(const char *keys)
         // What the game has not sent yet: null, as windowsloader gives it ("not received", not "off")
         if (netOutputsGpo(0) < 0)
             telNull(&list, "RawLamps");
-        NetNamedLamp lamps[16];
-        int values[16];
-        int count = netOutputsNamedLamps(lamps, values, 16);
-        for (int i = 0; i < count && i < 16; i++)
+        NetNamedLamp lamps[NET_NAMED_LAMPS_MAX];
+        int values[NET_NAMED_LAMPS_MAX];
+        int count = netOutputsNamedLamps(lamps, values, NET_NAMED_LAMPS_MAX);
+        for (int i = 0; i < count; i++)
             if (values[i] < 0)
                 telNull(&list, lamps[i].name);
         if (netOutputsLastDrive() < 0)

@@ -261,7 +261,8 @@ static std::vector<GameLamp> gameLamps(const GameData *data)
     if (data->gameGroup == GROUP_DEAD_HEAT) // the Kickback board's (hardware/namco/deadHeatIo.c), as the game names them
     {
         static const char *const deadHeat[] = {"View", "Nitro", "PinKey", "SheetKey", "RingTopKey", "RingCenterKey",
-                                               "RingBottomKey"};
+                                               "RingBottomKey", "2D/3D"};
+        static const char *const nirin[] = {"View", "Tail A", "Tail B", "Muffler white", "Muffler blue"};
         static const char *const maximumTune[] = {"View", "Intrude"};
         uint32_t crc = data->crc32;
         if (crc == WANGAN_MIDNIGHT_MT3 || crc == WANGAN_MIDNIGHT_MT3DX)
@@ -271,8 +272,11 @@ static std::vector<GameLamp> gameLamps(const GameData *data)
             for (int lamp = 0; lamp < 8; lamp++)
                 lamps.push_back({lamp, lamp < 2 ? formatText(tr("Kickback board lamp %s"), deadHeat[lamp])
                                                 : formatText(tr("Kickback board lamp %d"), lamp + 1)});
-        else if (crc != NIRIN)
-            for (int lamp = 0; lamp < 7; lamp++)
+        else if (crc == NIRIN)
+            for (int lamp = 0; lamp < 5; lamp++)
+                lamps.push_back({lamp, formatText("%s (%s)", tr("Cabinet lamp"), nirin[lamp])});
+        else
+            for (int lamp = 0; lamp < (crc == MAXIMUM_HEAT_3D ? 8 : 7); lamp++)
                 lamps.push_back({lamp, formatText(tr("Kickback board lamp %s"), deadHeat[lamp])});
         return lamps;
     }
@@ -356,15 +360,16 @@ void drawOutputsList()
                                  value(raw < 0 ? -1 : (raw >> (7 - lamp.index % 8)) & 1)});
     }
     // The same lamps under names other tools read (netOutputs.c): "lamp2 or lamp5, Supermodel's name (BackForceFeeder)"
-    NetNamedLamp named[8];
-    int namedValues[8];
-    int namedCount = std::min(netOutputsNamedLamps(named, namedValues, 8), 8);
+    NetNamedLamp named[NET_NAMED_LAMPS_MAX];
+    int namedValues[NET_NAMED_LAMPS_MAX];
+    int namedCount = std::min(netOutputsNamedLamps(named, namedValues, NET_NAMED_LAMPS_MAX), NET_NAMED_LAMPS_MAX);
     for (int i = 0; i < namedCount; i++)
     {
         std::string outputs = formatText("lamp%d", named[i].outputs[0]);
         if (named[i].outputs[1] >= 0)
             outputs = formatText(tr("%s or %s"), outputs.c_str(), formatText("lamp%d", named[i].outputs[1]).c_str());
-        bool supermodel = strncmp(named[i].name, "LampDriver", 10) != 0;
+        std::string lampName = named[i].name;
+        bool supermodel = lampName == "LampStart" || lampName == "LampView1" || lampName == "LampLeader";
         lines.push_back({named[i].name, tr("0 or 1"),
                          formatText(supermodel ? tr("%s, under Supermodel's name (BackForceFeeder)") : tr("%s, by its name"),
                                     outputs.c_str()),
