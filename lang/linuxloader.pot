@@ -1289,6 +1289,26 @@ msgid "Configuration"
 msgstr ""
 
 #: src/loader/config/gameOptions.c
+msgid "Emulated (the card key, the card files)"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Real PC/SC reader"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Real PN532 reader (serial port)"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Real Sega Aime reader (serial port)"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Real AIC Pico reader (USB)"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
 msgid "Default (no scaling)"
 msgstr ""
 
@@ -1524,6 +1544,20 @@ msgstr ""
 
 #: src/loader/config/gameOptions.c
 msgid "The HW210 IC card reader, its cards kept in files."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Card reader"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"Emulated: the card key and the card files, as before. The others: a real "
+"card (Aime, Banapass, FeliCa) held to a real reader of the PC picks that "
+"player's card (a file of its own per access code, or ArcServer's when "
+"[Cards] ARCSERVER is set) and inserts it; taken off the reader, it is taken "
+"out. PC/SC: ACR122U, Sony RC-S300/RC-S380; PN532 and Sega: their serial port "
+"in CARD_READER_DEVICE; AIC Pico: found by itself."
 msgstr ""
 
 #: src/loader/config/gameOptions.c
