@@ -56,10 +56,12 @@ typedef struct
     int damperSpeed;   // 86
     int damperParam;   // 86
     int springOffset;  // 87, centred encoder counts: + to the left, 128 is about 90 degrees
+    int holdHalf;     // F1: Hummer's hold, its force at half the wheel's travel
+    int holdFull;      // F1: its force at full travel
     bool springOn;     // 88 00 xx
     int springForce;   // 8B
     bool springForceSet; // an 8B since the reset
-    bool springAimed;    // an 87 since the reset
+    bool springAimed;    // an 87 since the reset: Hummer's board holds the wheel there
     Uint64 lastFrameMs;
     bool torqueDropped;
     // The parameter table, 16 pages of 16 values of 14 bits, written by 9D index page then 9E value. A page holds
@@ -410,14 +412,31 @@ static WheelEffects boardEffects(void)
     float springGain = effectGain(config->ffbSpringGain);
     // A game that aims the wheel (87) without ever giving the force (8B) nor turning the effects on (80), as Hummer's
     // test menu after its reset (FF): the board moves the wheel there by itself, here with half its force, as the
-    // other parameters' defaults
-    bool positioning = board.springAimed && !board.springForceSet;
+    // other parameters' defaults. With the effects on, the hold below takes its place
+    bool positioning = board.springAimed && !board.springForceSet && !board.enabled;
     int springForce = positioning ? 0x40 : board.springForce;
     effects.springStrength =
         ((board.enabled || positioning) && board.springOn) ? boardOutput((float)springForce) * springGain : 0.0f;
     effects.springSaturation = boardOutput(127.0f) * springGain;
     // 128 counts, about 90 degrees, taken as two thirds of the half travel of a 270 degree wheel
     effects.springCentre = -(float)board.springOffset / 128.0f * (2.0f / 3.0f);
+    // Hummer's board holds the wheel at the position of 87 (clSteerDualDevice::initCenter: 0, 128, 255 in its test
+    // menu, 128 again and again in a race) while its servo is on (80 01 01). In a race with the force curve of F1
+    // (setTRQCurveHalfPoint: 0.10 and 0.15 of the motor's force, times the cabinet's force level, 0.9 by default:
+    // F1 0B 11), read as the force at half the travel and at full travel, the name's "half point": a spring reaching
+    // the first at half travel, capped at the second. The test menu's INITIALIZE sends F1 00 00 and its LEFT, CENTER
+    // and RIGHT then move the wheel to 255, 128 and 0: no curve is the board's own full hold. FFB_CENTRING_SPRING
+    // scales it (Hummer 100 %, else 0); its 100 % is 3.5 times the curve, as strong as the cabinet's wheel feels
+    // (the user, on a Fanatec ClubSport V2.5); a spring the game sent itself (8B) is taken when stronger
+    float holdScale = (float)SDL_clamp(config->ffbCentringSpring, 0, 400) / 100.0f * 3.5f * springGain;
+    bool holdCurve = board.holdHalf > 0 || board.holdFull > 0;
+    float hold = boardOutput(holdCurve ? (float)board.holdHalf * 2.0f : 127.0f) * holdScale;
+    if (board.enabled && board.springAimed && hold > effects.springStrength)
+    {
+        effects.springStrength = hold;
+        effects.springSaturation = boardOutput(holdCurve ? (float)board.holdFull : 127.0f) * holdScale;
+        effects.springCentre = -(float)board.springOffset / 128.0f * (2.0f / 3.0f);
+    }
 
     // Behaves like the ratio of its two parameters: 86 10 7F strong, 86 40 40 light, 86 xx 00 none
     float ratio = board.damperSpeed > 0x10 ? 16.0f / (float)board.damperSpeed : 1.0f;
@@ -610,7 +629,7 @@ static void sdlFfbWheelDriveboard(const unsigned char *buffer)
             board.damperParam = buffer[2] & 0x7F;
             board.dirty = true;
             break;
-        case 0x87: // spring centre
+        case 0x87: // spring centre; Hummer: the position its board holds the wheel at
             board.springOffset = centred;
             board.springAimed = true;
             board.dirty = true;
@@ -622,6 +641,11 @@ static void sdlFfbWheelDriveboard(const unsigned char *buffer)
         case 0x8B: // spring force
             board.springForce = buffer[1] & 0x7F;
             board.springForceSet = true;
+            board.dirty = true;
+            break;
+        case 0xF1: // Hummer: the force curve its board holds 87's position with (setTRQCurveHalfPoint)
+            board.holdHalf = buffer[1] & 0x7F;
+            board.holdFull = buffer[2] & 0x7F;
             board.dirty = true;
             break;
         case 0x9D: // select a parameter: index, page

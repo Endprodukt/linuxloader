@@ -398,6 +398,9 @@ typedef struct
     int ffbSineGain;
     int ffbGameGain; // [Game.<short name>] FFB_GAIN: this game's force in percent; 0 (AUTO) makes up for the gain it
                      // asks of its servo board (83: 50 % gives 200 %)
+    int ffbCentringSpring; // [Game.<short name>] FFB_CENTRING_SPRING: the force Hummer's board holds the wheel at the
+                           // position the game sends (87) with, in percent; 100 is 3.5 times the force curve the game
+                           // asks (F1), as the cabinet feels; Hummer: 100 by default, else 0
     // [Game.<short name>] SOUND_MUSIC, SOUND_EFFECTS, SOUND_VOICES, SOUND_CARS: OutRun 2 SP SDX Rev A's mix, each group in percent of
     // the game's own level (patch.c, or2SoundMixer); no sound goes above the full scale
     int or2SoundMusic;
