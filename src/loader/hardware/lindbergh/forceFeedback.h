@@ -21,7 +21,7 @@ void sdlFfbDriveboard(const unsigned char *buffer, size_t count);
 void sdlFfbPause(int paused);
 void sdlFfbOutput(const unsigned char *buffer, size_t count);
 // The agent mode: the board model's effects now (constant, spring, damper, sine strengths, the device's -1..1; the
-// spring's centre), or FFB_PHYSICS's
+// spring's centre), or FFB_PHYSICS's, or the board's with Cruis'n Blast's on top
 int sdlFfbAgentEffects(float effects[5]);
 
 // [ForceFeedback] FFB_DEVICE: AUTO (or empty) for the first controller's device, else a force feedback device's name

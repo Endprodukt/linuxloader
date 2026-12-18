@@ -39,6 +39,11 @@ static bool outrunMixer(void)
     return crc() == OUTRUN_2_SP_SDX_SBMB_REVA;
 }
 
+static bool cruisnBlast(void)
+{
+    return crc() == CRUISN_BLAST;
+}
+
 static bool hummer(void)
 {
     return group() == GROUP_HUMMER;
@@ -239,6 +244,47 @@ const GameOption gameOptionTable[] = {
      N_("Once a game is started, outside the race: the wheel held lightly in the centre, and a notch each time the "
         "menu's choice moves, in %. Nothing in the attract."),
      GAME_OPTION_RANGE, FIELD(ffbPhysicsMenu), false, NULL, NULL, 0, 200, false, outrunMixer},
+    {"FFB_PHYSICS", N_("Physics force feedback"),
+     N_("On top of the game's own force feedback (its centring and its knocks, kept as they are): effects worked out "
+        "from the car, the steering's weight growing with the speed, the counter-steer of a drift, the engine's revs "
+        "and the gear changes, the ground under each wheel, the kerbs and the bumps, the walls and the objects knocked "
+        "over; the flights left as the game makes them. Unticked: the game's force feedback alone."),
+     GAME_OPTION_SWITCH, FIELD(cbFfbPhysics), false, NULL, NULL, 0, 1, false, cruisnBlast},
+    {"FFB_PHYSICS_STEERING", N_("Physics: steering weight"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The wheel heavier with the speed, and the tyres' resistance, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbSteering), false, NULL, NULL, 0, 200, false, cruisnBlast},
+    {"FFB_PHYSICS_DRIFT", N_("Physics: drift"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The wheel drawn towards the counter-steer while the car drifts, and the tyres' scrub, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbDrift), false, NULL, NULL, 0, 200, false, cruisnBlast},
+    {"FFB_PHYSICS_ROAD", N_("Physics: road"),
+     // xgettext:no-c-format (shown as it is)
+     N_("What is under each wheel, the front ones the most: the asphalt's grain, other hard ground, the dirt, the grass "
+        "and the water pulling to the side that is in them and lighter to steer, a knock when a front wheel goes onto "
+        "another ground, the road's slope pulling downhill, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbRoad), false, NULL, NULL, 0, 200, false, cruisnBlast},
+    {"FFB_PHYSICS_ENGINE", N_("Physics: engine and gears"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The engine's shake with its revs (revving it on the start line too), the rev limiter, the knock of each gear "
+        "change, and the boost's slow sway from side to side, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbEngine), false, NULL, NULL, 0, 200, false, cruisnBlast},
+    {"FFB_PHYSICS_KERBS", N_("Physics: kerbs and bumps"),
+     // xgettext:no-c-format (shown as it is)
+     N_("Each wheel's knocks from the kerbs, the pavement's edges and the road's bumps: a front wheel's jerks the wheel "
+        "to its side, a rear wheel's shakes it; and the road's waves, the wheel heavier in a dip and lighter over a "
+        "crest, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbKerbs), false, NULL, NULL, 0, 200, false, cruisnBlast},
+    {"FFB_PHYSICS_IMPACTS", N_("Physics: impacts"),
+     // xgettext:no-c-format (shown as it is)
+     N_("A rattle at each hit of a wall and a scrape along one, and a knock from the side of each object knocked "
+        "over (signs, cones, glass...), on top of the game's own knocks, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbImpacts), false, NULL, NULL, 0, 200, false, cruisnBlast},
+    {"FFB_PHYSICS_MENU", N_("Physics: menus"),
+     // xgettext:no-c-format (shown as it is)
+     N_("Outside the race, the game's own centring of the wheel: 100 % gives it at 60 % of its strength (without the "
+        "physics force feedback, 25 %), in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbMenu), false, NULL, NULL, 0, 200, false, cruisnBlast},
     {"FFB_GAIN", N_("Force feedback gain"),
      N_("This game's force, in percent, on top of the Force feedback strength. 0 (Auto): the gain the game asks of its "
         "servo board made up for, as a real cabinet's strong motor would give it: a game asking 50 % gets 200 % (OutRun 2, "

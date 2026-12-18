@@ -10,6 +10,7 @@
 #include "../../agent/agent.h"
 #include "netOutputs.h"
 #include "outrunFfb.h"
+#include "../rawthrills/cruisnBlastFfb.h"
 
 static int effect_id = -1;
 extern SDLControllers sdlJoysticks;
@@ -440,6 +441,35 @@ static WheelEffects physicsEffects(Uint64 now)
     return effects;
 }
 
+// Cruis'n Blast's physics force feedback (FFB_PHYSICS, cruisnBlastFfb.c) on top of the board's: the game's own
+// torque kept, the car's effects added, FFB_STRENGTH and FFB_INVERT applied to them; under the board's lock
+static WheelEffects cruisnBlastEffects(Uint64 now)
+{
+    WheelEffects effects = boardEffects();
+    if (wheelPaused)
+        return effects;
+    CruisnBlastFfbEffects car;
+    cruisnBlastFfbEffects(now, &car);
+    const EmulatorConfig *config = getConfig();
+    float strength = (float)SDL_max(config->ffbStrength, 0) / 100.0f;
+    float sign = config->ffbInvert ? -1.0f : 1.0f;
+    effects.constant += sign * car.constant * strength;
+    // The game drives the torque alone, no spring, damper or sine of the board: the car's are taken when stronger
+    if (car.springStrength * strength > effects.springStrength)
+    {
+        effects.springStrength = car.springStrength * strength;
+        effects.springSaturation = SDL_min(car.springSaturation * strength, 1.0f);
+        effects.springCentre = sign * car.springCentre;
+    }
+    effects.damperStrength += car.damperStrength * strength;
+    if (car.sineStrength * strength > effects.sineStrength)
+    {
+        effects.sineStrength = car.sineStrength * strength;
+        effects.sinePeriodMs = car.sinePeriodMs;
+    }
+    return effects;
+}
+
 static void wheelSend(const WheelEffects *effects)
 {
     wheelConstant(effects->constant);
@@ -455,6 +485,7 @@ static int SDLCALL wheelThreadMain(void *data)
 {
     (void)data;
     bool physics = false;
+    bool cruisnBlast = false;
     Uint64 physicsNext = 0;
     SDL_LockMutex(boardLock);
     while (!wheelQuit)
@@ -463,14 +494,17 @@ static int SDLCALL wheelThreadMain(void *data)
         Sint32 wait = boardTimers(now);
         // FFB_PHYSICS, switched on or off at any time: the car's effects every 10 ms, the board's left out; off, the
         // board's state sent again
-        bool physicsNow = outrunFfbActive();
-        if (physicsNow != physics)
+        // Cruis'n Blast's the same, every 10 ms, the board's changes sent at once with the car's effects on top
+        bool cruisnBlastNow = cruisnBlastFfbActive();
+        bool physicsNow = outrunFfbActive() || cruisnBlastNow;
+        if (physicsNow != physics || cruisnBlastNow != cruisnBlast)
         {
             physics = physicsNow;
+            cruisnBlast = cruisnBlastNow;
             physicsNext = now;
             board.dirty = true;
         }
-        if (physics && now < physicsNext)
+        if (physics && now < physicsNext && !(cruisnBlast && board.dirty))
         {
             SDL_WaitConditionTimeout(boardChanged, boardLock, (Sint32)(physicsNext - now));
             continue;
@@ -482,7 +516,12 @@ static int SDLCALL wheelThreadMain(void *data)
         }
         board.dirty = false;
         WheelEffects effects;
-        if (physics)
+        if (cruisnBlast)
+        {
+            effects = cruisnBlastEffects(now);
+            physicsNext = now + PHYSICS_TICK_MS;
+        }
+        else if (physics)
         {
             effects = physicsEffects(now);
             physicsNext = now + PHYSICS_TICK_MS;
@@ -611,7 +650,9 @@ int sdlFfbAgentEffects(float effects[5])
     SDL_LockMutex(boardLock);
     Uint64 ticks = SDL_GetTicks();
     boardTimers(ticks);
-    WheelEffects now = outrunFfbActive() ? physicsEffects(ticks) : boardEffects();
+    WheelEffects now = cruisnBlastFfbActive() ? cruisnBlastEffects(ticks)
+                       : outrunFfbActive()      ? physicsEffects(ticks)
+                                                : boardEffects();
     SDL_UnlockMutex(boardLock);
     effects[0] = now.constant;
     effects[1] = now.springStrength;

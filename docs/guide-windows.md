@@ -97,6 +97,25 @@ The follow list of games are supported. It is worth noting that there are multip
   left out while it is on. `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_IMPACTS`, `_MENU` (percent) weigh
   each part, `FFB_STRENGTH` and `FFB_INVERT` still apply.
 
+### Cruis'n Blast
+
+- Physics force feedback, as OutRun's: `[Game.cruisnblast]` `FFB_PHYSICS = true` (off by default; Tab window, Game options,
+  switched on and off at once) keeps the game's own force feedback (its centring and its knocks) and adds effects
+  worked out from the player's car on top: the steering's weight and resistance growing with the speed, the wheel
+  drawn towards the counter-steer while the car drifts (pumping the gas in a turn), the engine's shake with its revs
+  (revving on the start line rocks the wheel), the rev limiter, a knock at each gear change and a slow sway
+  from side to side during the boost, the wheel to be held straight; the ground under each wheel, the front ones the most (asphalt
+  grain, other hard ground, dirt, grass and water pulling to the side that is in them and lighter to steer, a knock
+  when a front wheel goes onto another ground, the road's slope pulling downhill); each wheel's knocks from kerbs,
+  pavement edges and bumps (a front wheel's jerk the steering to its side, a rear wheel's shake it; a drift's
+  hop softened), and the road's waves (the steering heavier in a dip, lighter over a crest); a rattle at
+  each wall hit and a scrape along one, and a knock from the side of each object knocked over (signs, cones, glass),
+  which the game gives no force of its own. The flights stay as the game makes them: nothing is added in the air.
+  These effects only in a race; in the menus the game's own centring, stronger than without it
+  (60 % of the game's force instead of 25 %, `FFB_PHYSICS_MENU`). `FFB_PHYSICS_STEERING`,
+  `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS`, `_MENU` (percent, 0 to 200) weigh each part; `FFB_STRENGTH` and
+  `FFB_INVERT` still apply. Off: the game's force feedback alone.
+
 
 
 ## Configuration File : linuxloader.ini

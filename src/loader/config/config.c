@@ -290,6 +290,14 @@ void setDefaultValues(EmulatorConfig *cfg)
     cfg->ffbPhysicsEngine = 100;
     cfg->ffbPhysicsImpacts = 100;
     cfg->ffbPhysicsMenu = 100;
+    cfg->cbFfbPhysics = 0;
+    cfg->cbFfbSteering = 100;
+    cfg->cbFfbDrift = 100;
+    cfg->cbFfbRoad = 100;
+    cfg->cbFfbEngine = 100;
+    cfg->cbFfbKerbs = 100;
+    cfg->cbFfbImpacts = 100;
+    cfg->cbFfbMenu = 100;
     strcpy(cfg->ffbDevice, "AUTO");
     strcpy(cfg->gamesDir, "");
     strcpy(cfg->language, "auto");
