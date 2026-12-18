@@ -8,6 +8,11 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
 (linuxloader.exe --create config <folder>).
 
 
+3.0.15 -25 (2026-12-18)
+-----------------------
+- Hummer: the test menu's wheel test moves the wheel.
+- Agent mode: --agent-inputs reads the controllers and drives the wheel; tel gives every input and output.
+
 3.0.15 -24 (2026-12-17)
 -----------------------
 - --version writes one line, e.g. "linuxloader v3.0.15-ffbedition-20261217-24-njz3 FFB Edition (32-bit)".

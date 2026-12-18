@@ -228,9 +228,8 @@ gain nor cap: the board's 50 % applies, which the automatic `FFB_GAIN` makes up 
 - The other versions are given the `IP_CAB` addresses too, but their link was not tried, and `LINK_ID` is not
   written for them.
 
-**Lamps and outputs**: `RawLamps`. The game drives `lamp2`, `lamp3`, `lamp4` and `lamp5`; what each one is on the
-cabinet is
-not known.
+**Lamps and outputs**: `RawLamps`; `lamp0` Start, `lamp1` Head, `lamp3` Boost, `lamp4` View change (Hummer Extreme,
+seen on a cabinet's test menu).
 
 **Known limits**:
 
@@ -728,10 +727,13 @@ quarter of the centring the game asks for.
   that
   leads to the Internet.
 
+**Free play**: operator's menu, Pricing, Freeplay On; kept in `pmuser/adj/save/playerCost/freeplay.0.txt` to `.2.txt`.
+
 **Lamps and outputs**: none sent.
 
 **Known limits**:
 
+- The operator's menu Wheel Test does not move the wheel.
 - 30 to 40 frames per second in a race on an Intel HD 4600.
 - The race's photo shows a test pattern: the camera is not emulated.
 - In 21:9 the menus stay 16:9 and the attract movies are stretched.
