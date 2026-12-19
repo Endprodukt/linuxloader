@@ -8,6 +8,21 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
 (linuxloader.exe --create config <folder>).
 
 
+3.0.15 -27 (2026-12-19)
+-----------------------
+- Tuning Race: LINK = AUTO links the cabinets. Nirin: LINK_ID links them after a first start alone
+  (LINK_CABINETS = 1 for a cabinet that plays alone).
+- Wheel: steering and force come back after it is unplugged and plugged in again.
+- WRITE_DIR: Game options changes the controls.ini the game reads; VT3, VF5 and R-Tuned find their existing
+  cards (a blank card an older version made there still hides the real one: delete it).
+- ACR122U card reader on Windows. Initial D: 172.16 to 172.31 is a local network.
+- Dead Heat, Maximum Heat 3D: the network no longer keeps a processor core busy.
+- Boost and gears work without a controls.ini (Namco, Gaelco, Harley). A key released while the settings are
+  open no longer stays pressed.
+- Maximum Tune 3, Initial D 4 and 5, real card reader: each player's card is saved to the right one.
+- The program no longer holds the folder names of the computer that built it.
+Not tried: a real wheel unplugged, the card reader, VT3 and VF5, Initial D's network.
+
 3.0.15 -26 (2026-12-19)
 -----------------------
 - Driving games: the known lamps are sent by name (LampStart, LampView1, LampBrake...), next to lampN.
