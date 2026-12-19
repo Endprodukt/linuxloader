@@ -49,6 +49,11 @@ static bool hummer(void)
     return group() == GROUP_HUMMER;
 }
 
+static bool hummerExtreme(void)
+{
+    return crc() == HUMMER_EXTREME_SBST;
+}
+
 static bool initialD(void)
 {
     return group() == GROUP_ID4_EXP || group() == GROUP_ID4_JAP || group() == GROUP_ID5;
@@ -287,6 +292,45 @@ const GameOption gameOptionTable[] = {
      N_("Outside the race, the game's own centring of the wheel: 100 % gives it at 60 % of its strength (without the "
         "physics force feedback, 25 %), in %."),
      GAME_OPTION_RANGE, FIELD(cbFfbMenu), false, NULL, NULL, 0, 200, false, cruisnBlast},
+    {"FFB_PHYSICS", N_("Physics force feedback"),
+     N_("Instead of the game's own force feedback, in the races and the menus: effects worked out from the car, the "
+        "steering's weight growing with the speed and thick at a standstill, the counter-steer of a slide, the road's "
+        "waves and each wheel's bumps, the ground under the wheels, the boost's sway, the hits of the other cars from "
+        "their side, and a notch at each change in the menus. Unticked: the game's force feedback alone."),
+     GAME_OPTION_SWITCH, FIELD(cbFfbPhysics), false, NULL, NULL, 0, 1, false, hummerExtreme},
+    {"FFB_PHYSICS_STEERING", N_("Physics: steering weight"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The pull back to the centre, heavier with the speed, and the steering's resistance, strong at a standstill, "
+        "in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbSteering), false, NULL, NULL, 0, 200, false, hummerExtreme},
+    {"FFB_PHYSICS_DRIFT", N_("Physics: drift"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The wheel drawn towards the counter-steer while the car slides, the more the faster, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbDrift), false, NULL, NULL, 0, 200, false, hummerExtreme},
+    {"FFB_PHYSICS_ROAD", N_("Physics: road"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The ground under each wheel (dirt, mud, grass, water, wood, snow, ice, asphalt, iron, rubble, rock...), each "
+        "with its own grain, weight and pull, and the road's slope pulling downhill, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbRoad), false, NULL, NULL, 0, 200, false, hummerExtreme},
+    {"FFB_PHYSICS_ENGINE", N_("Physics: engine and boost"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The boost's strong sway from side to side, and the engine's light shake, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbEngine), false, NULL, NULL, 0, 200, false, hummerExtreme},
+    {"FFB_PHYSICS_KERBS", N_("Physics: waves and bumps"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The road's waves, the wheel heavier in a dip and lighter over a crest, and the knock of each front wheel's "
+        "bumps to its side, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbKerbs), false, NULL, NULL, 0, 200, false, hummerExtreme},
+    {"FFB_PHYSICS_IMPACTS", N_("Physics: impacts"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The hits of the other cars, from the left, the right, the front or the rear and as hard as they are, the "
+        "walls, the landings and the crashes, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbImpacts), false, NULL, NULL, 0, 200, false, hummerExtreme},
+    {"FFB_PHYSICS_MENU", N_("Physics: menus"),
+     // xgettext:no-c-format (shown as it is)
+     N_("In the menus: the wheel held lightly in the centre with some resistance, and a notch at each change of the "
+        "choice, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbMenu), false, NULL, NULL, 0, 200, false, hummerExtreme},
     {"FFB_GAIN", N_("Force feedback gain"),
      N_("This game's force, in percent, on top of the Force feedback strength. 0 (Auto): the gain the game asks of its "
         "servo board made up for, as a real cabinet's strong motor would give it: a game asking 50 % gets 200 % (OutRun 2, "

@@ -11,6 +11,7 @@
 #include "netOutputs.h"
 #include "outrunFfb.h"
 #include "../rawthrills/cruisnBlastFfb.h"
+#include "hummerFfb.h"
 
 static int effect_id = -1;
 extern SDLControllers sdlJoysticks;
@@ -460,6 +461,23 @@ static WheelEffects boardEffects(void)
     return effects;
 }
 
+// A physics force feedback's effects in the board's stead, FFB_STRENGTH and FFB_INVERT applied
+static WheelEffects insteadEffects(const WheelEffects *car)
+{
+    const EmulatorConfig *config = getConfig();
+    float strength = (float)SDL_max(config->ffbStrength, 0) / 100.0f;
+    float sign = config->ffbInvert ? -1.0f : 1.0f;
+    WheelEffects effects;
+    effects.constant = sign * car->constant * strength;
+    effects.springStrength = car->springStrength * strength;
+    effects.springSaturation = SDL_min(car->springSaturation * strength, 1.0f);
+    effects.springCentre = sign * car->springCentre;
+    effects.damperStrength = car->damperStrength * strength;
+    effects.sineStrength = car->sineStrength * strength;
+    effects.sinePeriodMs = car->sinePeriodMs;
+    return effects;
+}
+
 // OutRun's physics force feedback (FFB_PHYSICS, outrunFfb.c) in the board's stead: the car's effects, the game's
 // pages the board plays on top, FFB_STRENGTH and FFB_INVERT applied; under the board's lock
 #define PHYSICS_TICK_MS 10
@@ -470,19 +488,22 @@ static WheelEffects physicsEffects(Uint64 now)
     if (wheelPaused)
         return effects;
     OutrunFfbPage page = {player.playing, player.page, player.level};
-    OutrunFfbEffects car;
-    outrunFfbEffects(now, &page, &car);
-    const EmulatorConfig *config = getConfig();
-    float strength = (float)SDL_max(config->ffbStrength, 0) / 100.0f;
-    float sign = config->ffbInvert ? -1.0f : 1.0f;
-    effects.constant = sign * car.constant * strength;
-    effects.springStrength = car.springStrength * strength;
-    effects.springSaturation = SDL_min(car.springSaturation * strength, 1.0f);
-    effects.springCentre = sign * car.springCentre;
-    effects.damperStrength = car.damperStrength * strength;
-    effects.sineStrength = car.sineStrength * strength;
-    effects.sinePeriodMs = car.sinePeriodMs;
-    return effects;
+    OutrunFfbEffects c;
+    outrunFfbEffects(now, &page, &c);
+    WheelEffects car = {c.constant, c.springStrength, c.springSaturation, c.springCentre,
+                        c.damperStrength, c.sineStrength, c.sinePeriodMs};
+    return insteadEffects(&car);
+}
+
+// Hummer Extreme's (FFB_PHYSICS, hummerFfb.c): in the board's stead, the board's own in the test menu
+static WheelEffects hummerEffects(Uint64 now)
+{
+    HummerFfbEffects c;
+    if (wheelPaused || !hummerFfbEffects(now, &c))
+        return boardEffects();
+    WheelEffects car = {c.constant, c.springStrength, c.springSaturation, c.springCentre,
+                        c.damperStrength, c.sineStrength, c.sinePeriodMs};
+    return insteadEffects(&car);
 }
 
 // Cruis'n Blast's physics force feedback (FFB_PHYSICS, cruisnBlastFfb.c) on top of the board's: the game's own
@@ -536,10 +557,11 @@ static int SDLCALL wheelThreadMain(void *data)
     {
         Uint64 now = SDL_GetTicks();
         Sint32 wait = boardTimers(now);
-        // FFB_PHYSICS can be switched at any time: once off, the board's state must be sent again. OutRun's leaves the
-        // board's effects out; Cruis'n Blast's is added to them, so the board's changes do not wait for the next tick
+        // FFB_PHYSICS can be switched at any time: once off, the board's state must be sent again. OutRun's and
+        // Hummer's leave the board's effects out; Cruis'n Blast's is added to them, so the board's
+        // changes do not wait for the next tick
         bool cruisnBlastNow = cruisnBlastFfbActive();
-        bool physicsNow = outrunFfbActive() || cruisnBlastNow;
+        bool physicsNow = outrunFfbActive() || hummerFfbActive() || cruisnBlastNow;
         if (physicsNow != physics || cruisnBlastNow != cruisnBlast)
         {
             physics = physicsNow;
@@ -566,7 +588,7 @@ static int SDLCALL wheelThreadMain(void *data)
         }
         else if (physics)
         {
-            effects = physicsEffects(now);
+            effects = hummerFfbActive() ? hummerEffects(now) : physicsEffects(now);
             physicsNext = now + PHYSICS_TICK_MS;
         }
         else
@@ -701,6 +723,7 @@ int sdlFfbAgentEffects(float effects[5])
     boardTimers(ticks);
     WheelEffects now = cruisnBlastFfbActive() ? cruisnBlastEffects(ticks)
                        : outrunFfbActive()      ? physicsEffects(ticks)
+                       : hummerFfbActive()      ? hummerEffects(ticks)
                                                 : boardEffects();
     SDL_UnlockMutex(boardLock);
     effects[0] = now.constant;

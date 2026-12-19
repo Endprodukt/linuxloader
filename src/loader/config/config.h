@@ -417,9 +417,10 @@ typedef struct
     int ffbPhysicsEngine;
     int ffbPhysicsImpacts;
     int ffbPhysicsMenu;
-    // [Game.<short name>] FFB_PHYSICS for Cruis'n Blast (the same keys as OutRun's, off by default): its effects worked
-    // out from the car, on top of the game's own force feedback (rawthrills/cruisnBlastFfb.c); FFB_PHYSICS_STEERING,
-    // _DRIFT, _ROAD, _ENGINE, _KERBS, _IMPACTS, _MENU: each part's force in percent
+    // [Game.<short name>] FFB_PHYSICS for Cruis'n Blast and Hummer Extreme (the same keys as OutRun's, off by default):
+    // their effects worked out from the car, on top of the game's own force feedback (rawthrills/cruisnBlastFfb.c) or
+    // instead of it (lindbergh/hummerFfb.c); FFB_PHYSICS_STEERING, _DRIFT, _ROAD, _ENGINE, _KERBS, _IMPACTS, _MENU:
+    // each part's force in percent
     int cbFfbPhysics;
     int cbFfbSteering;
     int cbFfbDrift;

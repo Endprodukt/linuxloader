@@ -1772,6 +1772,98 @@ msgstr ""
 "% de sa force (sans le retour de force physique, 25 %), en %."
 
 #: src/loader/config/gameOptions.c
+msgid ""
+"Instead of the game's own force feedback, in the races and the menus: "
+"effects worked out from the car, the steering's weight growing with the "
+"speed and thick at a standstill, the counter-steer of a slide, the road's "
+"waves and each wheel's bumps, the ground under the wheels, the boost's sway, "
+"the hits of the other cars from their side, and a notch at each change in "
+"the menus. Unticked: the game's force feedback alone."
+msgstr ""
+"Au lieu du retour de force propre au jeu, dans les courses et les menus : "
+"des effets calculés à partir de la voiture, le poids de la direction qui "
+"croît avec la vitesse et sa dureté à l'arrêt, le contre-braquage d'une "
+"glissade, les ondulations de la route et les bosses de chaque roue, le sol "
+"sous les roues, le balancement du boost, les chocs des autres voitures de "
+"leur côté, et un cran à chaque changement dans les menus. Décoché : le "
+"retour de force du jeu seul."
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The pull back to the centre, heavier with the speed, and the steering's "
+"resistance, strong at a standstill, in %."
+msgstr ""
+"Le rappel vers le centre, plus lourd avec la vitesse, et la résistance de la "
+"direction, forte à l'arrêt, en %."
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The wheel drawn towards the counter-steer while the car slides, the more the "
+"faster, in %."
+msgstr ""
+"Le volant attiré vers le contre-braquage pendant que la voiture glisse, "
+"d'autant plus qu'elle va vite, en %."
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The ground under each wheel (dirt, mud, grass, water, wood, snow, ice, "
+"asphalt, iron, rubble, rock...), each with its own grain, weight and pull, "
+"and the road's slope pulling downhill, in %."
+msgstr ""
+"Le sol sous chaque roue (terre, boue, herbe, eau, bois, neige, glace, "
+"asphalte, fer, gravats, roche...), chacun avec son grain, son poids et sa "
+"traction, et la pente de la route qui tire vers le bas, en %."
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: engine and boost"
+msgstr "Physique : moteur et boost"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The boost's strong sway from side to side, and the engine's light shake, in "
+"%."
+msgstr ""
+"Le fort balancement du boost d'un côté à l'autre, et la légère vibration du "
+"moteur, en %."
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: waves and bumps"
+msgstr "Physique : ondulations et bosses"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The road's waves, the wheel heavier in a dip and lighter over a crest, and "
+"the knock of each front wheel's bumps to its side, in %."
+msgstr ""
+"Les ondulations de la route, le volant plus lourd dans un creux et plus "
+"léger sur une crête, et le coup de côté des bosses sous chaque roue avant, "
+"en %."
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The hits of the other cars, from the left, the right, the front or the rear "
+"and as hard as they are, the walls, the landings and the crashes, in %."
+msgstr ""
+"Les chocs des autres voitures, de gauche, de droite, de l'avant ou de "
+"l'arrière et selon leur force, les murs, les réceptions de sauts et les "
+"accidents, en %."
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"In the menus: the wheel held lightly in the centre with some resistance, and "
+"a notch at each change of the choice, in %."
+msgstr ""
+"Dans les menus : le volant tenu légèrement au centre avec un peu de "
+"résistance, et un cran à chaque changement du choix, en %."
+
+#: src/loader/config/gameOptions.c
 msgid "Force feedback gain"
 msgstr "Gain du retour de force"
 
