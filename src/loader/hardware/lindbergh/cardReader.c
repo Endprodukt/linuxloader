@@ -66,6 +66,11 @@ int initCardReader()
         return -1;
     }
 
+    // A write folder refused: the cards kept for the run as the boards' memories are, the game not left without one
+    writeDirTempWrites(config->cardFile1);
+    writeDirTempWrites(config->cardFile2);
+    writeDirTempWrites("vt3-*.crd;vf5-*.crd;rtuned-*.crd"); // the real cards' (cardReaderSelectPlayer)
+
     initReadCmd(0);
     initReadCmd(1);
     initWriteCmd(0);
@@ -155,9 +160,14 @@ void buildOutputBuffer(int fdIdx, uint8_t cmd)
             packetLen = (BLOCKSIZE * blocksToRead) + 2;
             readCmd[fdIdx].sendBuffer[3] = packetLen;
             FILE *crdFile = writeDirFopen(serialFD[fdIdx].cardFilename, "rb");
-            fseek(crdFile, BLOCKSIZE * blockStart, SEEK_SET);
-            fread(readCmd[fdIdx].sendBuffer + 6, 1, packetLen - 2, crdFile);
-            fclose(crdFile);
+            if (crdFile)
+            {
+                fseek(crdFile, BLOCKSIZE * blockStart, SEEK_SET);
+                fread(readCmd[fdIdx].sendBuffer + 6, 1, packetLen - 2, crdFile);
+                fclose(crdFile);
+            }
+            else
+                log_error("Card file %s could not be read", serialFD[fdIdx].cardFilename);
         }
         break;
         case 0x35:
@@ -167,9 +177,14 @@ void buildOutputBuffer(int fdIdx, uint8_t cmd)
             uint16_t blocksToWrite = (writeCmd[fdIdx].recBuffer[8] << 8) | writeCmd[fdIdx].recBuffer[9];
             packetLen = BLOCKSIZE * blocksToWrite;
             FILE *crdFile = writeDirFopen(serialFD[fdIdx].cardFilename, "rb+");
-            fseek(crdFile, BLOCKSIZE * blockStart, SEEK_SET);
-            fwrite(writeCmd[fdIdx].recBuffer + 10, 1, packetLen, crdFile);
-            fclose(crdFile);
+            if (crdFile)
+            {
+                fseek(crdFile, BLOCKSIZE * blockStart, SEEK_SET);
+                fwrite(writeCmd[fdIdx].recBuffer + 10, 1, packetLen, crdFile);
+                fclose(crdFile);
+            }
+            else
+                log_error("Card file %s could not be written", serialFD[fdIdx].cardFilename);
             packetLen = 0x02;
         }
         break;
@@ -246,12 +261,21 @@ size_t cardReaderRead(int fd, void *buf, size_t count)
 
 static void cardFileCreate(const char *fName);
 
+// Looked for as it is read: a card still in the game's folder alone is not hidden by a blank one of the write folder
+static bool cardFileThere(const char *fName)
+{
+    FILE *existing = writeDirFopen(fName, "rb");
+    if (existing)
+        fclose(existing);
+    return existing != NULL;
+}
+
 void cardReaderSetFd(int serial, int fd, char *fName)
 {
     serialFD[serial].fd = fd;
     serialFD[serial].cardFilename = fName;
 
-    if (access(fName, F_OK) != 0)
+    if (!cardFileThere(fName))
         cardFileCreate(fName);
 }
 
@@ -265,10 +289,7 @@ void cardReaderSelectPlayer(const char *code)
     const char *game = gGrp == GROUP_VF5 ? "vf5" : gId == R_TUNED_SBQW ? "rtuned" : "vt3";
     writeDirMkdir("nfc-cards");
     snprintf(playerFile, sizeof(playerFile), "nfc-cards/%s-%s.crd", game, code);
-    FILE *existing = writeDirFopen(playerFile, "rb");
-    if (existing)
-        fclose(existing);
-    else
+    if (!cardFileThere(playerFile))
         cardFileCreate(playerFile);
     serialFD[gId == R_TUNED_SBQW ? 1 : 0].cardFilename = playerFile;
     log_warn("Card reader: the card of %s (%s)", code, playerFile);
@@ -278,6 +299,11 @@ static void cardFileCreate(const char *fName)
 {
     {
         FILE *crdFile = writeDirFopen(fName, "wb+");
+        if (!crdFile)
+        {
+            log_error("Card file %s could not be created", fName);
+            return;
+        }
         if (getConfig()->crc32 == R_TUNED_SBQW)
         {
             cardHeader[0x22] = 0x02;

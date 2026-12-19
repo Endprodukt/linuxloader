@@ -513,7 +513,8 @@ static bool idKeepLocal(uint32_t hostOrder)
     unsigned top = hostOrder >> 24;
     if (top == 127 || top == 10)
         return true;
-    if ((hostOrder & 0xffff0000) == 0xc0a80000 || (hostOrder & 0xffff0000) == 0xa9fe0000)
+    if ((hostOrder & 0xffff0000) == 0xc0a80000 || (hostOrder & 0xfff00000) == 0xac100000 ||
+        (hostOrder & 0xffff0000) == 0xa9fe0000)
         return true;
     if ((hostOrder >> 28) == 0xe)
         return true;

@@ -409,7 +409,7 @@ static void gaelcoLinkAuto(void)
     }
     else
     {
-        static const char *const paths[2] = {"save0/switch.bin", "save1/switch.bin"};
+        static const char *const paths[2] = {"/home/save0/switch.bin", "/home/save1/switch.bin"};
         static const int offsets[1] = {0x5c};
         uint32_t values[1] = {total < 2 ? 0u : (uint32_t)k};
         changed = gaelcoSwitchSet(paths, offsets, values, 1);

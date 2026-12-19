@@ -97,7 +97,9 @@ Not needed with `LINK_ID`; kept for reference and for a release before it.
   GAME_DIFFICULTY + LAP + SELECT_TIME; the first and last 2 bytes are the 16-bit sum of the signed bytes between them.
   A linked cabinet needs `IS_BATTLE = TRUE` (OPERATION TYPE MULTI). From 3.0.15 -17 on, a first start
   without saved settings and without `LINK_ID` writes `IS_BATTLE = FALSE` (SINGLE): MULTI alone shows "LINK ERROR,
-  NETWORK TIMED OUT" over the whole attract. Settings already saved are never changed.
+  NETWORK TIMED OUT" over the whole attract. With `LINK_ID`, these
+  first settings become MULTI; `LINK_CABINETS` says it for any others: more than 1 MULTI, 1 SINGLE (a cabinet back
+  alone needs it, or its test menu).
 - **Gaelco** `linuxroot/home/save0` and `save1/switch.bin`: the 32-bit sum of the signed bytes after the first 16 at 0x0C;
   Tuning Race's link mode at 0x6C, Tokyo Cop's at 0x38.
 - **Cruis'n Blast** `pmuser/adj/save/net/machineID.0.txt` (and `.1`, `.2`, the same): 32-bit 20, the SHA-1 of the text

@@ -135,6 +135,7 @@ static bool wheelPlaying[WHEEL_EFFECTS];
 static bool wheelStatus = false; // the device reports its effects' status (SDL_HAPTIC_STATUS)
 static Uint64 wheelChecked[WHEEL_EFFECTS];
 static int wheelRestarts = 0;
+static int wheelFailures = 0; // the failed updates in the log: an unplugged wheel fails each of them until SDL says so
 
 // The effects put on a wheel: one for each of the board's forces it can play
 static void wheelCreate(SDL_Haptic *haptic)
@@ -228,7 +229,8 @@ static void wheelUpdate(int id, const SDL_HapticEffect *effect)
         return;
     if (!SDL_UpdateHapticEffect(ffbHaptic, id, effect))
     {
-        log_warn("FFB: Cannot update effect %d: %s", id, SDL_GetError());
+        if (wheelFailures++ < 20)
+            log_warn("FFB: Cannot update effect %d: %s", id, SDL_GetError());
         SDL_StopHapticEffect(ffbHaptic, id);
         wheelSentValid[id] = false;
         wheelPlaying[id] = false;
@@ -552,7 +554,7 @@ static int SDLCALL wheelThreadMain(void *data)
         // SDL's joystick lock first: SDL_UpdateJoysticks holds it while it reads the controllers, the same
         // DirectInput device as the wheel's effects on Windows. An effect sent during that read hung both threads
         // inside DirectInput (OutRun's start, its torques every frame while the wheel turned: the window frozen).
-        // The same order as the event watch's (ffbUse within the joysticks' update)
+        // The same order as sdlFfbControllersChanged's
         SDL_LockJoysticks();
         SDL_LockMutex(wheelLock);
         if (wheelMode)
@@ -737,7 +739,7 @@ static SDL_Haptic *ffbAutomatic(void)
 }
 
 // The device FFB_DEVICE names, opened here (owned). AUTO, or a name not connected, is the automatic choice, as without
-// the setting, until the named device is plugged in (ffbDevicesChanged).
+// the setting, until the named device is plugged in (sdlFfbControllersChanged).
 static SDL_Haptic *ffbOpen(const char *name, bool *owned)
 {
     *owned = false;
@@ -788,6 +790,7 @@ static void ffbUse(SDL_Haptic *haptic, bool owned)
             SDL_CloseHaptic(ffbHaptic);
     }
     effect_id = -1;
+    wheelFailures = 0;
     ffbHaptic = haptic;
     ffbHapticOwned = owned;
     wheelMode = haptic && !(SDL_GetHapticFeatures(haptic) & SDL_HAPTIC_LEFTRIGHT);
@@ -823,20 +826,86 @@ void sdlFfbSelect(const char *name)
     ffbUse(haptic, owned);
 }
 
-// A controller plugged or unplugged, the haptic list already updated: FFB_DEVICE's device leaves for the automatic
-// choice while it is away, and takes the effects back as soon as it is plugged in again
-static void ffbDevicesChanged(void)
+// What a slot's device was before it left, to give it back its place
+static bool slotFromJoystick[MAX_JOYSTICKS]; // opened from the slot's own controller
+static bool slotLost[MAX_JOYSTICKS];
+static char slotName[MAX_JOYSTICKS][FFB_DEVICE_NAME];
+
+static SDL_Joystick *slotJoystick(int i)
 {
-    const char *name = getConfig()->ffbDevice;
-    if (sdlFfbAutomatic(name))
-        return;
+    return sdlJoysticks.controllers[i] ? SDL_GetGamepadJoystick(sdlJoysticks.controllers[i]) : sdlJoysticks.joysticks[i];
+}
+
+// The controller is asked first: the devices of SDL's own drivers (Logitech's wheels) are never in its haptic list
+static bool slotGone(int i)
+{
+    if (slotFromJoystick[i])
+    {
+        SDL_Joystick *joy = slotJoystick(i);
+        return !joy || !SDL_JoystickConnected(joy);
+    }
+    return !hapticConnected(sdlJoysticks.haptics[i]);
+}
+
+// The devices that left are closed: each update would fail, and the wheel could not be opened again (DirectInput's
+// exclusive access)
+static void ffbDevicesLeft(void)
+{
+    for (int i = 0; i < MAX_JOYSTICKS; i++)
+    {
+        SDL_Haptic *haptic = sdlJoysticks.haptics[i];
+        if (!haptic || !slotGone(i))
+            continue;
+        const char *name = SDL_GetHapticName(haptic);
+        SDL_strlcpy(slotName[i], name ? name : "", sizeof(slotName[i]));
+        slotLost[i] = true;
+        log_warn("FFB: the device of controller %d (%s) unplugged", i, slotName[i]);
+        if (haptic == ffbHaptic)
+            ffbUse(NULL, false);
+        SDL_CloseHaptic(haptic);
+        sdlJoysticks.haptics[i] = NULL;
+    }
     if (ffbHapticOwned && !hapticConnected(ffbHaptic))
     {
-        log_warn("FFB: \"%s\" unplugged: the automatic choice is used until it is plugged in again", name);
-        SDL_Haptic *automatic = ffbAutomatic();
-        ffbUse(automatic != ffbHaptic ? automatic : NULL, false);
+        log_warn("FFB: \"%s\" unplugged: the automatic choice is used until it is plugged in again", getConfig()->ffbDevice);
+        ffbUse(NULL, false);
     }
-    else if (!ffbHapticOwned)
+}
+
+static void slotReopen(int i)
+{
+    SDL_Joystick *joy = slotJoystick(i);
+    SDL_Haptic *haptic = !slotFromJoystick[i]                  ? ffbOpenNamed(slotName[i])
+                         : joy && SDL_JoystickConnected(joy) ? SDL_OpenHapticFromJoystick(joy)
+                                                               : NULL;
+    if (haptic && hapticUsable(haptic))
+    {
+        log_warn("FFB: the device of controller %d (%s) plugged in again", i, slotName[i]);
+        sdlJoysticks.haptics[i] = haptic;
+        slotLost[i] = false;
+    }
+    else if (haptic)
+        SDL_CloseHaptic(haptic);
+}
+
+void sdlFfbControllersChanged(bool pluggedIn)
+{
+    if (!wheelThread || SDL_GetAtomicInt(&ffbStopped))
+        return;
+    ffbDevicesLeft(); // without SDL's joystick lock: its Logitech driver waits, as it closes, for a thread that takes it
+    SDL_LockJoysticks(); // before wheelLock, as the FFB thread takes them
+    // The controllers' own first, as at the start: a wheel opened by its name keeps its controller from being read. So
+    // nothing on an unplugging either: the wheel may be back already, its controller not open yet
+    for (int i = 0; pluggedIn && i < MAX_JOYSTICKS; i++)
+        if (slotLost[i] && slotFromJoystick[i])
+            slotReopen(i);
+    for (int i = 0; pluggedIn && i < MAX_JOYSTICKS; i++)
+        if (slotLost[i] && !slotFromJoystick[i])
+            slotReopen(i);
+    const char *name = getConfig()->ffbDevice;
+    if (!ffbHapticOwned && ffbAutomatic() != ffbHaptic)
+        ffbUse(ffbAutomatic(), false);
+    if (pluggedIn && !ffbHapticOwned && !sdlFfbAutomatic(name))
     {
         SDL_Haptic *haptic = ffbOpenNamed(name);
         if (haptic == ffbHaptic && haptic)
@@ -847,15 +916,7 @@ static void ffbDevicesChanged(void)
             ffbUse(haptic, true);
         }
     }
-}
-
-// Called by SDL_PushEvent on the thread that pumps the events, where SDL also updates its haptic list
-static bool SDLCALL ffbEventWatch(void *data, SDL_Event *event)
-{
-    (void)data;
-    if (event->type == SDL_EVENT_JOYSTICK_ADDED || event->type == SDL_EVENT_JOYSTICK_REMOVED)
-        ffbDevicesChanged();
-    return true;
+    SDL_UnlockJoysticks();
 }
 
 const char *sdlFfbCurrentDevice(void)
@@ -927,6 +988,7 @@ void sdlFfbInit(void)
             if (hapticUsable(sdlJoysticks.haptics[i]))
             {
                 log_warn("FFB: Haptic opened from joystick %d (%s)", i, SDL_GetJoystickName(joy));
+                slotFromJoystick[i] = true;
             }
             else
             {
@@ -974,7 +1036,6 @@ void sdlFfbInit(void)
     ffbUse(haptic, owned);
     if (!ffbHaptic)
         log_warn("FFB: No haptic device found");
-    SDL_AddEventWatch(ffbEventWatch, NULL);
 }
 
 void sdlFfbRumble(float left, float right, int duration_ms)
@@ -1069,7 +1130,6 @@ void sdlFfbShutdown(void)
 {
     if (wheelThread)
     {
-        SDL_RemoveEventWatch(ffbEventWatch, NULL);
         SDL_LockMutex(boardLock);
         wheelQuit = true;
         SDL_SignalCondition(boardChanged);

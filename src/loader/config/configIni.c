@@ -355,8 +355,8 @@ int createDefaultIni(const char *filePath)
     iniOut(&out, "# Initial D 4 and 5's seat, 1 and 2 a pair, 3 and 4 another; Cruis'n Blast's machine ID, 1 to 8). 0 leaves the\n");
     iniOut(&out, "# game's settings as they are\nLINK_ID = 0\n\n");
     iniOut(&out, "# How many cabinets the link has, written likewise where the game has it (OutRun 2's and Hummer's TOTAL\n");
-    iniOut(&out, "# MACHINE, R-Tuned's cabinets; Cruis'n Blast's Network On when more than 1). It must be the number of cabinets\n");
-    iniOut(&out, "# that run: OutRun 2 waits for missing ones. 0 leaves it\nLINK_CABINETS = 0\n\n");
+    iniOut(&out, "# MACHINE, R-Tuned's cabinets; Cruis'n Blast's Network On and Nirin's OPERATION TYPE MULTI when more than\n");
+    iniOut(&out, "# 1). It must be the number of cabinets that run: OutRun 2 waits for missing ones. 0 leaves it\nLINK_CABINETS = 0\n\n");
 
     // [EVDEV]
     iniOut(&out, "[EVDEV]\n");

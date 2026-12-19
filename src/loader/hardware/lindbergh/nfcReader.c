@@ -222,7 +222,8 @@ static int containsI(const char *text, const char *part)
 #define PCSC_A "A"
 typedef uintptr_t PcscHandle;
 #define PCSC_ATR_MAX 36
-#define PCSC_ESCAPE 0x00313520UL // SCARD_CTL_CODE(3500): CTL_CODE(FILE_DEVICE_SMARTCARD, 3500, METHOD_BUFFERED, 0)
+#define PCSC_ESCAPE 0x003136B0UL // SCARD_CTL_CODE(3500), the code of ACS's and Microsoft's drivers
+#define PCSC_ESCAPE_OTHER 0x00313520UL // SCARD_CTL_CODE(3400), the one other emulators send
 #else
 #define PCSC_API
 #define PCSC_LIBRARY "libpcsclite.so.1"
@@ -230,6 +231,7 @@ typedef uintptr_t PcscHandle;
 typedef long PcscHandle;
 #define PCSC_ATR_MAX 33
 #define PCSC_ESCAPE 0x42000DACUL // pcsc-lite's SCARD_CTL_CODE(3500)
+#define PCSC_ESCAPE_OTHER PCSC_ESCAPE
 #endif
 
 typedef unsigned long PcscDword;
@@ -281,6 +283,22 @@ static struct
     PcscLong(PCSC_API *Transmit)(PcscHandle, const PcscIoRequest *, const unsigned char *, PcscDword, PcscIoRequest *,
                                  unsigned char *, PcscDword *);
 } sc;
+
+// A command to the reader itself. The code is its driver's choice, and two readers may not have the same: the last one
+// taken first, then the other
+static PcscLong pcscEscape(PcscHandle h, const void *command, PcscDword length, void *answer, PcscDword room, PcscDword *got)
+{
+    static PcscDword code = PCSC_ESCAPE;
+    PcscLong r = sc.Control(h, code, command, length, answer, room, got);
+    if ((unsigned long)r == SC_SUCCESS || PCSC_ESCAPE_OTHER == PCSC_ESCAPE)
+        return r;
+    PcscDword other = code == PCSC_ESCAPE ? PCSC_ESCAPE_OTHER : PCSC_ESCAPE, otherGot = 0;
+    if ((unsigned long)sc.Control(h, other, command, length, answer, room, &otherGot) != SC_SUCCESS)
+        return r;
+    code = other;
+    *got = otherGot;
+    return (PcscLong)SC_SUCCESS;
+}
 
 static bool pcscLoad(void)
 {
@@ -389,7 +407,7 @@ static int pcscFelicaDirect(PcscHandle h, PcscDword protocol, int direct, NfcCar
         PcscDword got = 0;
         unsigned long r;
         if (direct)
-            r = (unsigned long)sc.Control(h, PCSC_ESCAPE, cmd, sizeof(cmd), a, sizeof(a), &got);
+            r = (unsigned long)pcscEscape(h, cmd, sizeof(cmd), a, sizeof(a), &got);
         else
         {
             PcscIoRequest pci;
@@ -520,7 +538,7 @@ static int acr122Pn532(PcscHandle h, const unsigned char *d, int n, unsigned cha
     unsigned char cmd[64] = {0xFF, 0x00, 0x00, 0x00, (unsigned char)n}, a[300];
     memcpy(cmd + 5, d, n);
     PcscDword got = 0;
-    if ((unsigned long)sc.Control(h, PCSC_ESCAPE, cmd, 5 + n, a, sizeof(a), &got) != SC_SUCCESS)
+    if ((unsigned long)pcscEscape(h, cmd, 5 + n, a, sizeof(a), &got) != SC_SUCCESS)
         return -1;
     if (got < 2 || a[got - 2] != 0x90 || a[got - 1] != 0x00)
         return 0;
@@ -534,7 +552,7 @@ static int acr122Command(PcscHandle h, unsigned char ins, unsigned char p2, int 
 {
     unsigned char cmd[5] = {0xFF, 0x00, ins, p2, 0x00}, a[16];
     PcscDword got = 0;
-    if ((unsigned long)sc.Control(h, PCSC_ESCAPE, cmd, sizeof(cmd), a, sizeof(a), &got) != SC_SUCCESS || got < 2 ||
+    if ((unsigned long)pcscEscape(h, cmd, sizeof(cmd), a, sizeof(a), &got) != SC_SUCCESS || got < 2 ||
         a[0] != 0x90)
         return 0;
     if (value)

@@ -388,7 +388,7 @@ static void applyNamcoOptions(const char *what, int id, int cabinets)
 }
 
 // A Lua settings line "key = value" set to value in text (its own buffer, grown as needed): false when there is none
-static bool setLuaValue(char **text, const char *key, int value)
+static bool setLuaText(char **text, const char *key, const char *value)
 {
     char pattern[64];
     snprintf(pattern, sizeof(pattern), "%s = ", key);
@@ -400,20 +400,25 @@ static bool setLuaValue(char **text, const char *key, int value)
         char *start = line + keyLength, *end = start;
         while (*end && *end != '\r' && *end != '\n')
             end++;
-        char number[16];
-        snprintf(number, sizeof(number), "%d", value);
         size_t offset = (size_t)(start - *text), tail = strlen(end);
-        char *grown = malloc(offset + strlen(number) + tail + 1);
+        char *grown = malloc(offset + strlen(value) + tail + 1);
         if (!grown)
             return false;
         memcpy(grown, *text, offset);
-        strcpy(grown + offset, number);
+        strcpy(grown + offset, value);
         strcat(grown, end);
         free(*text);
         *text = grown;
         return true;
     }
     return false;
+}
+
+static bool setLuaValue(char **text, const char *key, int value)
+{
+    char number[16];
+    snprintf(number, sizeof(number), "%d", value);
+    return setLuaText(text, key, number);
 }
 
 static int luaValue(const char *text, const char *key)
@@ -459,9 +464,15 @@ static void applyMaximumTune(const char *path, int id, int cabinets)
     free(data);
 }
 
+// What a first start alone saves (nirinSingleByDefault)
+static const char nirinAlone[] = "--define\nTRUE = 1\nFALSE = 0\nPCB_ID = 1\nIS_BATTLE = FALSE\nGAME_DIFFICULTY = 1\n"
+                                 "LAP = 3\nSELECT_TIME = 1\nCHECK_SUM = 6\n";
+
 // Nirin's testmode_game.lua, in save0 and save1: PCB_ID, and CHECK_SUM the sum of its values, between two copies of a
-// 16-bit sum of the text's bytes, each one signed
-static void applyNirin(int id)
+// 16-bit sum of the text's bytes, each one signed. OPERATION TYPE (IS_BATTLE) follows LINK_CABINETS; without it the
+// test menu's choice is kept, but not the loader's own SINGLE, with which the cabinet never links (the same SINGLE
+// chosen in the menu cannot be told from it: LINK_CABINETS = 1 keeps it)
+static void applyNirin(int id, int cabinets)
 {
     for (int save = 0; save < 2; save++)
     {
@@ -482,7 +493,9 @@ static void applyNirin(int id)
         memcpy(text, data + 2, (size_t)size - 4);
         text[size - 4] = 0;
         char *before = strdup(text);
-        bool done = setLuaValue(&text, "PCB_ID", id) &&
+        bool link = cabinets > 1 || (cabinets <= 0 && strcmp(text, nirinAlone) == 0);
+        bool done = (id <= 0 || setLuaValue(&text, "PCB_ID", id)) &&
+                    (!(link || cabinets == 1) || setLuaText(&text, "IS_BATTLE", link ? "TRUE" : "FALSE")) &&
                     setLuaValue(&text, "CHECK_SUM",
                                 luaValue(text, "PCB_ID") + luaValue(text, "IS_BATTLE") + luaValue(text, "GAME_DIFFICULTY") +
                                     luaValue(text, "LAP") + luaValue(text, "SELECT_TIME"));
@@ -497,7 +510,8 @@ static void applyNirin(int id)
             file[0] = file[length + 2] = (unsigned char)sum;
             file[1] = file[length + 3] = (unsigned char)(sum >> 8);
             if (saveFile(path, file, length + 4))
-                log_warn("Link: Nirin's PCB_ID %d written to %s", id, path);
+                log_warn("Link: Nirin's PCB_ID %d, OPERATION TYPE %s written to %s", luaValue(text, "PCB_ID"),
+                         luaValue(text, "IS_BATTLE") ? "MULTI" : "SINGLE", path);
             else
                 log_warn("Link: %s could not be written", path);
             free(file);
@@ -526,16 +540,14 @@ static bool nirinSettingsValid(const char *path)
 // settings with SINGLE, saved as its test menu does; settings already saved are left as they are
 static void nirinSingleByDefault(void)
 {
-    static const char text[] = "--define\nTRUE = 1\nFALSE = 0\nPCB_ID = 1\nIS_BATTLE = FALSE\nGAME_DIFFICULTY = 1\n"
-                               "LAP = 3\nSELECT_TIME = 1\nCHECK_SUM = 6\n";
     if (nirinSettingsValid("save0/testmode/testmode_game.lua") || nirinSettingsValid("save1/testmode/testmode_game.lua"))
         return;
-    unsigned char file[sizeof(text) + 3];
-    const long length = (long)sizeof(text) - 1;
+    unsigned char file[sizeof(nirinAlone) + 3];
+    const long length = (long)sizeof(nirinAlone) - 1;
     uint16_t sum = 0;
     for (long i = 0; i < length; i++)
-        sum = (uint16_t)(sum + (signed char)text[i]);
-    memcpy(file + 2, text, (size_t)length);
+        sum = (uint16_t)(sum + (signed char)nirinAlone[i]);
+    memcpy(file + 2, nirinAlone, (size_t)length);
     file[0] = file[length + 2] = (unsigned char)sum;
     file[1] = file[length + 3] = (unsigned char)(sum >> 8);
     for (int save = 0; save < 2; save++)
@@ -616,11 +628,11 @@ void linkSettingsApply(void)
                                  cabinets);
             return;
         case NIRIN:
-            // PCB_ID 1 to 4, the cabinet's address IP_CAB<PCB_ID>; no total
+            // PCB_ID 1 to 4, the cabinet's address IP_CAB<PCB_ID>; no total, OPERATION TYPE MULTI for more than one
             if (id > 4)
                 log_warn("Link: LINK_ID %d: Nirin links 4 cabinets", id);
-            else if (id > 0)
-                applyNirin(id);
+            else
+                applyNirin(id, cabinets);
             return;
         case GAELCO_TUNING_RACE:
             // Link mode 1 to 4: the cabinet's number (0 no link); the race's master is the first in the menu

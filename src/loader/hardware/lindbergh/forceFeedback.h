@@ -33,6 +33,8 @@ int sdlFfbNameMatches(const char *device, const char *name);
 int sdlFfbDevices(char names[][FFB_DEVICE_NAME], int max);
 // The effects move to FFB_DEVICE's device now; before the game's start, nothing (the start reads FFB_DEVICE)
 void sdlFfbSelect(const char *name);
+// A controller unplugged, or plugged in and its inputs read again: the effects follow
+void sdlFfbControllersChanged(bool pluggedIn);
 // The device the effects go to, NULL for none; the controller slot whose device it is, -1 for none
 const char *sdlFfbCurrentDevice(void);
 int sdlFfbJoystick(void);

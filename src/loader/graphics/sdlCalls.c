@@ -714,6 +714,8 @@ void pollEvents()
             case SDL_EVENT_JOYSTICK_BUTTON_UP:
             case SDL_EVENT_JOYSTICK_AXIS_MOTION:
             case SDL_EVENT_JOYSTICK_HAT_MOTION:
+            case SDL_EVENT_JOYSTICK_ADDED:
+            case SDL_EVENT_JOYSTICK_REMOVED:
                 processSdlEvent(&event);
                 break;
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:

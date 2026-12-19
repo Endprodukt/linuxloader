@@ -48,6 +48,7 @@ const char *kSections[] = {"Common", "Driving", "Digital", "Flying", "Shooting",
 const int kNumSections = 6;
 
 std::string g_file;
+std::string g_copyFrom; // what g_file, not made yet, will be a copy of
 bool g_loaded = false;
 std::map<std::string, std::vector<Row>> g_rows; // section -> its bindings, in the file's order
 std::vector<Row> g_configRows;                  // [Config], in the file's order
@@ -547,11 +548,12 @@ void load()
     // No controls.ini yet (a new folder, the picker's), or one without bindings (the loader wrote only the
     // controllers' GUIDs in the game's folder): the game uses its built-in bindings, which have no row here to map.
     // They are written to the file first, as a new controls.ini has them, keeping what the file held.
-    IniConfig *ini = g_file.empty() ? nullptr : iniLoad(g_file.c_str());
-    if (!g_file.empty() && !writeDirRefused() && !(ini && iniGetSection(ini, "Common")) &&
-        createDefaultControlsIni(g_file.c_str()) > 0)
+    const std::string file = g_copyFrom.empty() ? g_file : g_copyFrom;
+    IniConfig *ini = file.empty() ? nullptr : iniLoad(file.c_str());
+    if (!file.empty() && !writeDirRefused() && !(ini && iniGetSection(ini, "Common")) &&
+        createDefaultControlsIni(file.c_str()) > 0)
     {
-        IniConfig *defaults = iniLoad(g_file.c_str());
+        IniConfig *defaults = iniLoad(file.c_str());
         if (defaults && ini)
         {
             for (int s = 0; s < ini->numSections; s++)
@@ -559,7 +561,7 @@ void load()
                     if (ini->sections[s].pairs[i].value)
                         iniSetValue(defaults, ini->sections[s].name, ini->sections[s].pairs[i].key,
                                     ini->sections[s].pairs[i].value);
-            iniSave(defaults, g_file.c_str());
+            iniSave(defaults, file.c_str());
         }
         if (ini)
             iniFree(ini);
@@ -1130,11 +1132,12 @@ void drawGameInputs()
 }
 } // namespace
 
-void setControlsFile(const std::string &path)
+void setControlsFile(const std::string &path, const std::string &copyFrom)
 {
-    if (path != g_file)
+    if (path != g_file || copyFrom != g_copyFrom)
     {
         g_file = path;
+        g_copyFrom = copyFrom;
         g_loaded = false;
     }
 }
@@ -1372,6 +1375,13 @@ bool controlsSave(bool inGame, bool *written)
             values.push_back({"Config", row.key, row.value});
     if (values.empty())
         return true;
+    if (!g_copyFrom.empty())
+    {
+        std::error_code error;
+        if (!std::filesystem::exists(g_file, error) && !std::filesystem::copy_file(g_copyFrom, g_file, error))
+            return false;
+        g_copyFrom.clear();
+    }
     if (!iniUpdate(g_file, values))
         return false;
     for (auto &entry : g_rows)

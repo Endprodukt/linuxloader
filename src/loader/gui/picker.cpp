@@ -480,6 +480,17 @@ struct Picker
         optionsFile = own;
     }
 
+    // The controls.ini the game reads: the write folder's, copied from the loader's folder the first time, as its settings
+    void findControlsFile()
+    {
+        const std::string first = (programDir / "controls.ini").string();
+        if (optionsWriteRoot.empty() || optionsSave.readOnly)
+            return gui::setControlsFile(first);
+        std::error_code ec;
+        const std::string overlay = (fs::path(optionsWriteRoot) / "controls.ini").string();
+        gui::setControlsFile(overlay, fs::is_regular_file(overlay, ec) ? std::string() : first);
+    }
+
     void openOptions(const GameEntry &entry, const std::string &configFile)
     {
         if (optionsOpen || entry.crc == 0)
@@ -493,6 +504,7 @@ struct Picker
             *getConfig() = pickerConfig;
             return;
         }
+        findControlsFile();
         optionsOpen = true;
         optionsFocus = true;
     }
@@ -502,6 +514,7 @@ struct Picker
         if (!optionsOpen)
             return;
         *getConfig() = pickerConfig;
+        gui::setControlsFile((programDir / "controls.ini").string());
         // A save may have written the picker's own file (a game without its own): read again, so that a later save
         // of the picker's settings keeps it
         if (optionsSave.saved)

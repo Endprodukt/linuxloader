@@ -1343,6 +1343,46 @@ int getJoystickID(SDL_JoystickID instance_id)
     return -1;
 }
 
+// A controller plugged in again has a new number in SDL: without its place given back, its inputs are nobody's until the
+// game's next start. Two of one model are told apart by the first place left empty
+static void controllerPluggedIn(SDL_JoystickID id)
+{
+    static SDL_GUID left[MAX_JOYSTICKS]; // the place of one that could not be opened kept for the next try
+    static enum { PLACE_NONE, PLACE_JOYSTICK, PLACE_GAMEPAD } place[MAX_JOYSTICKS];
+    if (getJoystickID(id) != -1 || getControllerID(id) != -1)
+        return;
+    SDL_GUID guid = SDL_GetJoystickGUIDForID(id);
+    for (int i = 0; i < MAX_JOYSTICKS; i++)
+    {
+        SDL_Gamepad *pad = sdlJoysticks.controllers[i];
+        SDL_Joystick *joy = pad ? SDL_GetGamepadJoystick(pad) : sdlJoysticks.joysticks[i];
+        if (joy && SDL_JoystickConnected(joy))
+            continue;
+        if (joy)
+        {
+            left[i] = SDL_GetJoystickGUID(joy);
+            place[i] = pad ? PLACE_GAMEPAD : PLACE_JOYSTICK;
+        }
+        if (place[i] == PLACE_NONE || memcmp(&left[i], &guid, sizeof(guid)) != 0)
+            continue;
+        // The old one closed first: it may still hold the device's exclusive access
+        if (pad)
+            SDL_CloseGamepad(pad);
+        else if (joy)
+            SDL_CloseJoystick(joy);
+        sdlJoysticks.controllers[i] = place[i] == PLACE_GAMEPAD ? SDL_OpenGamepad(id) : NULL;
+        sdlJoysticks.joysticks[i] = place[i] == PLACE_JOYSTICK ? SDL_OpenJoystick(id) : NULL;
+        if (sdlJoysticks.controllers[i] || sdlJoysticks.joysticks[i])
+        {
+            place[i] = PLACE_NONE;
+            log_warn("Controller of P%d ('%s') plugged in again", i + 1, SDL_GetJoystickNameForID(id));
+        }
+        else
+            log_error("Controller of P%d ('%s') not opened again: %s", i + 1, SDL_GetJoystickNameForID(id), SDL_GetError());
+        return;
+    }
+}
+
 /**
  * @brief Applies game-specific logic to determine the correct player for an action.
  * Some actions are hardcoded to a specific player (e.g., P2_GearUp).
@@ -1838,6 +1878,13 @@ void processSdlEvent(const SDL_Event *e)
 #endif
     switch (e->type)
     {
+        case SDL_EVENT_JOYSTICK_ADDED:
+            controllerPluggedIn(e->jdevice.which);
+            sdlFfbControllersChanged(true);
+            break;
+        case SDL_EVENT_JOYSTICK_REMOVED:
+            sdlFfbControllersChanged(false);
+            break;
         case SDL_EVENT_KEY_DOWN:
         case SDL_EVENT_KEY_UP:
         {

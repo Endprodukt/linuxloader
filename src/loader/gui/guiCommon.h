@@ -79,7 +79,8 @@ bool switchOutputsMode(int mode, const std::string &configFile, std::string *sav
 std::string outputsState();
 
 // The controls page: the bindings of controls.ini, captured from the devices.
-void setControlsFile(const std::string &path);
+// copyFrom: the write folder's copy not made yet, read there and made from it at the first save.
+void setControlsFile(const std::string &path, const std::string &copyFrom = std::string());
 void drawControlsTab(bool inGame, const std::string &configFile);
 // While a binding is being captured, the input that sets it: true when the event is taken.
 bool controlsCaptureEvent(const SDL_Event *event);
