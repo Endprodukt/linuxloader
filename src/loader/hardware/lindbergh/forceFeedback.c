@@ -56,12 +56,13 @@ typedef struct
     int damperSpeed;   // 86
     int damperParam;   // 86
     int springOffset;  // 87, centred encoder counts: + to the left, 128 is about 90 degrees
-    int holdHalf;     // F1: Hummer's hold, its force at half the wheel's travel
+    int holdHalf;      // F1: Hummer's hold, its force at half the wheel's travel
     int holdFull;      // F1: its force at full travel
     bool springOn;     // 88 00 xx
     int springForce;   // 8B
     bool springForceSet; // an 8B since the reset
     bool springAimed;    // an 87 since the reset: Hummer's board holds the wheel there
+    bool enableSet;      // an 80 since the reset
     Uint64 lastFrameMs;
     bool torqueDropped;
     // The parameter table, 16 pages of 16 values of 14 bits, written by 9D index page then 9E value. A page holds
@@ -414,8 +415,9 @@ static WheelEffects boardEffects(void)
     float springGain = effectGain(config->ffbSpringGain);
     // A game that aims the wheel (87) without ever giving the force (8B) nor turning the effects on (80), as Hummer's
     // test menu after its reset (FF): the board moves the wheel there by itself, here with half its force, as the
-    // other parameters' defaults. With the effects on, the hold below takes its place
-    bool positioning = board.springAimed && !board.springForceSet && !board.enabled;
+    // other parameters' defaults. After an 80 the hold below takes its place, and none with the effects off:
+    // Hummer turns them off between its menus and a race, where an 87 is already there from the second play on
+    bool positioning = board.springAimed && !board.springForceSet && !board.enableSet;
     int springForce = positioning ? 0x40 : board.springForce;
     effects.springStrength =
         ((board.enabled || positioning) && board.springOn) ? boardOutput((float)springForce) * springGain : 0.0f;
@@ -606,6 +608,7 @@ static void sdlFfbWheelDriveboard(const unsigned char *buffer)
         case 0x80: // effect mode: 00 permanent / 01 short, then 01 enable / 00 disable
             board.shortMode = buffer[1] != 0;
             board.enabled = buffer[2] != 0;
+            board.enableSet = true;
             board.dirty = true;
             break;
         case 0x81: // maximum force, forward / backward of the wheel's motion: the first byte caps both ways
