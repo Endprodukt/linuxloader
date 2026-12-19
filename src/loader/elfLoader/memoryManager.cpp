@@ -398,7 +398,7 @@ void *MemoryManager::customMalloc(size_t size)
 
 static const DWORD MALLINFO_CACHE_MS = 2000;
 
-struct mallinfo MemoryManager::customMallinfo(void)
+static struct mallinfo heapMallinfo(void)
 {
     // glibc's mallinfo() is a few counter reads; a HeapWalk under HeapLock is not,
     // and some games call it every frame. Walk rarely and reuse the last snapshot.
@@ -445,6 +445,12 @@ struct mallinfo MemoryManager::customMallinfo(void)
     return cached;
 }
 
+struct mallinfo *__stdcall MemoryManager::customMallinfo(struct mallinfo *result)
+{
+    *result = heapMallinfo();
+    return result;
+}
+
 void MemoryManager::customFree(void *ptr)
 {
     liveRemove(ptr);
@@ -478,8 +484,10 @@ void *MemoryManager::customRealloc(void *ptr, size_t size)
 
 void *MemoryManager::customMemalign(size_t alignment, size_t size)
 {
-    return _aligned_malloc(size, alignment);
-} 
+    void *ptr = _aligned_malloc(size, alignment);
+    liveAdd(ptr);
+    return ptr;
+}
 
 int MemoryManager::customPosixMemalign(void **ptr, size_t alignment, size_t size)
 {
@@ -489,6 +497,7 @@ int MemoryManager::customPosixMemalign(void **ptr, size_t alignment, size_t size
     }
 
     *ptr = _aligned_malloc(size, alignment);
+    liveAdd(*ptr);
     return *ptr ? 0 : ENOMEM;
 }
 
@@ -501,6 +510,7 @@ char *MemoryManager::customStrndup(const char *src, size_t size)
         return NULL;
     memcpy(dst, src, len);
     dst[len] = '\0';
+    liveAdd(dst);
     return dst;
 }
 
@@ -512,6 +522,7 @@ char *MemoryManager::customStrdup(const char *s)
     void *ptr = _aligned_malloc(len, 16);
     if (ptr)
         memcpy(ptr, s, len);
+    liveAdd(ptr);
     return (char *)ptr;
 }
 

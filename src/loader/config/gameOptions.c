@@ -71,10 +71,12 @@ static bool servoBoard(void)
     return driveBoard() || group() == GROUP_DEAD_HEAT || group() == GROUP_GAELCO || crc() == CRUISN_BLAST;
 }
 
-// The Lindbergh games: their JVS I/O board through the base board (not Namco's N2 games, not Gaelco's)
+// The Lindbergh games: their JVS I/O board through the base board (not Namco's N2 games, not Gaelco's,
+// not Raw Thrills')
 static bool lindberghJvs(void)
 {
-    return group() != GROUP_DEAD_HEAT && group() != GROUP_GAELCO && group() != GROUP_ID_SERVERBOX;
+    return group() != GROUP_DEAD_HEAT && group() != GROUP_GAELCO && group() != GROUP_ID_SERVERBOX &&
+           crc() != CRUISN_BLAST;
 }
 
 static bool hw210CardReader(void)
@@ -156,7 +158,7 @@ bool gameHasCamera(void)
 }
 
 static const char *const lanLinkModes[] = {"OFF", "AUTO", NULL};
-static const char *const lanLinkLabels[] = {"Off (the test menu decides)", "Automatic (the cabinets find each other)", NULL};
+static const char *const lanLinkLabels[] = {N_("Off (the test menu decides)"), N_("Automatic (the cabinets find each other)"), NULL};
 
 static const char *const phModes[] = {"0", "1", "2", "3", "4", NULL};
 static const char *const phModeLabels[] = {N_("Default (no scaling)"), N_("No touch screen"), N_("Side by side"),
@@ -170,14 +172,14 @@ const GameOption gameOptionTable[] = {
         "decides; with CARD R/W ON the card reader-printer is emulated, its card in [Cards] CARDFILE_01 (the card key "
         "inserts it), and the start waits for the link check (about 5 minutes)."),
      GAME_OPTION_SWITCH, FIELD(noCardReader), false, NULL, NULL, 0, 1, true, maximumTune3},
-    {"LINK", "Link between cabinets",
-     "AUTO: the cabinets that start the game find each other on the network (UDP 50766), the first started is cabinet "
+    {"LINK", N_("Link between cabinets"),
+     N_("AUTO: the cabinets that start the game find each other on the network (UDP 50766), the first started is cabinet "
      "1; each one's link settings (PCB ID, number of cabinets) are taken from it, whatever the test menu says. OFF: "
-     "the test menu decides.",
+     "the test menu decides."),
      GAME_OPTION_CHOICE, FIELD(lanLink), false, lanLinkModes, lanLinkLabels, 0, 1, true, lanLinkGame},
-    {"LINK_WAIT", "Link: launch window (ms)",
-     "LINK = AUTO: the cabinets started within this time of the first one play together; one started later joins "
-     "only the games that take a cabinet arriving late (Maximum Tune 3, Dead Heat).",
+    {"LINK_WAIT", N_("Link: launch window (ms)"),
+     N_("LINK = AUTO: the cabinets started within this time of the first one play together; one started later joins "
+     "only the games that take a cabinet arriving late (Maximum Tune 3, Dead Heat)."),
      GAME_OPTION_RANGE, FIELD(lanLinkWait), false, NULL, NULL, 500, 30000, true, lanLinkGame},
     {"STEREO_3D", N_("Stereoscopic 3D"),
      N_("For the cabinet's 3D monitor: each eye's picture on every other line. Unticked, the game is drawn in 2D, as "

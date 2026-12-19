@@ -716,7 +716,8 @@ void gl_ProgramStringARB(int target, int program_fmt, int program_len, char *pro
     if (newProgram != program && !programBorrowed)
         program_to_free = newProgram;
 
-    newProgramLen = strlen(newProgram);
+    // SEGA Race TV's own program, read from a file, has no final zero
+    newProgramLen = gId == SEGA_RACE_TV_SBPF && newProgram == program ? program_len : (int)strlen(newProgram);
 
     glad_glProgramStringARB(target, program_fmt, newProgramLen, newProgram);
 

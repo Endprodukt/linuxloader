@@ -60,10 +60,9 @@ static void openalSettings(void)
     if (agentHidden() && wav)
     {
         fprintf(file, "drivers = wave\nchannels = stereo\nsample-type = int16\nfrequency = 48000\n\n[wave]\nfile = %s\n", wav);
-        SetEnvironmentVariableA("ALSOFT_DRIVERS", "wave");
     }
     else if (agentHidden())
-        SetEnvironmentVariableA("ALSOFT_DRIVERS", "null");
+        fprintf(file, "drivers = null\n"); // in the file: this OpenAL Soft does not follow ALSOFT_DRIVERS
     fclose(file);
     SetEnvironmentVariableA("ALSOFT_CONF", path);
 }

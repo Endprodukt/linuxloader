@@ -153,7 +153,11 @@ static void publish(NfcCard *c)
     if (!c)
     {
         if (present && !leftAt)
-            leftAt = now() | 1;
+        {
+            leftAt = now();
+            if (!leftAt) // 0 is a card still there
+                leftAt = 1;
+        }
     }
     else
     {

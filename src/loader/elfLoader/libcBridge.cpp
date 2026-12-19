@@ -2,6 +2,7 @@
 #include "../redirections/filesystemShared.h"
 #include "memoryManager.hpp"
 #include "libcBridge.hpp"
+#include "filesystemBridge.hpp"
 #include "../redirections/libcShared.h"
 #include "../redirections/writeDir.h"
 #include "../log/log.h"
@@ -413,10 +414,6 @@ namespace LibcBridge
 
         MAP("kswap_collect", sharedKswap_collect);
 
-        MAP("glob64", bridgeGlob);
-        MAP("glob", bridgeGlob);
-        MAP("globfree64", bridgeGlobfree);
-        MAP("globfree", bridgeGlobfree);
         MAP("bzero", bridgeBzero);
 
         // Wide char string functions
@@ -557,15 +554,16 @@ namespace LibcBridge
         return -1;
     }
 
-    // A file deleted when closed: Windows' own, or one in the game's tmp folder
+    // A file deleted when closed: Windows' own, or one in the user's temporary folder (the game's may be refused)
     FILE *bridgeTmpfile()
     {
         FILE *file = tmpfile();
         if (file)
             return file;
         static int count;
-        char path[64];
-        snprintf(path, sizeof(path), "tmp\\tmpfile_%d_%d", _getpid(), count++);
+        char folder[MAX_PATH] = "", path[MAX_PATH + 64];
+        GetTempPathA(sizeof(folder), folder);
+        snprintf(path, sizeof(path), "%slinuxloader_%d_%d.tmp", folder, _getpid(), count++);
         return fopen(path, "w+bD");
     }
 
@@ -1080,9 +1078,14 @@ namespace LibcBridge
     int bridgeUtime(const char *filename, const struct linux_utimbuf *times)
     {
         log_trace("Intercepted utime");
+        if (strncmp(filename, "/tmp/", 5) == 0)
+            filename += 1;
         char winPath[MAX_PATH];
         ConvertPath(winPath, filename, MAX_PATH);
-        return _utime(winPath, (struct _utimbuf *)times);
+        char own[MAX_PATH];
+        int result;
+        const char *target = FileSystemBridge::attributesTarget(winPath, own, sizeof(own), &result);
+        return target ? _utime(target, (struct _utimbuf *)times) : result;
     }
 
     int bridgeGettimeofday(struct timeval *tv, void *tz)
@@ -2155,134 +2158,6 @@ namespace LibcBridge
     {
         log_trace("Intercepted nice: inc=%d", inc);
         return 0;
-    }
-
-    struct linux_glob32_t
-    {
-        uint32_t gl_pathc;
-        uint32_t gl_pathv; // char **
-        uint32_t gl_offs;
-        int32_t gl_flags;
-        uint32_t gl_closedir;
-        uint32_t gl_readdir;
-        uint32_t gl_opendir;
-        uint32_t gl_lstat;
-        uint32_t gl_stat;
-    };
-
-    int bridgeGlob(const char *pattern, int flags, int (*errfunc)(const char *eacces, int errcode), void *pglob)
-    {
-        log_info("Intercepted glob: %s, flags: 0x%X", pattern, flags);
-        if (!pglob)
-            return -1;
-
-        linux_glob32_t *g = (linux_glob32_t *)pglob;
-
-        bool append = (flags & 0x0020); // GLOB_APPEND
-        bool dooffs = (flags & 0x0008); // GLOB_DOOFFS
-
-        if (!append)
-        {
-            g->gl_pathc = 0;
-            g->gl_pathv = 0;
-        }
-
-        std::vector<std::string> results;
-
-        WIN32_FIND_DATAA findData;
-        HANDLE hFind = FindFirstFileA(pattern, &findData);
-        if (hFind != INVALID_HANDLE_VALUE)
-        {
-            do
-            {
-                if (strcmp(findData.cFileName, ".") == 0 || strcmp(findData.cFileName, "..") == 0)
-                    continue;
-
-                std::string fullPath;
-                std::string patStr(pattern);
-                size_t slash = patStr.find_last_of("/\\");
-                if (slash != std::string::npos)
-                {
-                    fullPath = patStr.substr(0, slash + 1) + findData.cFileName;
-                }
-                else
-                {
-                    fullPath = findData.cFileName;
-                }
-
-                if ((flags & 0x0002) && (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
-                { // GLOB_MARK
-                    fullPath += "/";
-                }
-
-                results.push_back(fullPath);
-            } while (FindNextFileA(hFind, &findData));
-            FindClose(hFind);
-        }
-
-        if (results.empty() && (flags & 0x0010))
-        { // GLOB_NOCHECK
-            results.push_back(pattern);
-        }
-
-        if (results.empty() && !append)
-        {
-            return 3; // GLOB_NOMATCH
-        }
-
-        size_t reserve = dooffs ? g->gl_offs : 0;
-        size_t total_paths = g->gl_pathc + results.size();
-
-        uint32_t *pathv = (uint32_t *)MemoryManager::customRealloc((void *)g->gl_pathv, (reserve + total_paths + 1) * sizeof(uint32_t));
-        if (!pathv)
-            return 1; // GLOB_NOSPACE
-
-        if (!append)
-        {
-            for (size_t i = 0; i < reserve; ++i)
-            {
-                pathv[i] = 0;
-            }
-        }
-
-        for (size_t i = 0; i < results.size(); ++i)
-        {
-            char *str = MemoryManager::customStrdup(results[i].c_str());
-            pathv[reserve + g->gl_pathc + i] = (uint32_t)str;
-        }
-
-        pathv[reserve + total_paths] = 0; // null terminator
-
-        g->gl_pathv = (uint32_t)pathv;
-        g->gl_pathc = total_paths;
-        g->gl_flags = flags;
-
-        return 0; // Success
-    }
-
-    void bridgeGlobfree(void *pglob)
-    {
-        if (!pglob)
-            return;
-        linux_glob32_t *g = (linux_glob32_t *)pglob;
-
-        if (g->gl_pathv)
-        {
-            uint32_t *pathv = (uint32_t *)g->gl_pathv;
-            size_t reserve = (g->gl_flags & 0x0008) ? g->gl_offs : 0;
-            size_t total = reserve + g->gl_pathc;
-
-            for (size_t i = 0; i < total; ++i)
-            {
-                if (pathv[i])
-                {
-                    MemoryManager::customFree((void *)pathv[i]);
-                }
-            }
-            MemoryManager::customFree(pathv);
-            g->gl_pathv = 0;
-            g->gl_pathc = 0;
-        }
     }
 
     int bridgePoll(struct pollfd *fds, int nfds, int timeout)

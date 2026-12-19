@@ -221,8 +221,7 @@ int PthreadEmu::pthreadCreate(void *thread, const void *attr, void *(*start_rout
 
     thread_info->detached = (detach_state == LINUX_PTHREAD_CREATE_DETACHED);
 
-    // A new thread runs on its creator's CPUs, as Linux makes it (Windows gives it the process's): created suspended
-    // to be put there before it runs
+    // A new thread runs on its creator's CPUs, as Linux makes it (Windows gives it the process's)
     PthreadThreadInternal *creator = PthreadMapper::FindThreadByWinId(GetCurrentThreadId());
     DWORD_PTR affinity = creator ? creator->affinity : 0;
     thread_info->affinity = affinity;
@@ -232,7 +231,8 @@ int PthreadEmu::pthreadCreate(void *thread, const void *attr, void *(*start_rout
     const size_t maxStack = 32u << 20;
     if (stack_size > maxStack)
         stack_size = maxStack;
-    unsigned flags = (affinity ? CREATE_SUSPENDED : 0) | (stack_size ? STACK_SIZE_PARAM_IS_A_RESERVATION : 0);
+    // Suspended: its CPUs and its id are set before it runs
+    unsigned flags = CREATE_SUSPENDED | (stack_size ? STACK_SIZE_PARAM_IS_A_RESERVATION : 0);
 
     // Create the thread
     unsigned thread_id;
@@ -252,18 +252,13 @@ int PthreadEmu::pthreadCreate(void *thread, const void *attr, void *(*start_rout
     }
 
     thread_info->handle = handle;
-    thread_info->win_thread_id = thread_id;
+    PthreadMapper::SetWinId(linux_tid, thread_id);
     if (affinity)
-    {
         SetThreadAffinityMask(handle, affinity);
-        ResumeThread(handle);
-    }
 
-    // Register Windows TID -> Linux TID mapping
-    // (done internally in mapper)
-
-    // Return Linux thread ID to caller
+    // Before the thread runs, as glibc: it may read the variable, or end and free its entry
     *(uint32_t *)thread = linux_tid;
+    ResumeThread(handle);
 
     return 0;
 }
@@ -337,11 +332,13 @@ void PthreadEmu::pthreadExit(void *retval)
 
     if (thread_info)
     {
+        // Once exited is set, another thread's pthread_detach may free the entry
+        bool detached = thread_info->detached != 0;
         thread_info->retval = retval;
         thread_info->exited = 1;
 
         // If detached, clean up
-        if (thread_info->detached)
+        if (detached)
         {
             PthreadMapper::DestroyThread(linux_tid);
         }

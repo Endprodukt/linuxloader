@@ -145,7 +145,6 @@ namespace FileSystemBridge
         MAP("select", sharedSelect);
         MAP("creat", bridgeCreat);
         MAP("mkdir", sharedMkdir);
-        MAP("rmdir", bridgeRmdir);
         MAP("getcwd", bridgeGetcwd);
         MAP("opendir", bridgeOpendir);
         MAP("readdir", bridgeReaddir);
@@ -156,6 +155,8 @@ namespace FileSystemBridge
         MAP("scandir", bridgeScandir);
         MAP("alphasort", bridgeAlphasort);
         MAP("rmdir", bridgeRmdir);
+        MAP("glob", bridgeGlob64); // the same structure on i386
+        MAP("globfree", bridgeGlobfree64);
         MAP("glob64", bridgeGlob64);
         MAP("globfree64", bridgeGlobfree64);
         MAP("clearerr", clearerr);
@@ -326,6 +327,32 @@ namespace FileSystemBridge
         _flushall();
     }
 
+    const char *attributesTarget(const char *winPath, char *buffer, size_t size, int *result)
+    {
+        *result = 0;
+        char gameSide[MAX_PATH];
+        if (writeDirSides(winPath, buffer, gameSide, size))
+        {
+            if (GetFileAttributesA(buffer) != INVALID_FILE_ATTRIBUTES)
+                return buffer;
+            winPath = gameSide;
+        }
+        else if (!writeDirRefused())
+            return winPath;
+        else
+        {
+            const char *copy = writeDirForRead(winPath, buffer, size); // a file the game wrote all the same
+            if (copy && strcmp(copy, winPath) != 0)
+                return copy;
+        }
+        if (GetFileAttributesA(winPath) == INVALID_FILE_ATTRIBUTES)
+        {
+            errno = ENOENT;
+            *result = -1;
+        }
+        return NULL;
+    }
+
     int bridgeAccess(const char *pathname, int mode)
     {
         if (pathname && strstr(pathname, "/dev/") != NULL)
@@ -334,8 +361,11 @@ namespace FileSystemBridge
         }
         if (mode == 1)
             mode = 0;
-        char redirected[MAX_PATH];
-        return _access(writeDirForRead(pathname, redirected, sizeof(redirected)), mode);
+        if (pathname && strncmp(pathname, "/tmp/", 5) == 0) // the game folder's, as for open and unlink
+            pathname += 1;
+        char winPath[MAX_PATH] = "", redirected[MAX_PATH];
+        ConvertPath(winPath, pathname, MAX_PATH);
+        return _access(writeDirForRead(winPath, redirected, sizeof(redirected)), mode);
     }
 
     int bridgeChdir(const char *path)
@@ -348,7 +378,13 @@ namespace FileSystemBridge
 
     int bridgeChmod(const char *filename, int pmode)
     {
-        return _chmod(filename, pmode);
+        if (strncmp(filename, "/tmp/", 5) == 0)
+            filename += 1;
+        char winPath[MAX_PATH] = "", own[MAX_PATH];
+        ConvertPath(winPath, filename, MAX_PATH);
+        int result;
+        const char *target = attributesTarget(winPath, own, sizeof(own), &result);
+        return target ? _chmod(target, pmode) : result;
     }
 
     int bridgeCreat(const char *pathname, int mode)
@@ -363,16 +399,6 @@ namespace FileSystemBridge
         ConvertPath(winPath, pathname, MAX_PATH);
         const char *target = writeDirForWrite(winPath, 0, redirected, sizeof(redirected));
         return target ? _creat(target, mode) : -1; // -1: a write refused (writeDir.c)
-    }
-
-    int bridgeRmdir(const char *path)
-    {
-        if (strncmp(path, "/home/disk2/ram/tmp", 4) == 0)
-            return 0;
-
-        char winPath[MAX_PATH];
-        ConvertPath(winPath, path, MAX_PATH);
-        return _rmdir(winPath);
     }
 
     char *bridgeGetcwd(char *buf, size_t size)
@@ -561,7 +587,14 @@ extern "C"
             *result = NULL;
             return 0;
         }
-        memcpy(entry, ent, sizeof(*entry));
+        // Field by field: the game's entry is glibc's, its name of 256 bytes, shorter than the one here
+        entry->d_ino = ent->d_ino;
+        entry->d_off = ent->d_off;
+        entry->d_type = ent->d_type;
+        size_t length = strnlen(ent->d_name, 255);
+        memcpy(entry->d_name, ent->d_name, length);
+        entry->d_name[length] = '\0';
+        entry->d_reclen = (unsigned short)(offsetof(struct linux_dirent, d_name) + length + 1);
         *result = entry;
         return 0;
     }
@@ -656,6 +689,9 @@ extern "C"
 
     int bridgeRmdir(const char *path)
     {
+        // The Lindbergh's memory disk, not made here: its folder is as good as removed
+        if (strncmp(path, "/home/disk2/ram/tmp", 19) == 0)
+            return 0;
         if (strncmp(path, "/tmp", 4) == 0)
             path += 1;
         else if (strncmp(path, "/var/tmp", 8) == 0)
@@ -670,6 +706,11 @@ extern "C"
                 return _rmdir(writeSide);
             return GetFileAttributesA(gameSide) != INVALID_FILE_ATTRIBUTES ? 0 : -1;
         }
+        if (writeDirRefused()) // nothing removed from the game's folder
+        {
+            errno = EACCES;
+            return -1;
+        }
         return _rmdir(winPath);
     }
 
@@ -678,7 +719,7 @@ extern "C"
     int bridgeGlob64(const char *pattern, int flags, void *errfunc, struct linux_glob64 *pglob)
     {
         (void)errfunc;
-        const int GLOB_MARK = 2, GLOB_NOSORT = 4, GLOB_DOOFFS = 8, GLOB_NOCHECK = 16, GLOB_NOMATCH = 3;
+        const int GLOB_MARK = 2, GLOB_NOSORT = 4, GLOB_DOOFFS = 8, GLOB_NOCHECK = 16, GLOB_APPEND = 32, GLOB_NOMATCH = 3;
         const char *slash = strrchr(pattern, '/');
         const std::string directory = slash ? std::string(pattern, slash - pattern + 1) : std::string();
 
@@ -718,8 +759,11 @@ extern "C"
         {
             if (!(flags & GLOB_NOCHECK))
             {
-                pglob->gl_pathc = 0;
-                pglob->gl_pathv = NULL;
+                if (!(flags & GLOB_APPEND))
+                {
+                    pglob->gl_pathc = 0;
+                    pglob->gl_pathv = NULL;
+                }
                 return GLOB_NOMATCH;
             }
             found.push_back(pattern);
@@ -728,11 +772,18 @@ extern "C"
             std::sort(found.begin(), found.end());
 
         const unsigned int offs = (flags & GLOB_DOOFFS) ? pglob->gl_offs : 0;
-        char **pathv = (char **)calloc(offs + found.size() + 1, sizeof(char *));
+        const bool append = (flags & GLOB_APPEND) && pglob->gl_pathv;
+        const unsigned int before = append ? pglob->gl_pathc : 0;
+        char **pathv = (char **)calloc(offs + before + found.size() + 1, sizeof(char *));
+        for (unsigned int i = 0; i < before; i++)
+            pathv[offs + i] = pglob->gl_pathv[offs + i];
         for (size_t i = 0; i < found.size(); i++)
-            pathv[offs + i] = _strdup(found[i].c_str());
-        pglob->gl_pathc = (unsigned int)found.size();
+            pathv[offs + before + i] = _strdup(found[i].c_str());
+        if (append)
+            free(pglob->gl_pathv);
+        pglob->gl_pathc = before + (unsigned int)found.size();
         pglob->gl_pathv = pathv;
+        pglob->gl_flags = flags;
         if (!(flags & GLOB_DOOFFS))
             pglob->gl_offs = 0;
         log_debug("glob64(\"%s\"): %u found", pattern, pglob->gl_pathc);
@@ -757,7 +808,9 @@ extern "C"
         {
             pathname += 1;
         }
-        return writeDirActive() ? writeDirRemove(pathname) : _unlink(pathname);
+        char winPath[MAX_PATH];
+        ConvertPath(winPath, pathname, MAX_PATH);
+        return writeDirActive() ? writeDirRemove(winPath) : _unlink(winPath);
     }
 
     int bridgeRename(const char *oldpath, const char *newpath)

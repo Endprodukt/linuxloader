@@ -98,6 +98,12 @@ static std::vector<std::string> boardLines(const GameData *data)
         lines.push_back(tr("Motor board: Gaelco interface board's motor and vibrator outputs"));
         return lines;
     }
+    if (crc == CRUISN_BLAST) // hardware/rawthrills/cruisnBlast.c
+    {
+        lines.push_back(tr("Controls on Raw Thrills I/O board (RIO2, USB)"));
+        lines.push_back(tr("Motor board: USB H-Bridge"));
+        return lines;
+    }
     // The Lindbergh games: the JVS I/O board through the base board (hardware/lindbergh/jvs.c), the serial boards
     char text[200];
     snprintf(text, sizeof(text), "%s, %s, JVS 3.0 (%s)", tr("Controls on JVS board"),

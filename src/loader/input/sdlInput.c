@@ -291,6 +291,7 @@ int initSdlInput(const char *controlsPath)
 
     // Initialize all mappings and properties.
     initJvsMappings();
+    remapPerGame(); // before the bindings: a trigger is a button or a pedal by what its action is in this game
     initActionProperties();
 
     // Load control bindings from specified file on tries to load it from the current folder, otherwise use defaults.
@@ -474,9 +475,6 @@ int initSdlInput(const char *controlsPath)
             }
         }
     }
-
-    // Apply any final game-specific mapping overrides.
-    remapPerGame();
 
     sdlInputInitialized = true;
     return 0;

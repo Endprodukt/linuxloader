@@ -407,10 +407,11 @@ static void readCamera(void)
         }
         release(buffer2d);
         release(buffer);
+        const bool got = sample != NULL; // none at a stream's tick
         release(sample);
         if (!copied)
         {
-            if (sample && ++failures <= 3)
+            if (got && ++failures <= 3)
                 log_warn("camera: the PC's camera \"%s\" gave a picture not read", name.c_str());
             continue;
         }

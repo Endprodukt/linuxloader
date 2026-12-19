@@ -34,6 +34,7 @@ void blitWindowToRender(float windowX, float windowY, float *renderX, float *ren
 void blitRenderToWindow(float renderX, float renderY, float *windowX, float *windowY);
 // Window size for a game rendering renderW x renderH, in the windowed display mode at the configured aspect ratio
 void blitWindowedSize(int renderW, int renderH, int *w, int *h);
+void blitGameWindowSize(int *w, int *h);
 
 // Offscreen rendering (Windows): when the game's picture does not fit the window, the game draws in fboId at its own
 // size; glHooks redirect its framebuffer 0 and window buffers there, and the swap gives it its binding back.

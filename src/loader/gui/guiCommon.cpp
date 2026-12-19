@@ -723,6 +723,8 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, SettingsForG
             ImGui::PushTextWrapPos(0.0f);
             ImGui::TextDisabled("%s", tr("Removes tearing. Keep the target frame rate at the screen's rate (60 Hz); on a faster screen turn the limit off, or the game may run slow."));
             ImGui::PopTextWrapPos();
+            if (inGame) // F12 may have changed it since
+                cfg->fpsOverlayEnabled = fpsOverlayIsVisible();
             bool overlay = cfg->fpsOverlayEnabled != 0;
             if (ImGui::Checkbox(tr("Show the frame rate (F12)"), &overlay))
             {
@@ -973,8 +975,10 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, SettingsForG
                     forGame->copyFrom.clear();
                     forGame->saved = true;
                 }
-                controlsSave(inGame, &controlsWritten);
-                snprintf(message, sizeof(message), tr("Saved to %s (this game only)"), configFile.c_str());
+                if (controlsSave(inGame, &controlsWritten))
+                    snprintf(message, sizeof(message), tr("Saved to %s (this game only)"), configFile.c_str());
+                else
+                    snprintf(message, sizeof(message), tr("Cannot write %s"), "controls.ini");
             }
             g_status = message;
         }
@@ -1005,7 +1009,7 @@ bool saveSettings(const std::string &configFile)
     EmulatorConfig *cfg = getConfig();
     char number[32];
     int mode = currentDisplayMode();
-    snprintf(number, sizeof(number), "%.1f", cfg->fpsTarget);
+    snprintf(number, sizeof(number), "%g", cfg->fpsTarget); // 59.94 kept as it is
     std::vector<IniValue> values = {
                                      {"Display", "ASPECT_RATIO", aspectNames[std::clamp(cfg->aspectRatio, 0, IM_ARRAYSIZE(aspectNames) - 1)]},
                                      {"Display", "CROP_POSITION", std::to_string(cfg->cropPosition)},

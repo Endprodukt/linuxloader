@@ -226,6 +226,14 @@ static float blitDisplayAspect(int renderW, int renderH)
     }
 }
 
+// The size the window is made from, whatever brings it back later: the render scaling's when there is one, and for
+// OutRun's Chihiro mode the 640 shown of the 800 drawn
+void blitGameWindowSize(int *w, int *h)
+{
+    *w = renderScaleActive() ? renderWidth : gameIsOutrunChihiroMode ? 640 : gWidth;
+    *h = renderScaleActive() ? renderHeight : gHeight;
+}
+
 void blitWindowedSize(int renderW, int renderH, int *w, int *h)
 {
     *w = renderW;
@@ -479,6 +487,8 @@ static void blitPresentBarrel(const Barrel *b, bool horizontal, GLint srcX0, GLi
     glad_glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
     glad_glPushAttrib(GL_ALL_ATTRIB_BITS);
     glad_glPushClientAttrib(GL_CLIENT_ALL_ATTRIB_BITS);
+    // Each texture unit has its own matrix: the one kept here must be the one put back
+    glad_glActiveTexture(GL_TEXTURE0);
     glad_glMatrixMode(GL_TEXTURE);
     glad_glPushMatrix();
     glad_glLoadIdentity();
@@ -492,7 +502,6 @@ static void blitPresentBarrel(const Barrel *b, bool horizontal, GLint srcX0, GLi
 
     if (glad_glUseProgram)
         glad_glUseProgram(0);
-    glad_glActiveTexture(GL_TEXTURE0);
     const GLenum off[] = {GL_DEPTH_TEST, GL_STENCIL_TEST, GL_BLEND, GL_ALPHA_TEST, GL_CULL_FACE, GL_SCISSOR_TEST, GL_LIGHTING,
                           GL_FOG, GL_TEXTURE_GEN_S, GL_TEXTURE_GEN_T, GL_TEXTURE_GEN_R, GL_TEXTURE_GEN_Q, GL_COLOR_LOGIC_OP};
     for (size_t i = 0; i < sizeof(off) / sizeof(off[0]); i++)
@@ -743,11 +752,9 @@ void blitStretch()
             // For Chihiro mode, don't resize window (hook redirects FB0 to FBO)
             if (!gameIsOutrunChihiroMode)
             {
-                int windowW, windowH;
-                if (renderScaleActive())
-                    blitWindowedSize(renderWidth, renderHeight, &windowW, &windowH);
-                else
-                    blitWindowedSize(gWidth, gHeight, &windowW, &windowH);
+                int gameW, gameH, windowW, windowH;
+                blitGameWindowSize(&gameW, &gameH);
+                blitWindowedSize(gameW, gameH, &windowW, &windowH);
                 SDL_SetWindowSize(g_SdlWindow, windowW, windowH);
             }
             firstTime = 0;

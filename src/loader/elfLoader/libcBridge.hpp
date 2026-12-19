@@ -203,8 +203,6 @@ namespace LibcBridge
     uint32_t bridgePutwc(uint32_t wc, FILE *stream);
     uint32_t bridgeGetwc(FILE *stream);
     uint32_t bridgeUngetwc(uint32_t wc, FILE *stream);
-    int bridgeGlob(const char *pattern, int flags, int (*errfunc)(const char *eacces, int errcode), void *pglob);
-    void bridgeGlobfree(void *pglob);
 
     int bridgeWaitpid(int pid, int *wstatus, int options);
     pid_t bridgeGetuid(void);

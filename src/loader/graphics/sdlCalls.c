@@ -567,8 +567,9 @@ void sdlApplyDisplaySettings(void)
         isFullScreen = fullscreen;
     if (!isFullScreen)
     {
-        int windowW, windowH;
-        blitWindowedSize(gWidth, gHeight, &windowW, &windowH);
+        int gameW, gameH, windowW, windowH;
+        blitGameWindowSize(&gameW, &gameH);
+        blitWindowedSize(gameW, gameH, &windowW, &windowH);
         SDL_SetWindowSize(g_SdlWindow, windowW, windowH);
     }
 }
@@ -670,14 +671,15 @@ void pollEvents()
                         }
                         else
                         {
-                            int windowW, windowH;
-                            blitWindowedSize(gWidth, gHeight, &windowW, &windowH);
-                            if (windowW != gWidth || windowH != gHeight)
+                            int gameW, gameH, windowW, windowH;
+                            blitGameWindowSize(&gameW, &gameH);
+                            blitWindowedSize(gameW, gameH, &windowW, &windowH);
+                            if (windowW != gameW || windowH != gameH)
                                 SDL_SetWindowSize(g_SdlWindow, windowW, windowH);
-                            else if ((long long)gWidth * 3 == (long long)gHeight * 4)
-                                SDL_SetWindowSize(g_SdlWindow, gWidth + 1, gHeight);
+                            else if ((long long)gameW * 3 == (long long)gameH * 4)
+                                SDL_SetWindowSize(g_SdlWindow, gameW + 1, gameH);
                             else
-                                SDL_SetWindowSize(g_SdlWindow, gWidth, gHeight + 1);
+                                SDL_SetWindowSize(g_SdlWindow, gameW, gameH + 1);
                             isFullScreen = false;
                             if (getConfig()->fullscreen)
                                 SDL_SetWindowBordered(g_SdlWindow, true);
@@ -723,14 +725,15 @@ void pollEvents()
                 break;
             case SDL_EVENT_WINDOW_RESTORED:
             {
-                int windowW, windowH;
-                blitWindowedSize(gWidth, gHeight, &windowW, &windowH);
-                if (windowW != gWidth || windowH != gHeight)
+                int gameW, gameH, windowW, windowH;
+                blitGameWindowSize(&gameW, &gameH);
+                blitWindowedSize(gameW, gameH, &windowW, &windowH);
+                if (windowW != gameW || windowH != gameH)
                     SDL_SetWindowSize(g_SdlWindow, windowW, windowH);
-                else if (((long long)gWidth * 3 == (long long)gHeight * 4) || gGrp == GROUP_HUMMER)
-                    SDL_SetWindowSize(g_SdlWindow, gWidth + 1, gHeight);
+                else if (((long long)gameW * 3 == (long long)gameH * 4) || gGrp == GROUP_HUMMER)
+                    SDL_SetWindowSize(g_SdlWindow, gameW + 1, gameH);
                 else
-                    SDL_SetWindowSize(g_SdlWindow, gWidth, gHeight + 1);
+                    SDL_SetWindowSize(g_SdlWindow, gameW, gameH + 1);
             }
             break;
             case SDL_EVENT_WINDOW_MOUSE_LEAVE:

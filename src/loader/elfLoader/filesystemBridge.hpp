@@ -206,12 +206,14 @@ namespace FileSystemBridge
     extern "C" int bridgeFsync(int fd);
     extern "C" int bridgeFdatasync(int fd);
     extern "C" void bridgeSync(void);
+    // The file whose mode or times the game changes: the write folder's. NULL when only the game's folder has it, or
+    // when that folder is not to be written: left as it is, *result the call's answer
+    const char *attributesTarget(const char *winPath, char *buffer, size_t size, int *result);
     int bridgeAccess(const char *pathname, int mode);
     int bridgeChdir(const char *path);
     int bridgeChmod(const char *filename, int pmode);
 
     int bridgeCreat(const char *pathname, int mode);
-    int bridgeRmdir(const char *path);
     char *bridgeGetcwd(char *buf, size_t size);
 } // namespace FileSystemBridge
 extern "C"

@@ -377,7 +377,7 @@ int cruisnBlastLinked(void)
 // link's number - 1, written as the game saves them (the three copies of pmuser/adj/save/net/<name>.<n>.txt: 0x14,
 // the SHA-1 of the text with its final zero, its length, the text). Its own link then finds the others, a cabinet
 // started later joining
-static void cruisnBlastAdjWrite(const char *name, int value)
+static bool cruisnBlastAdjWrite(const char *name, int value)
 {
     char text[256];
     int length = snprintf(text, sizeof(text), "# RTDT Data Type AdjValStore\r\nname = %s\r\nversion = 0\r\ntime_set = 0\r\nval = %d\r\n",
@@ -396,8 +396,9 @@ static void cruisnBlastAdjWrite(const char *name, int value)
     if (!ok)
     {
         log_warn("Link: AUTO: no SHA-1 for Cruis'n Blast's %s", name);
-        return;
+        return false;
     }
+    int written = 0;
     for (int i = 0; i < 3; i++)
     {
         char path[1100];
@@ -410,8 +411,13 @@ static void cruisnBlastAdjWrite(const char *name, int value)
         fwrite(sha1, 1, sizeof(sha1), f);
         fwrite(&n, 4, 1, f);
         fwrite(text, 1, (size_t)length, f);
-        fclose(f);
+        bool failed = ferror(f) != 0;
+        if (fclose(f) == 0 && !failed)
+            written++;
     }
+    if (!written)
+        log_warn("Link: AUTO: Cruis'n Blast's %s could not be written", name);
+    return written > 0;
 }
 
 static void cruisnBlastLinkAuto(void)
@@ -423,8 +429,12 @@ static void cruisnBlastLinkAuto(void)
         log_warn("Link: LINK = AUTO not applied (no network): the operator's menu decides");
         return;
     }
-    cruisnBlastAdjWrite("networked", 1);
-    cruisnBlastAdjWrite("machineID", lanLinkCabinet() - 1);
+    // The number first: without it, the network would start with another cabinet's
+    if (!cruisnBlastAdjWrite("machineID", lanLinkCabinet() - 1) || !cruisnBlastAdjWrite("networked", 1))
+    {
+        log_warn("Link: LINK = AUTO not applied: the operator's menu decides");
+        return;
+    }
     log_warn("Link: AUTO: Cruis'n Blast's Network on, machine ID %d (the menu's ID %d)", lanLinkCabinet() - 1, lanLinkCabinet());
 }
 

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Lindbergh Loader\n"
 "Report-Msgid-Bugs-To: https://github.com/njz3/linuxloader/issues\n"
-"POT-Creation-Date: 2026-12-19 10:16+0100\n"
+"POT-Creation-Date: 2026-12-20 00:05+0100\n"
 "PO-Revision-Date: 2026-10-28 15:00+0100\n"
 "Last-Translator: njz3\n"
 "Language-Team: French\n"
@@ -1074,6 +1074,14 @@ msgstr ""
 "Carte moteur : sorties moteur et vibreur de la carte d'interface Gaelco"
 
 #: src/loader/gui/guiGameOptions.cpp
+msgid "Controls on Raw Thrills I/O board (RIO2, USB)"
+msgstr "Contrôles sur carte d'E/S Raw Thrills (RIO2, USB)"
+
+#: src/loader/gui/guiGameOptions.cpp
+msgid "Motor board: USB H-Bridge"
+msgstr "Carte moteur : pont en H USB"
+
+#: src/loader/gui/guiGameOptions.cpp
 msgid "Controls on JVS board"
 msgstr "Contrôles sur carte JVS"
 
@@ -1098,7 +1106,7 @@ msgstr "Carte de siège mobile : ride board Sega"
 msgid "%s: %s"
 msgstr "%s : %s"
 
-#: src/loader/gui/guiGameOptions.cpp
+#: src/loader/gui/guiGameOptions.cpp src/loader/config/gameOptions.c
 msgid "Link between cabinets"
 msgstr "Link entre bornes"
 
@@ -1409,6 +1417,14 @@ msgid "Real AIC Pico reader (USB)"
 msgstr "Vrai lecteur AIC Pico (USB)"
 
 #: src/loader/config/gameOptions.c
+msgid "Off (the test menu decides)"
+msgstr "Non (le menu de test décide)"
+
+#: src/loader/config/gameOptions.c
+msgid "Automatic (the cabinets find each other)"
+msgstr "Automatique (les bornes se trouvent entre elles)"
+
+#: src/loader/config/gameOptions.c
 msgid "Default (no scaling)"
 msgstr "Par défaut (sans mise à l'échelle)"
 
@@ -1444,6 +1460,32 @@ msgstr ""
 "décide ; avec CARD R/W à ON, le lecteur-imprimante est émulé, sa carte dans "
 "[Cards] CARDFILE_01 (la touche carte l'insère), et le démarrage attend la "
 "liaison entre bornes (environ 5 minutes)."
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"AUTO: the cabinets that start the game find each other on the network (UDP "
+"50766), the first started is cabinet 1; each one's link settings (PCB ID, "
+"number of cabinets) are taken from it, whatever the test menu says. OFF: the "
+"test menu decides."
+msgstr ""
+"AUTO : les bornes qui démarrent le jeu se trouvent entre elles sur le réseau "
+"(UDP 50766), la première lancée est la borne 1 ; les réglages de liaison de "
+"chacune (numéro PCB ID, nombre de bornes) en sont tirés, quoi que dise le "
+"menu de test. OFF : le menu de test décide."
+
+#: src/loader/config/gameOptions.c
+msgid "Link: launch window (ms)"
+msgstr "Liaison : délai de lancement (ms)"
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"LINK = AUTO: the cabinets started within this time of the first one play "
+"together; one started later joins only the games that take a cabinet "
+"arriving late (Maximum Tune 3, Dead Heat)."
+msgstr ""
+"LINK = AUTO : les bornes lancées dans ce délai après la première jouent "
+"ensemble ; une borne lancée plus tard ne rejoint que les jeux qui acceptent "
+"une borne en retard (Maximum Tune 3, Dead Heat)."
 
 #: src/loader/config/gameOptions.c
 msgid "Stereoscopic 3D"

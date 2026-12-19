@@ -430,6 +430,18 @@ PthreadThreadInternal* PthreadMapper::FindThreadByWinId(DWORD win_tid) {
     return result;
 }
 
+// A thread made by pthread_create must be known by its Windows id before it runs: otherwise its own pthread_self makes
+// a second entry for it, without its affinity nor the value its pthread_exit gives to pthread_join
+void PthreadMapper::SetWinId(uint32_t linux_tid, DWORD win_tid) {
+    AcquireSRWLockExclusive(&s_lock);
+    auto it = s_thread_map.find(linux_tid);
+    if (it != s_thread_map.end() && it->second) {
+        it->second->win_thread_id = win_tid;
+        s_wintid_to_linuxtid[win_tid] = linux_tid;
+    }
+    ReleaseSRWLockExclusive(&s_lock);
+}
+
 void PthreadMapper::DestroyThread(uint32_t linux_tid) {
     AcquireSRWLockExclusive(&s_lock);
     

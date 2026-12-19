@@ -161,7 +161,7 @@ int createDefaultIni(const char *filePath)
     iniOut(&out, "# If this is set to false, then the emulator will route the traffic to one of the serial ports\n");
     iniOut(&out, "EMULATE_MOTIONBOARD = AUTO\n\n");
     iniOut(&out, "# Set to true to enable card reader emulation in Virtua Tennis 3 or R-Tuned\nEMULATE_HW210_CARDREADER = AUTO\n\n");
-    iniOut(&out, "# Set to true to enable card reader emulation in ID4 and ID5 file \nEMULATE_ID_CARD_READER = AUTO\n\n");
+    iniOut(&out, "# Set to true to enable card reader emulation in ID4 and ID5 file \nEMULATE_ID_CARDREADER = AUTO\n\n");
     iniOut(&out, "# Set to true to enable touchscreen emulation  with the mouse\nEMULATE_TOUCHSCREEN = AUTO\n\n");
 
     // [Cards]

@@ -15,6 +15,11 @@
 #include "symbolResolver.hpp"
 #include "../log/log.h"
 
+// glHooks.cpp: through the render scaling (renderScale.c), as the framebuffer functions the other games call
+extern "C" void __attribute__((cdecl)) wrap_glBlitFramebuffer(GLint srcX0, GLint srcY0, GLint srcX1, GLint srcY1, GLint dstX0, GLint dstY0, GLint dstX1, GLint dstY1, GLbitfield mask, GLenum filter);
+extern "C" void __attribute__((cdecl)) wrap_glGetRenderbufferParameteriv(GLenum target, GLenum pname, GLint * params);
+extern "C" void __attribute__((cdecl)) wrap_glRenderbufferStorageMultisample(GLenum target, GLsizei samples, GLenum internalformat, GLsizei width, GLsizei height);
+
 #define MAP(name, func) SymbolResolver::GetInstance().RegisterVTable(name, reinterpret_cast<void *>(func))
 
 // --- PhysX
@@ -186,12 +191,6 @@ static void __attribute__((cdecl)) rt_glBindFragDataLocation(GLuint program, GLu
         glad_glBindFragDataLocation(program, color, name);
 }
 
-static void __attribute__((cdecl)) rt_glBlitFramebuffer(GLint srcX0, GLint srcY0, GLint srcX1, GLint srcY1, GLint dstX0, GLint dstY0, GLint dstX1, GLint dstY1, GLbitfield mask, GLenum filter)
-{
-    if (glad_glBlitFramebuffer)
-        glad_glBlitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter);
-}
-
 static void __attribute__((cdecl)) rt_glGenerateMipmap(GLenum target)
 {
     if (glad_glGenerateMipmap)
@@ -234,12 +233,6 @@ static void __attribute__((cdecl)) rt_glGetProgramBinary(GLuint program, GLsizei
         glad_glGetProgramBinary(program, bufSize, length, binaryFormat, binary);
 }
 
-static void __attribute__((cdecl)) rt_glGetRenderbufferParameteriv(GLenum target, GLenum pname, GLint * params)
-{
-    if (glad_glGetRenderbufferParameteriv)
-        glad_glGetRenderbufferParameteriv(target, pname, params);
-}
-
 static void __attribute__((cdecl)) rt_glGetShaderSource(GLuint shader, GLsizei bufSize, GLsizei * length, GLchar * source)
 {
     if (glad_glGetShaderSource)
@@ -261,12 +254,6 @@ static void __attribute__((cdecl)) rt_glProgramParameteri(GLuint program, GLenum
 {
     if (glad_glProgramParameteri)
         glad_glProgramParameteri(program, pname, value);
-}
-
-static void __attribute__((cdecl)) rt_glRenderbufferStorageMultisample(GLenum target, GLsizei samples, GLenum internalformat, GLsizei width, GLsizei height)
-{
-    if (glad_glRenderbufferStorageMultisample)
-        glad_glRenderbufferStorageMultisample(target, samples, internalformat, width, height);
 }
 
 static void __attribute__((cdecl)) rt_glTexImage3D(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLsizei depth, GLint border, GLenum format, GLenum type, const void * pixels)
@@ -301,7 +288,7 @@ namespace RawThrillsBridge
         MAP("glBindAttribLocation", rt_glBindAttribLocation);
         MAP("glBindBufferBase", rt_glBindBufferBase);
         MAP("glBindFragDataLocation", rt_glBindFragDataLocation);
-        MAP("glBlitFramebuffer", rt_glBlitFramebuffer);
+        MAP("glBlitFramebuffer", wrap_glBlitFramebuffer);
         MAP("glGenerateMipmap", rt_glGenerateMipmap);
         MAP("glGetActiveAttrib", rt_glGetActiveAttrib);
         MAP("glGetActiveUniformBlockName", rt_glGetActiveUniformBlockName);
@@ -309,12 +296,12 @@ namespace RawThrillsBridge
         MAP("glGetActiveUniformName", rt_glGetActiveUniformName);
         MAP("glGetActiveUniformsiv", rt_glGetActiveUniformsiv);
         MAP("glGetProgramBinary", rt_glGetProgramBinary);
-        MAP("glGetRenderbufferParameteriv", rt_glGetRenderbufferParameteriv);
+        MAP("glGetRenderbufferParameteriv", wrap_glGetRenderbufferParameteriv);
         MAP("glGetShaderSource", rt_glGetShaderSource);
         MAP("glGetUniformBlockIndex", rt_glGetUniformBlockIndex);
         MAP("glProgramBinary", rt_glProgramBinary);
         MAP("glProgramParameteri", rt_glProgramParameteri);
-        MAP("glRenderbufferStorageMultisample", rt_glRenderbufferStorageMultisample);
+        MAP("glRenderbufferStorageMultisample", wrap_glRenderbufferStorageMultisample);
         MAP("glTexImage3D", rt_glTexImage3D);
         MAP("glUniformBlockBinding", rt_glUniformBlockBinding);
         MAP("glUniformMatrix3x4fv", rt_glUniformMatrix3x4fv);

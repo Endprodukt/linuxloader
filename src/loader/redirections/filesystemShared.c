@@ -208,6 +208,11 @@ int sharedRemove(const char *path)
         return _remove(path);
     }
 
+#ifdef _WIN32
+    char winPath[MAX_PATH];
+    ConvertPath(winPath, path, MAX_PATH);
+    path = winPath;
+#endif
     log_debug("Removing: %s", path);
     return _remove(path);
 }
@@ -885,6 +890,7 @@ int sysVirtualFd(int fd);
 int sysVirtualRead(int fd, void *buffer, size_t count);
 int sysVirtualWrite(int fd, const void *buffer, size_t count);
 int sysVirtualClose(int fd);
+void sysEpollForget(int fd);
 #endif
 
 #ifndef __linux__
@@ -1116,6 +1122,7 @@ int sharedClose(int fd)
     }
 
 #ifndef __linux__
+    sysEpollForget(fd);
     if (isWinsockHandle(fd))
     {
         log_info(">>> close: socket=%d", fd);

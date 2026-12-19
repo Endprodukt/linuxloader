@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Lindbergh Loader\n"
 "Report-Msgid-Bugs-To: https://github.com/njz3/linuxloader/issues\n"
-"POT-Creation-Date: 2026-12-19 10:16+0100\n"
+"POT-Creation-Date: 2026-12-20 00:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1007,6 +1007,14 @@ msgid "Motor board: Gaelco interface board's motor and vibrator outputs"
 msgstr ""
 
 #: src/loader/gui/guiGameOptions.cpp
+msgid "Controls on Raw Thrills I/O board (RIO2, USB)"
+msgstr ""
+
+#: src/loader/gui/guiGameOptions.cpp
+msgid "Motor board: USB H-Bridge"
+msgstr ""
+
+#: src/loader/gui/guiGameOptions.cpp
 msgid "Controls on JVS board"
 msgstr ""
 
@@ -1031,7 +1039,7 @@ msgstr ""
 msgid "%s: %s"
 msgstr ""
 
-#: src/loader/gui/guiGameOptions.cpp
+#: src/loader/gui/guiGameOptions.cpp src/loader/config/gameOptions.c
 msgid "Link between cabinets"
 msgstr ""
 
@@ -1325,6 +1333,14 @@ msgid "Real AIC Pico reader (USB)"
 msgstr ""
 
 #: src/loader/config/gameOptions.c
+msgid "Off (the test menu decides)"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Automatic (the cabinets find each other)"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
 msgid "Default (no scaling)"
 msgstr ""
 
@@ -1354,6 +1370,25 @@ msgid ""
 "without a card. Unticked, the test menu decides; with CARD R/W ON the card "
 "reader-printer is emulated, its card in [Cards] CARDFILE_01 (the card key "
 "inserts it), and the start waits for the link check (about 5 minutes)."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"AUTO: the cabinets that start the game find each other on the network (UDP "
+"50766), the first started is cabinet 1; each one's link settings (PCB ID, "
+"number of cabinets) are taken from it, whatever the test menu says. OFF: the "
+"test menu decides."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Link: launch window (ms)"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"LINK = AUTO: the cabinets started within this time of the first one play "
+"together; one started later joins only the games that take a cabinet "
+"arriving late (Maximum Tune 3, Dead Heat)."
 msgstr ""
 
 #: src/loader/config/gameOptions.c

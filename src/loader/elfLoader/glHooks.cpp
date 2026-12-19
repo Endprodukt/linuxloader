@@ -1154,6 +1154,8 @@ static void zeroLocals(std::string &source)
         if (end == std::string::npos)
             end = source.size();
         size_t p = source.find_first_not_of(" \t", start);
+        if (p == std::string::npos) // only blanks left
+            return;
         for (const char *type : types)
         {
             size_t length = strlen(type);

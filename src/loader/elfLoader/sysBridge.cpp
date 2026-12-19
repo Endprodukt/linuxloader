@@ -34,6 +34,8 @@
 #define LINUX_AF_INET6 10
 #define LINUX_EPOLLIN 0x001
 #define LINUX_EPOLLOUT 0x004
+#define LINUX_EPOLLERR 0x008
+#define LINUX_EPOLLHUP 0x010
 #define LINUX_EPOLLET 0x80000000u
 #define LINUX_EPOLL_CTL_ADD 1
 #define LINUX_EPOLL_CTL_DEL 2
@@ -162,16 +164,29 @@ extern "C" int sysVirtualWrite(int fd, const void *buffer, size_t count)
     return 8;
 }
 
-extern "C" int sysVirtualClose(int fd)
+// Linux forgets a closed descriptor in the epolls by itself; kept, its number given again would report the old entry.
+// Under virtualLock
+static void epollForget(int fd)
 {
-    std::lock_guard<std::mutex> lock(virtualLock);
-    for (auto &entry : virtualFds) // out of the epolls watching it
+    for (auto &entry : virtualFds)
         if (entry.second.isEpoll)
         {
             auto &list = entry.second.epoll.entries;
             for (size_t i = 0; i < list.size();)
                 list[i].fd == fd ? (void)list.erase(list.begin() + i) : (void)i++;
         }
+}
+
+extern "C" void sysEpollForget(int fd)
+{
+    std::lock_guard<std::mutex> lock(virtualLock);
+    epollForget(fd);
+}
+
+extern "C" int sysVirtualClose(int fd)
+{
+    std::lock_guard<std::mutex> lock(virtualLock);
+    epollForget(fd);
     return virtualFds.erase(fd) ? 0 : -1;
 }
 
@@ -261,15 +276,23 @@ static int epollReady(int epfd, LinuxEpollEvent *events, int maxevents, bool *fr
         }
         else if (isSocket(entry.fd))
         {
-            fd_set readable, writable;
+            fd_set readable, writable, failed;
             FD_ZERO(&readable);
             FD_ZERO(&writable);
+            FD_ZERO(&failed);
             SOCKET socket = sharedSocketOf(entry.fd);
             FD_SET(socket, &readable);
             FD_SET(socket, &writable);
+            FD_SET(socket, &failed);
             timeval now = {0, 0};
-            if (select(0, &readable, &writable, NULL, &now) > 0)
+            if (select(0, &readable, &writable, &failed, &now) > 0)
             {
+                // Winsock tells a refused connection by the exceptions alone. They also carry out-of-band data, then with
+                // a peer
+                sockaddr_storage peer;
+                int length = sizeof(peer);
+                if (FD_ISSET(socket, &failed) && getpeername(socket, (sockaddr *)&peer, &length) != 0)
+                    got |= LINUX_EPOLLIN | LINUX_EPOLLOUT | LINUX_EPOLLERR | LINUX_EPOLLHUP;
                 if (FD_ISSET(socket, &readable))
                     got |= LINUX_EPOLLIN;
                 if (FD_ISSET(socket, &writable))
@@ -289,7 +312,7 @@ static int epollReady(int epfd, LinuxEpollEvent *events, int maxevents, bool *fr
                 got |= LINUX_EPOLLIN;
             got |= LINUX_EPOLLOUT;
         }
-        got &= entry.events | 0x18; // EPOLLERR and EPOLLHUP are always reported
+        got &= entry.events | LINUX_EPOLLERR | LINUX_EPOLLHUP; // always reported
         {
             std::lock_guard<std::mutex> lock(virtualLock);
             auto it = virtualFds.find(epfd);

@@ -151,8 +151,15 @@ static void applySega(const char *path, const SegaLayout *layout, int id, int ca
     if (before && memcmp(before, data, (size_t)size) != 0)
     {
         if (saveFile(path, data, size))
-            log_warn("Link: %s written to %s (cabinet %d%s)", layout->what, path, id,
-                     cabinets > 0 && layout->total[0].offset ? ", of the link's total" : "");
+        {
+            char total[32] = "";
+            if (cabinets > 0 && layout->total[0].offset)
+                snprintf(total, sizeof(total), ", %d in the link", cabinets);
+            char cabinet[32] = "its number kept";
+            if (id > 0)
+                snprintf(cabinet, sizeof(cabinet), "cabinet %d", id);
+            log_warn("Link: %s written to %s (%s%s)", layout->what, path, cabinet, total);
+        }
         else
             log_warn("Link: %s could not be written: LINK_ID and LINK_CABINETS not applied", path);
     }

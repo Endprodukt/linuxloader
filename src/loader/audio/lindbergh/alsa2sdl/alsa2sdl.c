@@ -122,7 +122,8 @@ int shared_snd_pcm_open(snd_pcm_t **pcm, const char *name, int stream, int mode)
     handle->spec.freq = 44100;
     handle->buffer_size = 4096;
 
-    handle->stream = SDL_CreateAudioStream(&handle->spec, NULL);
+    // The device gives the output format; without one, SDL takes no sound until it has a format
+    handle->stream = SDL_CreateAudioStream(&handle->spec, g_alsaDevice ? NULL : &handle->spec);
     if (!handle->stream)
     {
         log_error("ALSA: Failed to create audio stream: %s", SDL_GetError());
@@ -283,7 +284,7 @@ int shared_snd_pcm_hw_params(snd_pcm_t *pcm, snd_pcm_hw_params_t *params)
 
     if (pcm->stream)
     {
-        SDL_SetAudioStreamFormat(pcm->stream, &pcm->spec, NULL);
+        SDL_SetAudioStreamFormat(pcm->stream, &pcm->spec, g_alsaDevice ? NULL : &pcm->spec);
     }
 
     pcm->state = SND_PCM_STATE_PREPARED;

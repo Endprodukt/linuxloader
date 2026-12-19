@@ -95,6 +95,10 @@ static char serverCard[MAX_PATH_LENGTH];    // arcserver-cards/<game>-<code>.crd
 static char serverPending[MAX_PATH_LENGTH]; // its "not-sent" mark
 static SDL_Semaphore *uploadWanted = NULL;
 static SDL_Mutex *serverLock = NULL; // a switch of player (a real card) and an upload kept apart
+// The card's names, its "not-sent" mark and the cards saved so far: the game's thread takes this one only, since
+// serverLock is held as long as ArcServer takes to answer
+static SDL_Mutex *markLock = NULL;
+static unsigned cardsSaved = 0;
 
 // A real card reader (nfcReader.h): the card held to it picks the player's card, nfc-cards/<game>-<code>.crd, or the
 // access code's on ArcServer
@@ -135,6 +139,9 @@ static void serverMark(bool pending)
 
 static bool serverUpload(void)
 {
+    SDL_LockMutex(markLock);
+    unsigned saved = cardsSaved;
+    SDL_UnlockMutex(markLock);
     uint8_t card[4096];
     int n = readWhole(serverCard, card, sizeof(card));
     if (n <= 0 || n == (int)sizeof(card))
@@ -150,7 +157,10 @@ static bool serverUpload(void)
         log_warn("Card reader-printer: sending the card to ArcServer failed (%d), kept here and sent next time", status);
         return false;
     }
-    serverMark(false);
+    SDL_LockMutex(markLock);
+    if (saved == cardsSaved) // one saved meanwhile is still to be sent
+        serverMark(false);
+    SDL_UnlockMutex(markLock);
     log_warn("Card reader-printer: card %s saved on ArcServer", serverCode);
     return true;
 }
@@ -175,13 +185,22 @@ static void serverFetch(void)
         int status = arcServerRequest("GET", path, NULL, 0, card, sizeof(card), &n);
         if (status == 200 && n > 0 && n < (int)sizeof(card))
         {
-            FILE *file = writeDirFopen(serverCard, "wb");
-            if (file)
+            SDL_LockMutex(markLock);
+            FILE *saved = writeDirFopen(serverPending, "rb");
+            if (saved) // the game saved it meanwhile: newer than the server's
+                fclose(saved);
+            else
             {
-                fwrite(card, 1, n, file);
-                fclose(file);
+                FILE *file = writeDirFopen(serverCard, "wb");
+                if (file)
+                {
+                    fwrite(card, 1, n, file);
+                    fclose(file);
+                }
             }
-            log_warn("Card reader-printer: card %s read from ArcServer (%d bytes)", serverCode, n);
+            SDL_UnlockMutex(markLock);
+            log_warn("Card reader-printer: card %s read from ArcServer (%d bytes)%s", serverCode, n,
+                     saved ? ", the one just saved here kept" : "");
         }
         else if (status == 404 && kept > 0)
         {
@@ -219,15 +238,18 @@ static int serverThread(void *unused)
 
 static void serverPaths(const char *code)
 {
+    SDL_LockMutex(markLock);
     snprintf(serverCode, sizeof(serverCode), "%s", code);
     snprintf(serverCard, sizeof(serverCard), "arcserver-cards/%s-%s.crd", serverGame, serverCode);
     snprintf(serverPending, sizeof(serverPending), "arcserver-cards/%s-%s.not-sent", serverGame, serverCode);
+    SDL_UnlockMutex(markLock);
 }
 
 static void serverInit(void)
 {
     EmulatorConfig *config = getConfig();
     serverLock = SDL_CreateMutex();
+    markLock = SDL_CreateMutex();
     realReader = nfcReaderMode() != NFC_READER_EMULATED;
     if (realReader)
         log_warn("Card reader-printer: the player's card picked by the card held to the real reader");
@@ -367,12 +389,18 @@ static void cardSave(void)
     fputs("\r\n", file);
     fclose(file);
     log_info("Card reader-printer: card saved in %s", cardPath);
-    if (serverGame[0] && strcmp(cardPath, serverCard) == 0)
+    if (serverGame[0])
     {
-        SDL_LockMutex(serverLock);
-        serverMark(true);
-        SDL_UnlockMutex(serverLock);
-        SDL_SignalSemaphore(uploadWanted);
+        SDL_LockMutex(markLock);
+        bool ours = strcmp(cardPath, serverCard) == 0;
+        if (ours)
+        {
+            cardsSaved++;
+            serverMark(true);
+        }
+        SDL_UnlockMutex(markLock);
+        if (ours)
+            SDL_SignalSemaphore(uploadWanted);
     }
     if (fresh)
     {

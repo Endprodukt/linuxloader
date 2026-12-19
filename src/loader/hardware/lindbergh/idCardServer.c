@@ -32,6 +32,10 @@ extern int gGrp;
 extern int idCardSize;           // patch.c: the card file's size for this game
 extern bool idTwoDigitsCardCount; // patch.c: InidCard%02d.crd instead of InidCrd%03d.crd
 
+#ifndef MSG_NOSIGNAL // Windows has no SIGPIPE
+#define MSG_NOSIGNAL 0
+#endif
+
 #define ID_HTTP_TIMEOUT_MS 4000
 #define ID_MAX_OPEN 8
 
@@ -133,7 +137,7 @@ static bool sendAll(idSocket s, const void *data, int len)
     const char *p = (const char *)data;
     while (len > 0)
     {
-        int n = send(s, p, len, 0);
+        int n = send(s, p, len, MSG_NOSIGNAL);
         if (n <= 0)
             return false;
         p += n;

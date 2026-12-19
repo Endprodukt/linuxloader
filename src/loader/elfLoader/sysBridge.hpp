@@ -14,3 +14,5 @@ extern "C" int sysVirtualFd(int fd);
 extern "C" int sysVirtualRead(int fd, void *buffer, size_t count);
 extern "C" int sysVirtualWrite(int fd, const void *buffer, size_t count);
 extern "C" int sysVirtualClose(int fd);
+// Any other descriptor the game closed: no epoll watches it any more
+extern "C" void sysEpollForget(int fd);

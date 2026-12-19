@@ -603,6 +603,7 @@ void sdl12FreeWAV(uint8_t *audioBuf)
     free(audioBuf);
 }
 
+#pragma pack(push, 4) // MSVC has no packed attribute
 typedef struct // SDL 1.2's SDL_AudioCVT, i386: the doubles at 4-byte alignment
 {
     int needed;
@@ -616,7 +617,8 @@ typedef struct // SDL 1.2's SDL_AudioCVT, i386: the doubles at 4-byte alignment
     double len_ratio;
     void *filters[10]; // here: the channels and the rates, for sdl12ConvertAudio
     int filter_index;
-} __attribute__((packed, aligned(4))) Sdl12AudioCVT;
+} Sdl12AudioCVT;
+#pragma pack(pop)
 
 int sdl12BuildAudioCVT(void *cvtOut, uint16_t srcFormat, uint8_t srcChannels, int srcRate, uint16_t dstFormat, uint8_t dstChannels,
                        int dstRate)

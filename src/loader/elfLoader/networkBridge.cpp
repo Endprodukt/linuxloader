@@ -120,6 +120,20 @@ static int mapWSAErrorToErrno(int wsaError)
     }
 }
 
+// A send or a receive past its own time limit (SO_SNDTIMEO, SO_RCVTIMEO): EAGAIN on Linux, where a game tries again.
+// Without such a limit, Winsock's same error is a lost connection, ETIMEDOUT on Linux too
+static int mapTransferError(SOCKET s, int limit, int wsaError)
+{
+    if (wsaError == WSAETIMEDOUT && !socketNonBlocking(s))
+    {
+        DWORD ms = 0;
+        int length = sizeof(ms);
+        if (getsockopt(s, SOL_SOCKET, limit, (char *)&ms, &length) == 0 && ms)
+            wsaError = WSAEWOULDBLOCK;
+    }
+    return mapWSAErrorToErrno(wsaError);
+}
+
 // getaddrinfo's answer in Linux i386's layout: ai_addr comes before ai_canonname there, after it in Windows', and
 // AF_INET6 is 10 (Raw Thrills' Cruis'n Blast, its HASP runtime)
 struct LinuxAddrinfo
@@ -897,7 +911,7 @@ extern "C" int bridgeRecv(SOCKET fd, char *buf, int len, int flags)
     int ret = recv(s, buf, len, flags);
     if (ret == SOCKET_ERROR)
     {
-        errno = mapWSAErrorToErrno(WSAGetLastError());
+        errno = mapTransferError(s, SO_RCVTIMEO, WSAGetLastError());
     }
     log_info(">>> recv EXIT: returning %d", ret);
     return ret;
@@ -913,7 +927,7 @@ extern "C" int bridgeSend(SOCKET fd, const char *buf, int len, int flags)
     int ret = send(s, buf, len, flags);
     if (ret == SOCKET_ERROR)
     {
-        errno = mapWSAErrorToErrno(WSAGetLastError());
+        errno = mapTransferError(s, SO_SNDTIMEO, WSAGetLastError());
     }
     log_info(">>> send EXIT: returning %d", ret);
     return ret;
@@ -967,7 +981,7 @@ extern "C" int bridgeRecvfrom(SOCKET fd, char *buf, int len, int flags, struct s
     if (ret == SOCKET_ERROR)
     {
         int wsaError = WSAGetLastError();
-        errno = mapWSAErrorToErrno(wsaError);
+        errno = mapTransferError(s, SO_RCVTIMEO, wsaError);
         log_info(">>> recvfrom EXIT: returning %d (WSAError=%d)", ret, wsaError);
         return ret;
     }
@@ -1001,7 +1015,7 @@ extern "C" int bridgeSendto(SOCKET fd, const char *buf, int len, int flags, cons
     if (ret == SOCKET_ERROR)
     {
         int wsaError = WSAGetLastError();
-        errno = mapWSAErrorToErrno(wsaError);
+        errno = mapTransferError(s, SO_SNDTIMEO, wsaError);
         log_info(">>> sendto EXIT: returning %d to %s (WSAError=%d)", ret, addressText(to, text, sizeof(text)), wsaError);
         return ret;
     }
@@ -1065,7 +1079,7 @@ extern "C" int bridgeSendmsg(SOCKET fd, const LinuxMsghdr *msg, int flags)
         int error = WSAGetLastError();
         log_info(">>> sendmsg: socket=%lld to %s:%u failed (%d)", (long long)fd, to ? inet_ntoa(to->sin_addr) : "-",
                  to ? ntohs(to->sin_port) : 0, error);
-        errno = mapWSAErrorToErrno(error);
+        errno = mapTransferError(s, SO_SNDTIMEO, error);
         return -1;
     }
     log_info(">>> sendmsg: socket=%lld to %s:%u, %lu bytes", (long long)fd, to ? inet_ntoa(to->sin_addr) : "-",
@@ -1091,7 +1105,7 @@ extern "C" int bridgeRecvmsg(SOCKET fd, LinuxMsghdr *msg, int flags)
         int error = WSAGetLastError();
         if (error != WSAEWOULDBLOCK)
             log_info(">>> recvmsg: socket=%lld failed (%d)", (long long)fd, error);
-        errno = mapWSAErrorToErrno(error);
+        errno = mapTransferError(s, SO_RCVTIMEO, error);
         return -1;
     }
     linkPeerLearn((const struct sockaddr_in *)msg->msg_name, bufs, msg->msg_iovlen, received);
@@ -1302,6 +1316,8 @@ extern "C" int bridgeGetsockopt(SOCKET fd, int level, int optname, char *optval,
     {
         errno = mapWSAErrorToErrno(WSAGetLastError());
     }
+    else if (level == SOL_SOCKET && optname == SO_ERROR && optval && optlen && *optlen >= (int)sizeof(int) && *(int *)optval)
+        *(int *)optval = mapWSAErrorToErrno(*(int *)optval); // the game compares it with Linux's errno values
     log_info(">>> getsockopt EXIT: returning %d", ret);
     return ret;
 }
