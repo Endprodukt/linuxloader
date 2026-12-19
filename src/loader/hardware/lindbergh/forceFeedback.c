@@ -892,6 +892,9 @@ void sdlFfbControllersChanged(bool pluggedIn)
 {
     if (!wheelThread || SDL_GetAtomicInt(&ffbStopped))
         return;
+    // Several plugged in together (a hub's): the wheel waits for the last one, its own controller may not be open yet
+    if (SDL_HasEvent(SDL_EVENT_JOYSTICK_ADDED))
+        pluggedIn = false;
     ffbDevicesLeft(); // without SDL's joystick lock: its Logitech driver waits, as it closes, for a thread that takes it
     SDL_LockJoysticks(); // before wheelLock, as the FFB thread takes them
     // The controllers' own first, as at the start: a wheel opened by its name keeps its controller from being read. So
