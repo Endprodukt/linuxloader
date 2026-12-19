@@ -576,13 +576,13 @@ static void hook(const char *name, void *replacement)
 // by RenderState_SetViewProjMatrices. The 3D ones (perspective) draw the scene and its post-processing: their
 // projection made that much narrower in x while it is given, more to the sides at the same height (Hor+). The others,
 // orthographic, draw its 2D in pixels of its 1360x768 frame. Layer 1, though orthographic, lays the 3D layers'
-// finished picture over the whole frame: left as it is (tried each layer).
-// - While its HUD exists (HudDisp, from the car's choice to the race's end): the 2D's projection made as wide as the
-//   frame, unstretched, and each small object (RenderState_SetModelMatrixByODR, its matrix at +0x4d0 when +0x510 is
-//   set; not the bars and backgrounds scaled up from their texture) in the frame's outer quarters moved to that side
+// finished picture over the whole frame: left as it is.
+// - In a race (its HUD there, HudDisp, the car choice left out): the 2D's projection made as wide as the frame,
+//   unstretched, and each small object (RenderState_SetModelMatrixByODR, its matrix at +0x4d0 when +0x510 is set; not
+//   the bars and backgrounds scaled up from their texture) in the frame's left quarter or right 30 % moved to that side
 //   by the room gained: the HUD at the screen's edges. A picture over the whole frame is widened to the wide one.
-// - Before it (attract, the first menus, whose pictures slide in from beyond the frame): the 2D at 16:9 in the
-//   middle, the rest black. The attract movies and titles are not drawn there: still stretched to the full width.
+// - Out of it (attract, the menus, whose pictures slide in from beyond the frame, the car choice): the 2D at 16:9 in
+//   the middle, the rest black. The attract movies and titles are not drawn there: still stretched to the full width.
 // The game's own copies of the matrices are left as they were.
 static void (*setViewProjOrig)(uint8_t *camera);
 static int (*renderLayerOrig)(uint8_t *layer, int arg);
@@ -621,8 +621,7 @@ static void setModelOdrHook(uint8_t *odr)
     if (model)
     {
         float room = 680.0f * (renderScaleWiden() - 1.0f); // on each side, in the frame's pixels
-        // The HUD's pieces in its outer quarters, not its bars and backgrounds (scaled up from their texture). On the
-        // right from 70 %: the car choice's paint button (x near 1010) goes with its "view" and its text
+        // The HUD's pieces near its sides, not its bars and backgrounds (scaled up from their texture)
         int piece = model[0] > -4.0f && model[0] < 4.0f;
         if (piece && x < 1360.0f * 0.25f)
             shift = -room;

@@ -244,10 +244,6 @@ void rtunedGetLinkIdandCabs()
     fclose(f);
 }
 
-// [Game.r-tuned] LINK = AUTO (redirections/lanLink.c): the SRAM's LINK ID (0xc011, 1 for the first cabinet) and
-// number of cabinets (0xc019, those started within the launch window) are the link's, its CRC (CRC-32 without the
-// final XOR of [0xc004, 0x1c000) at 0xc000) made again and the block copied to 0x1c000 as the game keeps it; the
-// cabinets' addresses (IP_CAB1 to 4) the ones found. 1 when it applies
 void rtunedRotateIps(char *ori[], char *dst[], int total, int pos);
 
 static uint32_t rtunedCrc(const uint8_t *data, size_t length)
@@ -262,6 +258,10 @@ static uint32_t rtunedCrc(const uint8_t *data, size_t length)
     return crc;
 }
 
+// [Game.r-tuned] LINK = AUTO (redirections/lanLink.c): the SRAM's LINK ID (0xc011, 1 for the first cabinet) and
+// number of cabinets (0xc019, those started within the launch window) are the link's, its CRC (CRC-32 without the
+// final XOR of [0xc004, 0x1c000) at 0xc000) made again and the block copied to 0x1c000 as the game keeps it; the
+// cabinets' addresses (IP_CAB1 to 4) the ones found. 1 when it applies
 int rtunedLinkAuto(void)
 {
     static char addresses[4][16];

@@ -463,7 +463,7 @@ int makeSDLCurrent(SDL_Window *win, SDL_GLContext ctx)
     return SDL_GL_MakeCurrent(win, ctx);
 }
 
-/* Sets the VSYNC option of the config on the current context (once per context).
+/* Sets the VSYNC option of the config on the current context (again each time another one becomes current).
    Does nothing when VSYNC is false, so the driver keeps deciding as before. */
 void applyVsync(SDL_GLContext ctx)
 {

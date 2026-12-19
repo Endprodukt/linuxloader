@@ -824,8 +824,8 @@ void overlayRender(void)
         extern int phX, phW, phH;
         extern int phYWin;
 
-        /* The ph* screens live in the game's render space, but we draw over the window,
-         * so put the 1st screen through the same scale and letterbox blitStretch applies. */
+        /* The ph* screens live in the game's render space, but the overlay is drawn over the window:
+         * the 1st screen goes through the same scale and letterbox as blitStretch applies. */
         float x0, y0, x1, y1;
         blitRenderToWindow((float)phX, (float)phYWin, &x0, &y0);
         blitRenderToWindow((float)(phX + phW), (float)(phYWin + phH), &x1, &y1);

@@ -99,7 +99,7 @@ int initDriveboard()
     boardReset();
     replyFrames = 0;
     replyOffset = 0;
-    // A read before any command gets the status of a board not initialised, as it always did
+    // A read before any command gets the status of a board not initialised
     lastReply[0] = DRIVEBOARD_NOT_INIT;
     lastReplyLength = 1;
     wheelInitialized = 0;
@@ -215,8 +215,8 @@ ssize_t driveboardRead(int fd, void *buf, size_t count)
     if (count == 0)
         return 0;
     // select() reports the port readable at all times (sharedSelect), so a game reads it with no new reply too: it
-    // gets the last one again, whole. The byte was left unwritten before, and OutRun read what its stack held: 0x11,
-    // 0x22 or 0x33 were taken for a board's encoder, overcurrent or overheat alarm ("DRIVE BOARD FAULT DETECTED").
+    // gets the last one again, whole. Were the byte left unwritten, OutRun would read what its stack holds: 0x11, 0x22
+    // or 0x33 is taken for a board's encoder, overcurrent or overheat alarm ("DRIVE BOARD FAULT DETECTED").
     if (replyFrames == 0)
         pushReply(lastReply, lastReplyLength);
     size_t length = 0;

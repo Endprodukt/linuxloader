@@ -398,8 +398,8 @@ typedef struct
     int ffbSineGain;
     int ffbGameGain; // [Game.<short name>] FFB_GAIN: this game's force in percent; 0 (AUTO) makes up for the gain it
                      // asks of its servo board (83: 50 % gives 200 %)
-    // [Game.<short name>] SOUND_MUSIC, SOUND_EFFECTS, SOUND_VOICES, SOUND_CARS: OutRun 2 SP SDX Rev A's mix, each group in percent of
-    // the game's own level (patch.c, or2SoundMixer); no sound goes above the full scale
+    // [Game.<short name>] SOUND_MUSIC, SOUND_EFFECTS, SOUND_VOICES, SOUND_CARS: OutRun 2 SP SDX Rev A's mix, each group
+    // in percent of the game's own level (patch.c, or2SoundMixer); no sound goes above the full scale
     int or2SoundMusic;
     int or2SoundEffects;
     int or2SoundVoices;
@@ -416,8 +416,7 @@ typedef struct
     int ffbPhysicsMenu;
     // [Game.<short name>] FFB_PHYSICS for Cruis'n Blast (the same keys as OutRun's, off by default): its effects worked
     // out from the car, on top of the game's own force feedback (rawthrills/cruisnBlastFfb.c); FFB_PHYSICS_STEERING,
-    // _DRIFT, _ROAD, _ENGINE, _KERBS, _IMPACTS, _MENU: each
-    // part's force in percent
+    // _DRIFT, _ROAD, _ENGINE, _KERBS, _IMPACTS, _MENU: each part's force in percent
     int cbFfbPhysics;
     int cbFfbSteering;
     int cbFfbDrift;
@@ -458,11 +457,11 @@ typedef struct
     int enableCrosshairs;
     int gsevoCrosshairAlwaysOn;
     int gsevoCrosshairAlwaysOff;
-    int noCardReader; // Maximum Tune 3: played as with CARD R/W OFF (its card reader-printer is not emulated)
-    int lanLink;      // Maximum Tune 3: [Game.mt3] LINK, 0 OFF (its test menu decides), 1 AUTO (lanLink.cpp)
+    int noCardReader; // Maximum Tune 3: played as with CARD R/W OFF; 0: the test menu decides, reader-printer emulated
+    int lanLink;      // [Game.<short name>] LINK: 0 OFF (the test menu decides), 1 AUTO (redirections/lanLink.c)
     int lanLinkWait;  // LINK = AUTO: the launch window, from the first cabinet started, in ms
     // Dead Heat and Maximum Heat 3D's camera, [Game.<short name>] CAMERA: AUTO (the PC's first camera, else the still
-    // picture), PICTURE (always the still picture), OFF (no camera, as before), or a camera's name; CAMERA_PICTURE: the
+    // picture), PICTURE (always the still picture), OFF (no camera), or a camera's name; CAMERA_PICTURE: the
     // still picture, a JPG or PNG (none: black)
     char camera[MAX_PATH_LENGTH];
     char cameraPicture[MAX_PATH_LENGTH];
@@ -492,7 +491,8 @@ int loadConfigFile(const char *configFilePath);
 // The settings of the game crc32 names as it reads them from configFilePath, [Game.<short name>] included (the picker's
 // "Game options" window): 1 for a game not known
 int loadGameConfigFile(const char *configFilePath, uint32_t crc32);
-// A game whose ultra wide picture (an internal resolution wider than 16:9) was tested; the others get a 16:9 one
+// A game whose ultra wide picture (an internal resolution wider than 16:9) was tested; the others keep the size set,
+// without more shown on the sides
 int ultraWideGame(void);
 char *getGameName();
 char *getDvpName();

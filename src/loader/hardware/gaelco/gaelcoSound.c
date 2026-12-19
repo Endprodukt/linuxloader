@@ -144,7 +144,7 @@ static int readSample(Channel *c, int64_t index)
     return c->predictor;
 }
 
-// The sample at index + 1 decoded, with the one before it
+// The sample at index decoded, with the one before it
 static void decodeTo(Channel *c, int64_t index)
 {
     while (c->decoded < index)

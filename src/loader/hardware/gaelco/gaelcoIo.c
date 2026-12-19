@@ -222,7 +222,7 @@ static int readRegister(int index)
 // --- The outputs: 4 and 5 the motor's torque one way and the other (G3Dintf_ports::setMotor), 6 and 7 the vibrators
 // (setVibrador). They become the Sega servo board's frames of the loader's FFB model (forceFeedback.c), as Dead Heat's
 // Kickback board's (hardware/namco/deadHeatIo.c). Outputs 0 to 3 are bytes of bits (G3Dintf_ports::setOutBits80000,
-// 80001 and 80002): the network outputs' RawLamps to RawLamps3. Seen in Ring Riders: on output 0 the cabinet's lamps
+// 80001 and 80002): the network outputs' RawLamps to RawLamps3. In Ring Riders: on output 0 the cabinet's lamps
 // on bits 0 to 3, the platform's security on bit 5 (not sent: no lamp, and the game drops it for some microseconds at
 // each read of the emergency button, getButtonStop); on output 1 the cabinet's lamps on bits 7, 2 and 3, the coin
 // meter's pulses on bit 5, the sound's mute on bit 0. In Championship Tuning Race (IOFrontal): on output 0 the coin

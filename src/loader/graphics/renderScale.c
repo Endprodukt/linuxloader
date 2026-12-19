@@ -1,7 +1,7 @@
 // The game's frame drawn at another size than the one it computes, at the OpenGL level (see renderScale.h).
 //
 // Cruis'n Blast lays out its menus and HUD in pixels of its 1360x768 frame, some in its own 2D camera's and some in
-// ones of their own: its size changed, they no longer fitted (its gDfltScreenW/H and its 2D camera tried before). Here
+// ones of their own: changing its size (gDfltScreenW/H, the 2D camera) leaves some of them misplaced. Here
 // it keeps 1360x768 everywhere, and only what it draws in is larger:
 // - the window: the loader's offscreen framebuffer (fboId, blitStretching.c), made at the drawing size;
 // - its own frames: a texture or renderbuffer allocated without data at the window's size or at a half, a quarter...

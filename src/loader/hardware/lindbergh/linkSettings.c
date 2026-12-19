@@ -1,6 +1,6 @@
 // [Network] LINK_ID and LINK_CABINETS written into each linking game's own settings, as its test menu writes them: one
-// set of files for every cabinet, the cabinet told apart by the launcher. The layouts were read in the games and checked
-// against settings captured on real cabinets (docs/Link-Cabinets.md).
+// set of files for every cabinet, the cabinet told apart by the launcher. The layouts are described in
+// docs/Link-Cabinets.md.
 
 #include <stdbool.h>
 #include <stdint.h>

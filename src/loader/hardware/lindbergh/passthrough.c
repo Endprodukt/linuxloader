@@ -194,7 +194,7 @@ JVSPassthroughStatus readJVSFrame(unsigned char *buffer, int *size)
 
 	while (!finished)
 	{
-		int bytesRead = readBytes(inputBuffer + bytesAvailable, JVSBUFFER_SIZE - bytesAvailable); // readBytes: COM ports too
+		int bytesRead = readBytes(inputBuffer + bytesAvailable, JVSBUFFER_SIZE - bytesAvailable);
 
         if(bytesRead < 1) {
             return JVS_PASSTHROUGH_STATUS_TIMEOUT;

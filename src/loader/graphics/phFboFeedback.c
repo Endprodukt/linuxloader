@@ -9,12 +9,12 @@
 /**
  * Primeval Hunt renders into a 2048x2048 texture and, during its glow and haze
  * passes, samples that same texture while it is still the bound FBO's
- * GL_COLOR_ATTACHMENT0. GL leaves that feedback loop undefined which the original driver tolerated. 
+ * GL_COLOR_ATTACHMENT0. GL leaves that feedback loop undefined, which the original driver tolerated.
  * Modern drivers return garbage tiles, which is the flickering block corruption plus the grey wash over the
- * scene. 
+ * scene.
  *
- * We hook to 3 glBindTexture in patch.c and redirect them here.
- * So here we copy the attachment into a shadow texture and hand the game that to sample instead.
+ * The 3 glBindTexture calls of those passes are redirected here by patch.c: the game samples a copy of the
+ * attachment, in a shadow texture, instead.
  * Reading the framebuffer is not a feedback loop, and the game's own shadow map
  * capture already proves glCopyTexSubImage2D reads this FBO correctly.
  */

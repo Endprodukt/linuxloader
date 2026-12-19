@@ -529,7 +529,7 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, SettingsForG
         g_logFileShown = -1;
         g_logSaved.clear();
     }
-    // Kept inside the game's window: one made smaller after the settings opened left them out of sight
+    // Kept inside the game's window: one made smaller after the settings opened would leave them out of sight
     {
         const ImVec2 pos = ImGui::GetWindowPos(), extent = ImGui::GetWindowSize();
         const ImVec2 inside(std::clamp(pos.x, viewport->WorkPos.x, std::max(viewport->WorkPos.x, viewport->WorkPos.x + viewport->WorkSize.x - extent.x)),
@@ -540,8 +540,8 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, SettingsForG
 
     const float footer = ImGui::GetFrameHeightWithSpacing() * 2.2f;
     // The tabs scroll both ways in a small window; the buttons below stay in sight. Their width is the visible one less
-    // a vertical scroll bar, 480 at least: left to ImGui, the texts wrapped at the edge kept the width they had before a
-    // vertical scroll bar came, cut at the edge, and a horizontal one came with it
+    // a vertical scroll bar, 480 at least: left to ImGui, the texts wrapped at the edge keep the width they have before
+    // the vertical scroll bar shows, are cut at the edge, and bring a horizontal one
     ImGui::SetNextWindowContentSize(
         ImVec2(std::max(ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize, 480.0f * g_uiScale), 0.0f));
     ImGui::BeginChild("##tabs", ImVec2(0, -footer), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
@@ -562,7 +562,7 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, SettingsForG
                     return std::string(text);
                 };
                 // Wider than 16:9 only for a game whose ultra wide picture was tested (ultraWideGame), when a game is
-                // known (crc32: in game, or the picker's settings of one game); the others would make it 16:9
+                // known (crc32: in game, or the picker's settings of one game)
                 const bool wideTested = !cfg->crc32 || ultraWideGame();
                 std::string preview = current ? size("%d x %d", cfg->internalWidth, cfg->internalHeight)
                                       : cfg->internalWidth > 0 ? size(tr("%d x %d (custom)"), cfg->internalWidth, cfg->internalHeight)

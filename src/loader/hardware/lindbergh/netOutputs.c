@@ -438,7 +438,6 @@ static int SDLCALL serverThreadMain(void *data)
     {
         acceptClients();
 
-        // Take the lines produced since last time
         bool stop;
         size_t batchLen = takePending(&batch, &batchCap, &stop);
 

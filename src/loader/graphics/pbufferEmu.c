@@ -15,8 +15,7 @@
 
 #include "pbufferEmu.h"
 
-/* There is no GL/glx.h on Windows, so the handful of tokens the pbuffer calls
-   speak in are spelled out here. Same values as the GLX headers. */
+/* There is no GL/glx.h on Windows. Same values as the GLX headers. */
 #ifndef GLX_PRESERVED_CONTENTS
 #define GLX_PRESERVED_CONTENTS 0x801B
 #endif
@@ -47,7 +46,7 @@
 
 /**
  * Windows has no GLX at all, so there is no real pbuffer to hand the games: the
- * FBConfig they are holding is one of ours, and a real pbuffer could not be
+ * FBConfig they are holding is the loader's, and a real pbuffer could not be
  * created from it either. A framebuffer object stands in for each pbuffer, and
  * its geometry is remembered here so that the calls which interrogate the
  * drawable can be answered instead of reaching a driver that has never heard of
@@ -114,7 +113,7 @@ static bool ensurePbufferStorage(EmulatedPbuffer *pbuffer)
     }
 
     /* This runs lazily inside glXMakeCurrent, so every binding it touches has to
-       go back the way it was or the game's next call lands on our objects. */
+       go back the way it was or the game's next call lands on the loader's objects. */
     unsigned int previousFbo = 0;
     unsigned int previousTexture = 0;
     unsigned int previousRenderbuffer = 0;

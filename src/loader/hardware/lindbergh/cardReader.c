@@ -439,7 +439,7 @@ bool idCardFileExists(const char *folderPath, long expectedSize, bool twoDigits)
         }
 
         // Through the write folder, as the game reads it: WRITE_DIR\<game>'s card when it is there, else the game
-        // folder's (a plain stat looked in WRITE_DIR\<game> only, missed the game's cards and turned the autoload off)
+        // folder's (a plain stat looks in WRITE_DIR\<game> only: missing the game's cards turns the autoload off)
         char readPath[1024];
 #ifdef __linux__
         struct stat64 fileStat;

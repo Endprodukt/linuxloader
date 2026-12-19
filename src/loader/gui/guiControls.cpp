@@ -200,7 +200,7 @@ bool isAnalog(const std::string &name)
 
 // A pedal's axis mode, from where it rested when the capture started and the way it went: at the axis's bottom it is
 // the whole axis, at its top _INVERTED, in its middle the side it went to. Read whole, a pedal resting at the top
-// gave the full value released, one resting in the middle half of it.
+// would give the full value released, one resting in the middle half of it.
 const char *pedalSuffix(const std::string &name, int rest, int delta)
 {
     if (name != "Gas" && name != "Brake")
@@ -580,8 +580,8 @@ void load()
         }
         iniFree(ini);
     }
-    // The keypad's keys came after: a file without them shows them as the game takes them, the numeric keypad's
-    // (sdlInput.c), written once one is changed
+    // A controls.ini without the keypad's keys (an older version's): shown as the game takes them, the numeric
+    // keypad's (sdlInput.c), written once one is changed
     std::vector<Row> &driving = g_rows["Driving"];
     if (!driving.empty() && readDefaults())
     {

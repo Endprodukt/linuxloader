@@ -15,8 +15,7 @@
 //       Hold an input by its name in `inputs` (controls.ini's names, P2_ for player 2; Steering and Accelerator as in
 //       the other agent modes): an axis -1..1 the way a real wheel turns, +1 at its left end (Steering 1 fully
 //       left), a pedal or another analogue control 0..1, a switch 0 or 1. RAW is what the game reads: an analogue
-//       channel's count or a switch's state. Held from the next frame on; the controllers are not read in agent mode.
-//       Answer: "ok", or "err ...".
+//       channel's count or a switch's state. Held from the next frame on. Answer: "ok", or "err ...".
 //   get INPUT
 //       What the game reads now: "value RAW" (a switch: 1 pressed; Coin: the player's coins).
 //   inputs
@@ -44,7 +43,8 @@
 //   tel [KEY,KEY...]
 //       The telemetry, one JSON line: frame, fps, game, title, switches, analog, coins (JVS), inputs (every input by
 //       its name in `inputs`: the value `get` gives), outputs (the network outputs' last values by their names, even
-//       with the server off; null for one the game has not sent yet), ffb; with KEYs, only those keys. The keys are those of windowsloader's agent mode too.
+//       with the server off; null for one the game has not sent yet), ffb; with KEYs, only those keys. The keys are
+//       those of windowsloader's agent mode too.
 //   perf [N]
 //       Run N frames (600): "perf frames N wall MS ms/frame".
 //   menu outputs on|off

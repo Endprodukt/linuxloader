@@ -2,13 +2,13 @@
 // Linux's V4L2 (open O_RDWR | O_NONBLOCK; QUERYCAP, CROPCAP, S_CROP, S_FMT 640x480 YUYV, REQBUFS of at least two
 // buffers, QUERYBUF and mmap of each, QBUF, STREAMON; then each frame DQBUF, its picture turned into RGB, QBUF; EAGAIN
 // when no picture is ready). The device is answered here, its pictures from cameraSource.cpp: the PC's camera, a
-// still picture or black ([Game.<short name>] CAMERA, CAMERA_PICTURE). CAMERA = OFF keeps the game's camera off, as
-// the loader did before (deadHeatIo.c clears USE_CAMERA_DEVICE then).
+// still picture or black ([Game.<short name>] CAMERA, CAMERA_PICTURE). CAMERA = OFF keeps the game's camera off
+// (deadHeatIo.c clears USE_CAMERA_DEVICE then).
 
 #include "v4l2Camera.h"
 
 #ifndef _WIN32
-// Linux's own /dev/video0: the camera stays off, as before
+// The emulated camera is Windows only: on Linux the game's camera stays off
 bool v4l2CameraEnabled(void)
 {
     return false;

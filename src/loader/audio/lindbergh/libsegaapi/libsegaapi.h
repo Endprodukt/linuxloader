@@ -4,7 +4,7 @@
 /* GUID Definitions */
 
 /* Windows defines an identical GUID in guiddef.h and guards it with GUID_DEFINED. Defer to it when
- * present: miniaudio pulls in the Windows headers, and defining our own on top is a hard error. */
+ * present: a second definition on top of the Windows headers' is a hard error. */
 #ifndef GUID_DEFINED
 #define GUID_DEFINED
 typedef struct _GUID

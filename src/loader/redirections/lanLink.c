@@ -1,9 +1,10 @@
 // The cabinets of a link found on the network (lanLink.h), as windowsloader's LINK = AUTO: "LLLINK1 <game> <tag>
-// <number> <chosen>" broadcast on UDP 50766 to the PC's network (sharedLanAddress), a random tag telling the copies
-// apart. Choosing: heard until LINK_WAIT ms after the first of them started (windowEnd), then the smallest free number (taken: the numbers the others chose; the
-// cabinets choosing at the same time take the free ones in the order they started, then of their address and tag), kept when no cabinet
-// before it in that order says the same in the next 600 ms. Then said every 500 ms while the game runs, and the
-// others' heard (lanLinkCount)
+// <number> <chosen> <age>" broadcast on UDP 50766 to the PC's network (sharedLanAddress), a random tag telling the
+// copies apart, the age in ms since the cabinet started. Choosing: heard until LINK_WAIT ms after the first of them
+// started (windowEnd), then the smallest free number (taken: the numbers the others chose; the cabinets choosing at the
+// same time take the free ones in the order they started, then of their address and tag), kept when no cabinet before
+// it in that order says the same in the next 600 ms. Then said every 500 ms while the game runs, and the others' heard
+// (lanLinkCount)
 
 #include <winsock2.h>
 #include <ws2tcpip.h>

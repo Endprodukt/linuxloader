@@ -122,7 +122,6 @@ static bool maximumHeat3d(void)
     return crc() == MAXIMUM_HEAT_3D;
 }
 
-// [Game.<short name>] LINK = AUTO (redirections/lanLink.c): the games whose cabinet number is taken from it
 // Initial D 4 Export Rev B to D and Initial D 5 Export 2.0: the versions whose seats' addresses the loader patches
 static bool idSeatLinkGame(void)
 {
@@ -130,6 +129,7 @@ static bool idSeatLinkGame(void)
            crc() == INITIALD_5_EXP20_SBTS || crc() == INITIALD_5_EXP20_SBTS_REVA;
 }
 
+// [Game.<short name>] LINK = AUTO (redirections/lanLink.c): the games whose cabinet number is taken from it
 static bool lanLinkGame(void)
 {
     return maximumTune3() || crc() == DEAD_HEAT_US || crc() == MAXIMUM_HEAT_3D || crc() == R_TUNED_SBQW ||

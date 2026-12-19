@@ -206,7 +206,7 @@ void setDefaultValues(EmulatorConfig *cfg)
     strcpy(cfg->idCardFolder, "");
     strcpy(cfg->arcServer, "");
     strcpy(cfg->aimeAccessCode, "");
-    cfg->cardReader = 0; // EMULATED: the card key and the card files, as before
+    cfg->cardReader = 0; // EMULATED: the card key and the card files
     strcpy(cfg->cardReaderDevice, "");
     cfg->emulateJVS = 1;
     cfg->fullscreen = 0;

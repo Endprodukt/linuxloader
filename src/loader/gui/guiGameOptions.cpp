@@ -78,8 +78,7 @@ static void drawBoard(const GameBoard *board, bool picker)
     }
 }
 
-// The Lindbergh games whose frames go to a Sega-like servo board: the emulated drive board, or the game's own
-// writes (patch.c)
+// The controls' I/O board and the motor, motion and ride boards of a game's cabinet
 static std::vector<std::string> boardLines(const GameData *data)
 {
     std::vector<std::string> lines;
@@ -309,8 +308,7 @@ static std::vector<GameLamp> gameLamps(const GameData *data)
     }
     // The uses known, read in the game: OutRun 2's CabinetLampOn and CabinetLampBlink (DispPushStart: 0x80,
     // CheckViewChange: 0x08, the two drivers' 0x20 and 0x04, which blink together at "Select the main driver"); the
-    // test menu's OUTPUT TEST confirms them, the drivers' L and R from it (a tester's cabinet, 31/10). Its TAIL LAMP is
-    // on none of the JVS outputs
+    // drivers' L and R come from the test menu's OUTPUT TEST. Its TAIL LAMP is on none of the JVS outputs
     const char *uses[20] = {NULL};
     if (data->gameGroup == GROUP_OUTRUN || data->gameGroup == GROUP_OUTRUN_TEST)
     {

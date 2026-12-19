@@ -83,10 +83,8 @@ static float screenRefreshRate(void)
 // With VSYNC on (also switched in game) the limiter stays, at FPS_TARGET itself:
 // - while the swap does not wait (VSync not yet in effect at the start, refused or forced off by the driver, a hidden
 //   window) it keeps the game at its speed;
-// - while it does, the limiter takes most of the frame asleep and the swap has little left to wait: measured on
-//   Windows/NVIDIA at 59.97 Hz, 59.96-59.99 fps, no drift, its sleep being measured from the last swap.
-// OutRun 2's black screen at the start with the limiter off came from where the driver waits for the screen, see
-// bridgeGlutSwapBuffers.
+// - while it does, the limiter takes most of the frame asleep and the swap has little left to wait; its sleep being
+//   measured from the last swap, it does not drift against the screen.
 // At another rate (60 on a 144 Hz screen) a frame lands on every third refresh, about 48 fps: a warning, once.
 static void vsyncRateWarning(void)
 {

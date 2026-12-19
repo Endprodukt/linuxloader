@@ -65,10 +65,10 @@ Dest dest;
 SDL_GLContext getSDLContext(void); // sdlCalls.h, which brings GL/gl.h with it
 
 /*
- * The core FBO calls are used by default. NVIDIA 341.92 (9600GT) rejects glBindFramebuffer on our
+ * The core FBO calls are used by default. NVIDIA 341.92 (9600GT) rejects glBindFramebuffer on the loader's
  * FBO with GL_INVALID_OPERATION every frame in After Burner Climax, which drives its own render
- * targets through EXT_framebuffer_object. When the core bind fails we rebuild the FBO with the EXT
- * calls and stay on them. (From upstream 3.0.15.)
+ * targets through EXT_framebuffer_object. When the core bind fails the FBO is rebuilt with the EXT
+ * calls, which are then kept.
  */
 static int fboUseExt = 0;
 static int fboExtTried = 0;
@@ -273,9 +273,9 @@ void initBlitting()
 
 /*
  * Outrun at 640x480 (Chihiro mode) renders 800x480 and shows the centre 640. Linux's glBindFramebufferEXT shim
- * (glStackAlign.c) calls this: when the game binds the default framebuffer it gets our 800x480 FBO instead and
+ * (glStackAlign.c) calls this: when the game binds the default framebuffer it gets the loader's 800x480 FBO instead and
  * blitStretch() crops from there; returns 1 when the bind was redirected. On Windows the offscreen rendering does
- * it through the glHooks redirections, and this does nothing. (From upstream 3.0.15.)
+ * it through the glHooks redirections, and this does nothing.
  */
 int blitRedirectDefaultFramebuffer(unsigned int target, unsigned int framebuffer)
 {
@@ -672,7 +672,7 @@ static void blitPresent(void)
 
     // Non-MSAA path: direct scaled blit fboId → FB 0
     fboBindChecked("second blit");
-    fboBind(GL_DRAW_FRAMEBUFFER, 0); // We want to draw to 0
+    fboBind(GL_DRAW_FRAMEBUFFER, 0);
     CHECK_GL("bind DRAW 0 second blit");
 
     if (barrel)
@@ -806,7 +806,7 @@ void blitStretch()
         }
 
         // First blit: copy from framebuffer to FBO
-        // Offscreen (Chihiro mode included), the game rendered to our FBO through the glHooks redirections, so skip
+        // Offscreen (Chihiro mode included), the game rendered to fboId through the glHooks redirections, so skip
         if (!blitOffscreen && !gameIsOutrunChihiroMode)
         {
                 // Non-MSAA path: direct blit from FB0 → fboId

@@ -5,14 +5,13 @@
 // - a drift: the spring's centre moves to the counter-steer the slide asks, and pulls harder the more it slides;
 // - the road: the kerbs, the grass and the sand under each side (vibration, a pull to the side that is in it), the
 //   asphalt's grain at speed;
-// - the engine's shake with its revs, a knock at each gear change;
+// - the engine's shake with its revs, a swing at each gear change;
 // - an impact: a kick to the side the car is thrown, a rattle, both fading;
 // - the game's own pages of knocks and road (what SDX plays), on top;
 // - none in the attract (its demo race included), only once a game is started;
-// - outside the race: the wheel held lightly in the centre, a notch each time the menu's choice moves, a firmer knock when it
-//   is taken (the game's own clicks, outrunFfbSound).
-// Measured in the agent mode (Rev A, 2026-12): the fields below, the modes 0, 2, 3 (the demo race) and 4 (the
-// attract), 10 and 13 (the selection) and 15 (the race).
+// - outside the race: the wheel held lightly in the centre, a notch each time the menu's choice moves, a firmer knock
+//   when it is taken (the game's own clicks, outrunFfbSound).
+// Rev A's modes: 0, 2, 3 (the demo race) and 4 (the attract), 10 and 13 (the selection), 15 (the race).
 
 #include "outrunFfb.h"
 
@@ -45,7 +44,7 @@
 #define GROUND_EDGE 0xc00      // the road's edge
 #define GROUND_OUTSIDE (GROUND_ROUGH | GROUND_EDGE)
 
-// Pack1's cues heard in the selection (agent mode): 4 a list's cursor, 49 the cars' carousel, 50 the courses', 52 a
+// Pack1's cues in the selection: 4 a list's cursor, 49 the cars' carousel, 50 the courses', 52 a
 // choice taken
 #define CUE_CURSOR 4
 #define CUE_CAROUSEL_CARS 49
@@ -230,7 +229,6 @@ static void raceEffects(const CarState *car, uint64_t now, float dt, const Outru
     bool bothKerb = (car->groundLeft & GROUND_KERB) && (car->groundRight & GROUND_KERB);
     bool bothRough = (car->groundLeft & GROUND_ROUGH) && (car->groundRight & GROUND_ROUGH);
     offerSine(out, road * roll * kerb * (bothKerb ? 0.30f : 0.22f), 33.0f);
-    // Off the road at its side: 28 % under the kerbs' share of before (two steps of 15 %)
     offerSine(out, road * roll * rough * (bothRough ? 0.159f : 0.116f), 70.0f);
     offerSine(out, road * roll * edge * 0.058f, 45.0f);
     offerSine(out, road * 0.015f * pace, 25.0f);
@@ -261,7 +259,7 @@ static void raceEffects(const CarState *car, uint64_t now, float dt, const Outru
         float shake = engine * (0.02f + 0.03f * car->throttle) * (1.0f - 0.7f * pace);
         offerSine(out, shake, 60000.0f / car->revs);
     }
-    // A gear change: a knock there and back, 80 ms
+    // A gear change: one smooth swing there and back in 100 ms, not a hard knock
     if (car->gear != phys.gear)
     {
         if (phys.gear > 0 && car->gear > 0 && speed > 5.0f)
@@ -271,7 +269,7 @@ static void raceEffects(const CarState *car, uint64_t now, float dt, const Outru
         }
         phys.gear = car->gear;
     }
-    if (phys.shiftMs && now - phys.shiftMs < 100) // one smooth swing there and back, not a hard knock
+    if (phys.shiftMs && now - phys.shiftMs < 100)
         *right += engine * 0.10f * (float)phys.shiftSign * SDL_sinf((float)(now - phys.shiftMs) * 2.0f * SDL_PI_F / 100.0f);
 
     // The impact's kick, fading in 120 ms, and its rattle

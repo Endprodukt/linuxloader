@@ -513,9 +513,8 @@ static int SDLCALL wheelThreadMain(void *data)
     {
         Uint64 now = SDL_GetTicks();
         Sint32 wait = boardTimers(now);
-        // FFB_PHYSICS, switched on or off at any time: the car's effects every 10 ms, the board's left out; off, the
-        // board's state sent again
-        // Cruis'n Blast's the same, every 10 ms, the board's changes sent at once with the car's effects on top
+        // FFB_PHYSICS can be switched at any time: once off, the board's state must be sent again. OutRun's leaves the
+        // board's effects out; Cruis'n Blast's is added to them, so the board's changes do not wait for the next tick
         bool cruisnBlastNow = cruisnBlastFfbActive();
         bool physicsNow = outrunFfbActive() || cruisnBlastNow;
         if (physicsNow != physics || cruisnBlastNow != cruisnBlast)
@@ -814,7 +813,7 @@ void sdlFfbSelect(const char *name)
     SDL_Haptic *haptic = ffbOpen(name, &owned);
     if (haptic == ffbHaptic)
     {
-        // The same device: its effects stay, held by one reference of ours
+        // The same device: its effects stay, one reference alone kept on it
         if (owned && ffbHapticOwned)
             SDL_CloseHaptic(haptic);
         else if (owned)

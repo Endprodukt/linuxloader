@@ -896,7 +896,7 @@ int bridgeRecv(SOCKET s, char *buf, int len, int flags);
 // The games' sockets as they see them: small descriptors, 900 to 1023, as a socket's on Linux, each standing for a
 // Winsock socket. A Winsock handle is a larger number, and a game's FD_SET would put its bit past its 1024-bit fd_set,
 // on its stack: Hummer's nsFileDescriptorUtil::lCheckRead overwrote its caller's frame and crashed. A descriptor the C
-// library has open stays a file (Ring Riders' model files were once read with recv, which waited)
+// library has open stays a file (Ring Riders' model files read with recv would wait for ever)
 #define SOCKET_FD_BASE 900
 #define SOCKET_FD_COUNT 124
 static SOCKET socketFds[SOCKET_FD_COUNT]; // 0: free
@@ -1431,9 +1431,8 @@ ssize_t sharedWrite(int fd, const void *buf, size_t count)
 #ifndef __linux__
 // Linux socket ioctls. FIONBIO/FIONREAD map to ioctlsocket(): without FIONBIO the game's UDP sockets stay blocking
 // and its per-frame recvfrom() polling hangs the main loop (SEGA Race TV link setup). Windows has no ifreq interface:
-// report one "eth0" with the IP the game's link setup expects (SRTV_IPADDRESS for SEGA Race TV, the cabinet's address
-// on a link for OutRun 2, Hummer and Initial D, else loopback), so the IP lookups line up with the inet_addr()
-// redirections.
+// report one "eth0" with the IP the game's link setup expects (eth0Address), so the IP lookups line up with the
+// inet_addr() redirections.
 #define LINUX_FIONREAD 0x541b
 #define LINUX_FIONBIO 0x5421
 #define LINUX_SIOCGIFFLAGS 0x8913
@@ -1566,9 +1565,9 @@ static const char *localLinkConfigured(void)
                : NULL;
 }
 
-// The cabinet's address on a link of two PCs, as the game's own keys give it ([Network], with the network patches):
+// The cabinet's address on a link between PCs, as the game's own keys give it ([Network], with the network patches):
 // OR2_IPADDRESS for OutRun 2, the IP_CAB1 to 4 that is this PC's for Hummer, the ID_IP_SEAT_1 or 2 that is this PC's
-// for Initial D 4 Export and Initial D 5. eth0 is then that address, as the game's own on a cabinet. NULL: none is
+// for Initial D 4 and 5. eth0 is then that address, as the game's own on a cabinet. NULL: none is
 // this PC's, eth0 stays loopback and the game plays alone
 static const char *linkAddress(void)
 {
@@ -1678,8 +1677,7 @@ static const uint8_t eth0Mac[6] = {0x00, 0xD0, 0xF1, 0x00, 0x00, 0x01}; // SEGA 
 // 1)), where they set no address (no sudo ifconfig) and only read eth0's from ifconfig.pl: on a link, TOTAL MACHINE 2
 // or more in their test menu (TotalMachine 1 or more in tmp/data/testmode.lua, 3DX+'s tmp/data/etc/testmode.lua), eth0
 // is this PC's address on its network. Their link takes the other cabinets' status from its /24 only
-// (clNet::receive<clProtocolStatusData>) and connects to their sources, the other PCs. Alone, it stays as before (no
-// network)
+// (clNet::receive<clProtocolStatusData>) and connects to their sources, the other PCs. Alone, it stays loopback
 static bool maximumTuneLinked(void)
 {
     if ((gId != WANGAN_MIDNIGHT_MT3 && gId != WANGAN_MIDNIGHT_MT3DX) || eth0Set[0] || sharedLocalLinkAddress())
@@ -1701,7 +1699,7 @@ static bool maximumTuneLinked(void)
 
 // Namco's ifconfig.pl (Dead Heat's engine), which the game runs through sudo perl into a file it reads: eth0 as
 // "interface address mask MAC link", the same as the ioctls below. /tmp is the game folder's tmp, as the other calls
-// take it (Maximum Tune 3's /tmp/ifconfig.txt went to the drive's root)
+// take it (Maximum Tune 3's /tmp/ifconfig.txt)
 int sharedNamcoIfconfig(const char *path)
 {
     uint32_t lan, mask;
@@ -2054,7 +2052,7 @@ static int pipeSocketSelect(int *fds, int count, unsigned long **sets, struct ti
 
 // A select on the game's sockets (Initial D's link waits for its datagrams so, cUDPSocket::receiveFrom): their bits in
 // the game's sets as Winsock sockets, Winsock's select, the ready ones set back; pipes among them, pipeSocketSelect.
-// -1 when the sets hold no socket nor pipe
+// -1 when the sets hold no socket nor pipe, or a file or a device among them
 #define SOCKET_SELECT_MAX 64
 static int socketSelect(int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, struct timeval *timeout)
 {

@@ -20,7 +20,7 @@
 extern "C"
 {
 #endif
-    /* True when the drawable is one of ours rather than the SDL window. */
+    /* True when the drawable is an emulated pbuffer rather than the SDL window. */
     bool pbufferIsPbuffer(GLXDrawable drawable);
 
     /* Points rendering at the drawable: the pbuffer's framebuffer object, or the

@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Install the pinned 32-bit mesa/vulkan stack that the AppImage bundles.
 #
-# Replaces install-kisak.sh, which added ppa:kisak/turtle and ran a full
-# `apt upgrade` - 107 MB of downloads and several minutes - to obtain these
-# packages. The upstream versions are frozen, so they are vendored in
-# libs/assets and unpacked straight over the paths make-appimage.sh reads.
+# The versions are frozen, so the packages (from ppa:kisak/turtle) are vendored
+# in libs/assets and unpacked straight over the paths make-appimage.sh reads:
+# the PPA would need a full `apt upgrade` to obtain them, 107 MB of downloads.
 #
 # The pinned package set, why each is needed, and how to regenerate the
 # tarball are documented in libs/assets/mesa-kisak-pinned.txt.

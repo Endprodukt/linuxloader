@@ -1,6 +1,6 @@
 // The libraries Raw Thrills' Cruis'n Blast links that no Lindbergh game did:
-// - udev, through which it finds its I/O boards (the RIO2 and the wheel's USB H-Bridge, FTDI serial adapters): for
-//   now a system without any device, the calls logged;
+// - udev, through which it finds its I/O boards (the RIO2 and the wheel's USB H-Bridge, FTDI serial adapters): a
+//   system without any device, the controls being fed into the game itself (hardware/rawthrills/cruisnBlast.c);
 // - Theora and Ogg, for its videos: streams that never yield a page, so the game finds no video to play;
 // - PhysX's cooking library: none, as on a cabinet without PhysX installed.
 #if defined(_WIN32) || defined(__MINGW32__)

@@ -131,7 +131,7 @@ bool bridgeGlxMakeContextCurrent(Display *dpy, GLXDrawable drawable, GLXDrawable
     }
     else if (pbufferIsPbuffer(drawable))
     {
-        // If the drawable is a pbuffer, we set the target window to the SDL window.
+        // An emulated pbuffer is a framebuffer object of the window's own context (pbufferEmu.c)
         target_window = getSDLWindow();
     }
     else
@@ -215,7 +215,7 @@ GLXContext bridgeGlxGetCurrentContext()
 
 GLXDrawable bridgeGlxGetCurrentDrawable()
 {
-    // If the current drawable is the pbuffer, return it, otherwise return 1 for the window.
+    // The current SDL window is the same whether the game draws in a pbuffer or in the window (pbufferEmu.c)
     GLXDrawable pbuffer = pbufferGetCurrentDrawable();
     if (pbuffer != 0)
         return pbuffer;
@@ -496,7 +496,7 @@ void bridgeGlxSwapBuffers(Display *dpy, GLXDrawable drawable)
     EmulatorConfig *config = getConfig();
 
 #ifdef _WIN32
-    // If drawable is pbuffer, we do not swap.
+    // A pbuffer is off-screen: swapping it must not show the window's unfinished frame
     if (pbufferIsPbuffer(drawable))
         return;
 #endif

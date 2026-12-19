@@ -398,7 +398,7 @@ int shared_snd_pcm_delay(snd_pcm_t *pcm, snd_pcm_sframes_t *delayp)
     return 0;
 }
 
-// No device to play the stream (the agent's hidden mode, no audio device): what it would have played since the last
+// No device to play the stream (none could be opened): what it would have played since the last
 // call taken out of it, so that the writer is held to the sound's pace and the queue stays the buffer's size
 static void drainWithoutDevice(snd_pcm_t *pcm)
 {

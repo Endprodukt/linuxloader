@@ -1015,10 +1015,10 @@ void gl_ShaderSourceARB(GLhandleARB shaderObj, GLsizei count, const GLcharARB **
  *   The games do not import glProgramStringARB; they fetch it through
  *   glXGetProcAddressARB and stash it in one of their _gl* pointers. That means
  *   it cannot be interposed as a symbol, and it also means the driver is entered
- *   with the game's own %esp. Sega Race TV hands it a stack that is not 16-byte
- *   aligned, and Mesa stores xmm registers to its own frame with vmovaps inside
- *   yyparse (reached from _mesa_parse_arb_program), which raises #GP -- delivered
- *   as SIGSEGV -- the moment the incoming stack is misaligned.
+ *   with the game's own %esp. Sega Race TV (which gets gl_ProgramStringARB
+ *   instead) hands it a stack that is not 16-byte aligned, and Mesa stores xmm
+ *   registers to its own frame with vmovaps inside yyparse (reached from
+ *   _mesa_parse_arb_program), which raises #GP -- delivered as SIGSEGV -- the moment the incoming stack is misaligned.
  *
  *   This realigns and forwards, nothing else. In particular the caller's length
  *   is passed through untouched rather than recomputed with strlen, because the

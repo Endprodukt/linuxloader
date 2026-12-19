@@ -90,7 +90,7 @@ const ControlBinding gDefaultDrivingBindings[] = {
     {INPUT_TYPE_KEY, 0, SDL_SCANCODE_L, AXIS_MODE_DIGITAL, 0, false, PLAYER_1, LA_Right, -1, 0},
     {INPUT_TYPE_KEY, 0, SDL_SCANCODE_F7, AXIS_MODE_DIGITAL, 0, false, PLAYER_1, LA_CardInsert, -1, 0},
     // A cabinet's keypad (Cruis'n Blast's PIN pad) on the numeric keypad, # on its Enter and its period (sdlInput.c's
-    // gKeypadDefaults, for the files written before)
+    // gKeypadDefaults, for a controls.ini without them)
     {INPUT_TYPE_KEY, 0, SDL_SCANCODE_KP_0, AXIS_MODE_DIGITAL, 0, false, PLAYER_1, LA_Keypad0, -1, 0},
     {INPUT_TYPE_KEY, 0, SDL_SCANCODE_KP_1, AXIS_MODE_DIGITAL, 0, false, PLAYER_1, LA_Keypad1, -1, 0},
     {INPUT_TYPE_KEY, 0, SDL_SCANCODE_KP_2, AXIS_MODE_DIGITAL, 0, false, PLAYER_1, LA_Keypad2, -1, 0},

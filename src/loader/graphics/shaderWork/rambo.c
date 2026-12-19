@@ -1067,19 +1067,6 @@ ShaderFilesToPatch ramboNvidiaShaderPatches[] = {
 
 int ramboNvidiaShaderPatchesCount = sizeof(ramboNvidiaShaderPatches) / sizeof(ShaderFilesToPatch);
 
-/**
- *   Intel's Windows ARB vertex compiler crashes when a PARAM array that is read
- *   with relative addressing (c[A0.x + n]) also holds non-matrix state bindings
- *   (state.fog.params, state.material.*, state.light[n].*). cgc emits exactly
- *   that for Rambo's skinning programs, in about 20 different layouts.
- *
- *   Each such binding is moved out to its own PARAM, its array slot is filled
- *   with a literal so the indices don't shift, and direct reads of that slot
- *   (c[k]) are renamed. Relative reads only index the bone matrices in
- *   program.local, never these slots.
- *
- *   Returns a malloc'd program, or NULL when there is nothing to change.
- */
 #define RAMBO_MAX_STATE 32
 
 // How many PARAM slots an array element takes: matrices 4 (or their .row range), ranges b-a+1, the rest 1.
@@ -1098,6 +1085,19 @@ static int ramboParamSlots(const char *item)
     return 1;
 }
 
+/**
+ *   Intel's Windows ARB vertex compiler crashes when a PARAM array that is read
+ *   with relative addressing (c[A0.x + n]) also holds non-matrix state bindings
+ *   (state.fog.params, state.material.*, state.light[n].*). cgc emits exactly
+ *   that for Rambo's skinning programs, in about 20 different layouts.
+ *
+ *   Each such binding is moved out to its own PARAM, its array slot is filled
+ *   with a literal so the indices don't shift, and direct reads of that slot
+ *   (c[k]) are renamed. Relative reads only index the bone matrices in
+ *   program.local, never these slots.
+ *
+ *   Returns a malloc'd program, or NULL when there is nothing to change.
+ */
 char *ramboIntelVs(char *program)
 {
     char *list = strstr(program, "PARAM c[");

@@ -59,7 +59,7 @@ SearchReplace idFsAti[] = {{"OPTION ARB_fragment_program_shadow;", "#OPTION ARB_
 
 int idFsAtiCount = sizeof(idFsAti) / sizeof(SearchReplace);
 
-//   When usin arbvp1 we still need the 192 slots for bones.
+//   The arbvp1 profile still needs the 192 slots of the bones.
 SearchReplace idVsBoneMax[] = {{"S_VERTEX_BLEND_BONE_MAX * 3", "192"}};
 
 int idVsBoneMaxCount = sizeof(idVsBoneMax) / sizeof(SearchReplace);

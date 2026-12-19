@@ -512,8 +512,8 @@ struct Picker
 
     // The settings window of the game, as Tab shows it in the game (Display, Controls, Game options, Outputs), its
     // settings loaded from the file it reads: Save writes there, "Save for this game" its own <short name>.ini.
-    // Escape or B closes it. The write folder's copy is made at the first save, as before; nothing is saved when the
-    // write folder cannot be written.
+    // Escape or B closes it. The write folder's copy is made at the first save; nothing is saved when the write folder
+    // cannot be written.
     void drawOptions()
     {
         const bool listOpen = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId);

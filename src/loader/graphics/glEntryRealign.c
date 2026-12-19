@@ -27,8 +27,8 @@
  * forwards the call.
  *
  * Only cdecl is supported, which is what every Linux GL entry point uses, and
- * the argument window is 16 dwords. The widest GL entry point is a dozen
- * arguments, so nothing is truncated; anything narrower simply has harmless
+ * the argument window is 16 dwords. The widest GL entry points take 15
+ * (glCopyImageSubData), so nothing is truncated; anything narrower simply has harmless
  * values in the unused slots.
  */
 

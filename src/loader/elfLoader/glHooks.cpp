@@ -16,8 +16,8 @@
 
 extern "C" int gGrp;
 
-/* Intel's ARC Windows driver finishes compressed texture uploads on a worker thread.
- * When Rambo streams its DXT3 textures, Rambo crashes. Adding glFinish fixes it */
+/* Intel's ARC Windows driver finishes compressed texture uploads on a worker thread: without a glFinish after each
+ * one, Rambo crashes when it streams its DXT3 textures */
 static void intelSyncTextureUpload()
 {
     static int needed = -1;
@@ -1028,8 +1028,8 @@ static bool deadHeatShaders()
     return gGrp == GROUP_DEAD_HEAT; // Maximum Heat 3D: the same engine
 }
 
-// --- Raw Thrills' g5 engine (Cruis'n Blast): its GLSL made acceptable to strict compilers (Mesa's, through Zink), the
-// fixes of aderumier's linuxloader fork (rawthrills.c, rtPatchShaderSource), written again here
+// --- Raw Thrills' g5 engine (Cruis'n Blast): its GLSL made acceptable to strict compilers (Mesa's, through Zink),
+// after aderumier's linuxloader fork (rawthrills.c, rtPatchShaderSource)
 
 static bool rawThrillsShaders()
 {
@@ -2774,8 +2774,8 @@ extern "C" void __attribute__((cdecl)) wrap_glVertexWeightPointerEXT(GLint size,
         glad_glVertexWeightPointerEXT(size, type, stride, pointer);
 }
 
-// Their vertex array range: the memory comes from glXAllocateMemoryNV's malloc (glxBridge.c), and the arrays in it
-// are drawn as plain vertex arrays
+// The vertex array range of Gaelco's games: the memory comes from glXAllocateMemoryNV's malloc (glxBridge.c), and the
+// arrays in it are drawn as plain vertex arrays
 extern "C" void __attribute__((cdecl)) wrap_glVertexArrayRangeNV(GLsizei length, const void *pointer)
 {
 }

@@ -227,8 +227,8 @@ int PthreadEmu::pthreadCreate(void *thread, const void *attr, void *(*start_rout
     DWORD_PTR affinity = creator ? creator->affinity : 0;
     thread_info->affinity = affinity;
 
-    // The stack asked for, reserved and committed as it grows, as Linux maps it, up to 32 MB: a 32-bit process has no
-    // room for Raw Thrills' Cruis'n Blast's 128 MB stacks committed whole
+    // At most 32 MB: ThreadEntryPoint commits the whole stack, and a 32-bit process has no room for the 128 MB ones
+    // Raw Thrills' Cruis'n Blast asks for
     const size_t maxStack = 32u << 20;
     if (stack_size > maxStack)
         stack_size = maxStack;

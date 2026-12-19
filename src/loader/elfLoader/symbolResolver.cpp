@@ -375,8 +375,8 @@ void SymbolResolver::LoadNeededLibrary(const std::string &linuxName)
 
     if (tryAsDll)
     {
-        // A Linux library with a .dll name (Dead Heat's nsAdrv.dll) goes to the ELF loader below: tried as a Windows
-        // DLL, it failed with Windows' "bad image" box
+        // A Linux library with a .dll name (Dead Heat's nsAdrv.dll) goes to the ELF loader below: as a Windows
+        // DLL, it only brings up Windows' "bad image" box
         bool linuxLibrary = false;
         for (const auto &searchPath : m_LibrarySearchPaths)
         {
@@ -600,7 +600,7 @@ static std::string missingImports(const std::string &dllPath)
             break;
         if (GetFileAttributesA((folder + name).c_str()) != INVALID_FILE_ATTRIBUTES)
             continue;
-        // Elsewhere, it must be a 32-bit DLL: a 64-bit one on PATH (Git's mingw64in) does not do
+        // Elsewhere, it must be a 32-bit DLL: a 64-bit one on PATH (Git's mingw64/bin) does not do
         char found[MAX_PATH];
         if (!SearchPathA(NULL, name, NULL, MAX_PATH, found, NULL))
             missing += std::string(missing.empty() ? "" : ", ") + name;

@@ -123,7 +123,7 @@ typedef struct Buffer
     unsigned int playPosition;
 
     // SamplesPlayed at the moment of the last submit. FAudio's src.totalSamples is a free-running
-    // per-voice lifetime counter it resets only on FAUDIO_END_OF_STREAM, a flag we never set, so it
+    // per-voice lifetime counter it resets only on FAUDIO_END_OF_STREAM, a flag never set here, so it
     // carries over when a pooled buffer is reused and cannot be used as a position on its own.
     uint64_t playOrigin;
     int synthCapable;
@@ -182,8 +182,8 @@ typedef struct FAudioVoiceCallbackWithBuffer
     Buffer *buffer;
 } FAudioVoiceCallbackWithBuffer;
 
-// SetSampleRate used to defer the rate change until the queue drained, which starved the voice and
-// stalled the position the game uses as its clock. It now stops, flushes, sets and requeues in one go.
+// Nothing to do here: a rate change deferred until the queue drains starves the voice and stalls the
+// position the game uses as its clock, so SetSampleRate applies it at once.
 void StaticOnBufferEnd(FAudioVoiceCallback *callback, void *pBufferContext)
 {
 }
@@ -250,9 +250,8 @@ static unsigned int *ioVolumeSlot(SoundBoardIO dwPhysIO)
     }
 }
 
-// The original sets g_LastStatus on every entry point, success and failure alike. Ours only ever
-// held whatever SEGAAPI_SetLastStatus was handed, so GetLastStatus after a failure returned stale
-// data.
+// The original sets g_LastStatus on its entry points, success and failure alike: GetLastStatus after
+// a failure must not return stale data.
 static void setLastStatus(int status)
 {
     lastStatus = (unsigned int)status;
@@ -329,8 +328,8 @@ static void destroyAllBuffers(void)
 }
 
 // SetSynthParam, SetReleaseState and PlayWithSetup all require a mono, synth-capable buffer on
-// hardware and return INVALID_CHANNEL otherwise. Rejecting outright risks silencing a game that has
-// been relying on our laxer behaviour, so for now report the violation once per buffer and proceed.
+// hardware and return INVALID_CHANNEL otherwise. Rejecting outright risks silencing a game that
+// relies on a laxer behaviour, so the violation is only reported, once per buffer.
 static void warnIfNotSynthVoice(Buffer *buffer, void *hHandle, const char *what)
 {
     if (buffer->outputFormat.byNumChans == 1 && buffer->synthCapable)
@@ -346,8 +345,8 @@ static void warnIfNotSynthVoice(Buffer *buffer, void *hHandle, const char *what)
 }
 
 // Ports 0-5 are the physical outputs; 10-13 are the EAX effect slots. Anything else is unroutable.
-// The original only ever looked at ports 0-5, so every wet send was dropped before it reached the
-// mixer and no effect could be heard however it was configured.
+// Without the effect slots every wet send is dropped before it reaches the mixer, and no effect can
+// be heard however it is configured.
 static FAudioSubmixVoice *submixForPort(Routing port)
 {
     if ((int)port >= 0 && (int)port < OUTPUT_CHANNELS)
@@ -434,7 +433,7 @@ char *getRoutingString(Routing dwDest)
     return dest;
 }
 
-// buffer->started is our own flag and games never clear it, so it reads "playing" for a voice FAudio
+// buffer->started is not cleared when a voice drains, so it reads "playing" for a voice FAudio
 // drained long ago. pCurrentBufferContext is non-NULL only while a buffer is genuinely being consumed.
 static int voiceIsLive(Buffer *buffer)
 {
@@ -452,7 +451,7 @@ static void processSends(Buffer *buffer)
 
     // One entry per distinct destination: several sends can land on the same port and the hardware sums
     // them, but SetOutputMatrix resolves to the FIRST match, so duplicates would overwrite each other.
-    // Sized byNumChans * MAX_SENDS - the first dimension was MAX_SENDS and overran.
+    // Sized for every send of every channel.
     FAudioSubmixVoice *voices[MAX_CHANNELS * MAX_SENDS];
     Routing routes[MAX_CHANNELS * MAX_SENDS];
     float matrix[MAX_CHANNELS * MAX_SENDS][MAX_CHANNELS];
@@ -697,7 +696,7 @@ __attribute__((force_align_arg_pointer)) PlaybackStatus SEGAAPI_GetPlaybackStatu
     BUFFER_CHECK(hHandle, PLAYBACK_STATUS_INVALID);
 
     // Demote ACTIVE to STOP only once the voice has genuinely run out of data; never demote PAUSE.
-    // The old test used cumulative SamplesPlayed, which nothing resets, so voices latched STOP.
+    // The cumulative SamplesPlayed cannot tell: nothing resets it, and a voice would latch STOP.
     if (buffer->playbackStatus == PLAYBACK_STATUS_ACTIVE)
     {
         FAudioVoiceState fAudioVoiceState;
@@ -753,7 +752,7 @@ __attribute__((force_align_arg_pointer)) int SEGAAPI_SetSampleRate(void *hHandle
 
     // FAudio refuses SetSourceSampleRate while a buffer is queued, so stop, flush, set and requeue in
     // one go. Resume only what was genuinely playing - buffer->started is stale, and trusting it
-    // restarted drained voices mid-setup, making a neighbouring sound in the shared buffer audible.
+    // restarts drained voices mid-setup, making a neighbouring sound in the shared buffer audible.
     int wasStarted = voiceIsLive(buffer);
     int requeue = buffer->hasSubmitted;
 
@@ -763,9 +762,8 @@ __attribute__((force_align_arg_pointer)) int SEGAAPI_SetSampleRate(void *hHandle
         FAudioSourceVoice_FlushSourceBuffers(buffer->fAudioSourceVoice);
     }
 
-    // FAudio refuses this outright while anything sits in src.bufferList, and swallowing that left
-    // the voice running at the previous sample's rate - the whole of the next sample then plays at
-    // the wrong speed, which is garbled from its first frame to its last.
+    // A refusal is reported: it leaves the voice at the previous sample's rate, and the whole of the
+    // next sample then plays at the wrong speed.
     uint32_t rateResult = FAudioSourceVoice_SetSourceSampleRate(buffer->fAudioSourceVoice, dwSampleRate);
 
     if (rateResult != 0)
@@ -851,8 +849,8 @@ __attribute__((force_align_arg_pointer)) int SEGAAPI_SetSendRouting(void *hHandl
     if (!isValidRouting(dwDest) || dwSend >= HARDWARE_SENDS || dwChannel >= buffer->outputFormat.byNumChans ||
         dwChannel >= MAX_CHANNELS)
     {
-        // Rejecting a send means that path is silent, so say so - these checks are new and a game
-        // that trips one would otherwise just lose a sound with no explanation.
+        // Rejecting a send means that path is silent: a game that trips a check would otherwise just
+        // lose a sound with no explanation.
         static int reported;
 
         if (reported < 8)
@@ -1197,20 +1195,20 @@ __attribute__((force_align_arg_pointer)) int SEGAAPI_UpdateBuffer(void *hHandle,
         return SEGA_SUCCESS;
     }
 
-    // buffer->started is never cleared by this game, so ask FAudio what is actually playing.
+    // buffer->started stays set after a voice drains: only FAudio knows what is actually playing.
     int reallyPlaying = voiceIsLive(buffer);
 
-    // On the board these offsets are registers; writing one mid-voice does not restart anything. We
-    // cannot rewrite a queued buffer's bounds in FAudio, so the honest equivalent is to leave a live
-    // voice alone and let the change land at the next Play, which always forces a resubmit.
+    // On the board these offsets are registers; writing one mid-voice does not restart anything. FAudio
+    // cannot change a queued buffer's bounds, so the closest equivalent is to leave a live voice alone
+    // and let the change land at the next Play, which always forces a resubmit.
     if (reallyPlaying && !buffer->forceResubmit)
     {
         setLastStatus(SEGA_SUCCESS);
         return SEGA_SUCCESS;
     }
 
-    // Play wanted a restart and the region is byte-for-byte the region we last submitted: this is
-    // precisely the recycled-voice case that used to resume mid-sample.
+    // A forced resubmit goes through even when the region is the one last submitted: a recycled voice
+    // would otherwise resume mid-sample.
     buffer->forceResubmit = 0;
 
     buffer->lastData = buffer->data;
@@ -1220,12 +1218,11 @@ __attribute__((force_align_arg_pointer)) int SEGAAPI_UpdateBuffer(void *hHandle,
     buffer->lastLoopLength = newLoopLength;
     buffer->lastLoopInfinite = buffer->bDoContinuousLooping;
 
-    // Flush keeps the playing buffer unless the voice is stopped first, which left two buffers queued.
+    // Flush keeps the playing buffer unless the voice is stopped first, which would leave two queued.
     if (reallyPlaying)
         FAudioSourceVoice_Stop(buffer->fAudioSourceVoice, 0, FAUDIO_COMMIT_NOW);
 
-    // Stop leaves the queue alone - it only clears src.active - so this reads the same depth either
-    // side of it. Past the cache above, so this is not a per-tick cost.
+    // Stop only clears src.active and leaves the queue as it is, so the flush is still needed.
     FAudioSourceVoice_FlushSourceBuffers(buffer->fAudioSourceVoice);
 
     memset(&buffer->fAudioBuffer, 0, sizeof(FAudioBuffer));
@@ -1282,7 +1279,7 @@ __attribute__((force_align_arg_pointer)) int SEGAAPI_UpdateBuffer(void *hHandle,
         buffer->playOrigin = originState.SamplesPlayed;
     }
 
-    // Resume only a voice we actually interrupted. Starting a drained one here would begin the next
+    // Resume only a voice actually interrupted above. Starting a drained one here would begin the next
     // sample at whichever setup call happened to change an offset, before the game called Play.
     if (reallyPlaying)
         FAudioSourceVoice_Start(buffer->fAudioSourceVoice, 0, FAUDIO_COMMIT_NOW);
@@ -1301,8 +1298,8 @@ __attribute__((force_align_arg_pointer)) int SEGAAPI_SetSynthParam(void *hHandle
 
     switch (param)
     {
-    // Confirmed against ha10kx.ko: EMU10KXTransApp::TransCbToInitialAtten takes centibels, so the
-    // value here is 1/10 dB of attenuation and this conversion is right after all.
+    // ha10kx.ko's EMU10KXTransApp::TransCbToInitialAtten takes centibels: the value is in 1/10 dB of
+    // attenuation.
     case ATTENUATION:
     {
         float volumeInDecibels = 0.0f - lPARWValue / 10.0f;
@@ -1366,7 +1363,7 @@ __attribute__((force_align_arg_pointer)) int SEGAAPI_SetReleaseState(void *hHand
     warnIfNotSynthVoice(buffer, hHandle, "SetReleaseState");
 
     // Note-off. CRI never sets VOL_ENV_RELEASE, so the board has no release time to honour and the
-    // voice ends promptly. ExitLoop instead played out the rest of the region - up to 13 s at full
+    // voice ends promptly. ExitLoop would play out the rest of the region - up to 13 s at full
     // scale per voice, and OutRun releases ~25 of them at the end of a race.
     if (bSet)
     {
@@ -1399,7 +1396,7 @@ __attribute__((force_align_arg_pointer)) int SEGAAPI_CreateBuffer(BufferConfig *
     }
 
     // The original validates the whole config against the board's capabilities before allocating
-    // anything; this accepted everything and returned success.
+    // anything.
     if ((pConfig->dwSampleFormat & SUPPORTED_FORMATS) == 0)
     {
         fprintf(stderr, "[segaapi] CreateBuffer rejected: sample format 0x%x unsupported (only SIGNED_16PCM)\n",
@@ -1439,7 +1436,7 @@ __attribute__((force_align_arg_pointer)) int SEGAAPI_CreateBuffer(BufferConfig *
     }
 
     // calloc, not malloc: not every field is assigned below - synthParams among them - and a
-    // recycled heap block made behaviour differ from one run to the next.
+    // recycled heap block would make behaviour differ from one run to the next.
     Buffer *buffer = (Buffer *)calloc(1, sizeof(Buffer));
 
     if (buffer == NULL)
@@ -1502,8 +1499,8 @@ __attribute__((force_align_arg_pointer)) int SEGAAPI_CreateBuffer(BufferConfig *
     buffer->fAudioFormat.nBlockAlign = samplesToBytes(buffer, 1);
     buffer->fAudioFormat.wBitsPerSample = pConfig->dwSampleFormat == SIGNED_16PCM ? 16 : 8;
     // cbSize counts the extra format bytes that follow the struct, not the struct itself. FAudio
-    // copies sizeof(FAudioWaveFormatEx) + cbSize bytes out of it, so claiming 18 here read 18 bytes
-    // past the field and into the rest of the Buffer. PCM has no trailing block.
+    // copies sizeof(FAudioWaveFormatEx) + cbSize bytes out of it, so the struct's 18 here would make it
+    // read past the field and into the rest of the Buffer. PCM has no trailing block.
     buffer->fAudioFormat.cbSize = 0;
 
     pthread_mutex_lock(&fAudioMutex);
@@ -1572,7 +1569,7 @@ __attribute__((force_align_arg_pointer)) int SEGAAPI_DestroyBuffer(void *hHandle
         SEGAAPI_Stop(hHandle);
 
     // Drop from the registry and clear the magic before freeing, so a handle used after this fails
-    // validation instead of touching freed memory. The buffer, its data and its callback used to leak.
+    // validation instead of touching freed memory.
     unregisterBuffer(buffer);
     buffer->magic = 0;
 
@@ -1627,8 +1624,8 @@ static const char *const eaxEnvironmentNames[] = {
     "PARKINGLOT", "SEWERPIPE", "UNDERWATER", "DRUGGED",    "DIZZY",      "PSYCHOTIC",
 };
 
-// EAX 4.0 EAXREVERBPROPERTIES, laid out exactly as the games pass it. Its size is what lets us
-// recognise an ALLPARAMETERS write without having to trust a property id.
+// EAX 4.0 EAXREVERBPROPERTIES, laid out exactly as the games pass it: an ALLPARAMETERS write smaller
+// than it is not read.
 typedef struct EAXVECTOR
 {
     float x, y, z;
@@ -1734,7 +1731,7 @@ static void updateFxSlotGain(int slot)
 
 
 // Bit 0x10000 set means a property of the FX slot itself, clear means one of the effect loaded into it.
-// Confirmed against ID5: 0x10002 is slot LOADEFFECT, a bare 0x2 is EAXREVERB_ENVIRONMENT.
+// Initial D 5 sends both: 0x10002 is slot LOADEFFECT, a bare 0x2 is EAXREVERB_ENVIRONMENT.
 #define EAX_SLOT_PROPERTY 0x10000u
 #define EAX_PROPERTY_ID(p) ((unsigned long)(p) & 0xFFFFu)
 #define EAX_IS_SLOT_PROPERTY(p) (((unsigned long)(p) & EAX_SLOT_PROPERTY) != 0)
@@ -1787,7 +1784,7 @@ static void logEaxProperty(const char *what, const GUID *guid, unsigned long ulP
 }
 
 // The original handles EAXPROPERTYID_EAX40_SEGA_Custom locally and forwards the rest to the driver's
-// AL context. This returned success without doing anything, so no effect was ever loaded.
+// AL context. Here the effect slots' properties go to FAudio's reverbs, and the rest is ignored.
 __attribute__((force_align_arg_pointer)) int SEGAAPI_SetGlobalEAXProperty(GUID *guid, unsigned long ulProperty, void *pData, unsigned long ulDataSize)
 {
     if (guid == NULL)
@@ -1922,7 +1919,7 @@ __attribute__((force_align_arg_pointer)) Routing SEGAAPI_GetSPDIFOutChannelRouti
 }
 
 // _ChangeBMixerVolume maps each SoundBoardIO to its own board-mixer control, using the top 16 bits.
-// This used to set the master volume whichever port was named. SPDIF and line-in have no counterpart.
+// SPDIF and line-in have no counterpart here: their volume is only kept.
 __attribute__((force_align_arg_pointer)) int SEGAAPI_SetIOVolume(SoundBoardIO dwPhysIO, unsigned int dwVolume)
 {
     unsigned int *slot = ioVolumeSlot(dwPhysIO);
@@ -1984,8 +1981,7 @@ static void applyDefaultState(void)
 }
 
 // The original destroys every live buffer, resets the driver, then re-applies the full Init default
-// set. This returned SEGA_SUCCESS, so a game resetting between modes kept every buffer it had,
-// still playing.
+// set: a game resetting between modes must not keep its buffers, still playing.
 __attribute__((force_align_arg_pointer)) int SEGAAPI_Reset(void)
 {
     destroyAllBuffers();
@@ -2093,8 +2089,8 @@ __attribute__((force_align_arg_pointer)) int SEGAAPI_Init(void)
     }
 
     // The four EAX effect slots, ports 10-13. Each is a mono submix with a reverb in its effect
-    // chain, folded to the front pair on the way out. FAudio ships the reverb we need, and EAX
-    // Reverb's core block is I3DL2 field for field, so no effect had to be written.
+    // chain, folded to the front pair on the way out. FAudio's own reverb fits: EAX Reverb's core
+    // block is I3DL2 field for field.
     for (int i = 0; i < FX_SLOTS; i++)
     {
         if (FAudioCreateReverb(&fAudioFxReverbs[i], 0) != 0)
@@ -2157,8 +2153,7 @@ __attribute__((force_align_arg_pointer)) int SEGAAPI_Init(void)
 }
 
 // The original loops GetFirstHandleEntry / DestroyBuffer until the table is empty, destroys the
-// handle table, then unwinds the driver and COM. This logged a line and returned, leaving FAudio,
-// the mastering voice and every submix voice alive.
+// handle table, then unwinds the driver and COM.
 __attribute__((force_align_arg_pointer)) int SEGAAPI_Exit(void)
 {
     debug(1, "SEGAAPI_Exit called\n");

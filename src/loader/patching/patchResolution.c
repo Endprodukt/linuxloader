@@ -1644,7 +1644,7 @@ static float harleyLayerDepth(float z)
 
 /*
  * Full-screen effects share these depths, so a texture seen reaching outside the frame is
- * not treated as text - testing each vertex alone would tear such a mesh in half. Decided
+ * not treated as text - testing each vertex alone would tear such a mesh in half.
  * The flag decays instead of being permanent: texture ids get recycled between scenes, so a
  * permanent flag would silently kill text that later reuses the id. Decay rather than a hard
  * per-frame reset because glClear runs several times a frame, one per pass.
@@ -2261,7 +2261,7 @@ void glVertex3f2SP(GLfloat x, GLfloat y, GLfloat z)
 // OutRun 2's sun (LensFlare_Disp): its strength is the sun's visible pixels (an occlusion query) over 12000, times a
 // fade by its place on the screen. Only the pixel count follows the resolution. The place is computed with a projection
 // distance that stays the 800x480 one (381.4 at 1920x1080 too), so the fade's bounds are left as they are: scaled, they
-// kept the sun at full strength over most of the screen, and up to 2.4 times that on its left.
+// would keep the sun at full strength over most of the screen, and up to 2.4 times that on its left.
 void outrunLensFlareFix()
 {
     lensFlareOccDiv = 12000.0f * ((float)gWidth * (float)gHeight) / (800.0f * 480.0f);
@@ -2610,7 +2610,7 @@ int initResolutionPatches()
     SDL_DisplayID *sdlDisplayId = SDL_GetDisplays(&numDisplays);
     SDL_DisplayID targetDisplay = getTargetDisplayID();
 
-    // We respect the After Burner Climax cabinet's original 4:3 aspect ratio if the user requests it
+    // KEEP_ASPECT_RATIO: the After Burner Climax cabinet's original 4:3
     if (gGrp == GROUP_ABC && getConfig()->keepAspectRatio)
         gWidth = gHeight * 4 / 3;
 

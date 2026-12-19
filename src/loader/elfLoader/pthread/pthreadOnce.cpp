@@ -31,7 +31,7 @@ int PthreadEmu::pthreadOnce(void* once_control, void (*init_routine)(void)) {
     LONG old = InterlockedCompareExchange(state, ONCE_STATE_RUNNING, ONCE_STATE_INIT);
 
     if (old == ONCE_STATE_INIT) {
-        // We won the race - run the initializer (the game's: Linux stack alignment with MSVC)
+        // The initializer is the game's: Linux stack alignment with MSVC
 #ifdef _MSC_VER
         elfCall0((const void *)init_routine);
 #else

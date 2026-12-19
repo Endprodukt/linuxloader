@@ -17,7 +17,7 @@
 // - the walls: a rattle on each hit, a scrape while the car slides along one (the game's own knock stays);
 // - the objects knocked over (signs, cones, bins, glass), which the game gives no force: a knock from their side.
 // Nothing is added in the air, nor at the landing: the flights stay the game's own.
-// Measured in the agent mode (1.25, 2026-12): the car's fields below.
+// The car's fields below are version 1.25's.
 
 #include "cruisnBlastFfb.h"
 
@@ -312,20 +312,20 @@ static void wheelJolts(const uint8_t *car, Uint64 now, Telemetry *t)
     game.points = true;
     if (!settled)
         return;
-    // The road's waves: the body pushed up or let down as a whole, above 0.002 a step (measured: half of the frames
-    // 0, one in ten above 0.0025 on the first track's smooth road)
+    // The road's waves: the body pushed up or let down as a whole, above 0.002 a step (on the first track's
+    // smooth road half of the frames give 0, one in ten more than 0.0025)
     if (bodyJolt > 0.002f && bodyJolt < 1.0f)
         t->heaveTotal += bodyJolt - 0.002f;
     else if (bodyJolt < -0.002f && bodyJolt > -1.0f)
         t->heaveTotal += bodyJolt + 0.002f;
-    // A drift's start makes the car hop (measured: 0.1 to 0.14 at single wheels): a third of it
+    // A drift's start makes the car hop (0.1 to 0.14 at single wheels): a third of it
     float hop = now - game.driftMs < 300 ? 0.35f : 1.0f;
     for (int w = 0; w < 4; w++)
     {
         float j = (jolt[w] - shared4) * hop;
         if (!(j > -2.0f && j < 2.0f))
             continue;
-        // Below 0.015 the road's own small movements (measured: about 0.015 on London's smooth asphalt)
+        // Below 0.015 the road's own small movements (about 0.015 on London's smooth asphalt)
         float impulse = j > 0.015f ? j - 0.015f : (j < -0.015f ? (j + 0.015f) * 0.4f : 0.0f);
         if (impulse == 0.0f)
             continue;
@@ -367,7 +367,7 @@ void cruisnBlastFfbSample(bool inRace)
         t.steer = SDL_clamp(*(const float *)(car + CAR_STEER), -1.0f, 1.0f);
         // The drift (pumping the gas in a turn, RTCar::PedalCheck): the body turned into the turn, as
         // RTCar::GetDriftRot turns it. The car's path itself follows the steering (the arcade's grip): no slide of its
-        // own to feel (measured: its body lags the path at each turn-in, which would draw the wheel into the turn)
+        // own to feel (its body lags the path at each turn-in, which would draw the wheel into the turn)
         float rot = *(const float *)(car + CAR_DRIFT_ROT);
         float driftValue = SDL_clamp(*(const float *)(car + CAR_DRIFT), -1.0f, 1.0f);
         if (SDL_fabsf(driftValue - game.drift) > 0.02f) // a drift starting (pumping the gas): about 0.05 a frame

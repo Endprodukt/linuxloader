@@ -180,7 +180,7 @@ void *sharedDlopen(const char *filename, int flags)
         return (void *)-1; // RTLD_DEFAULT handle
 
     // Only a name with a slash is a path, as on Linux: a bare one (libCg.so) is a library looked up by name, which
-    // through the write folder became a missing file there and lost its Windows DLL
+    // through the write folder would become a missing file there and lose its Windows DLL
     char redirected[MAX_PATH];
     if (strchr(filename, '/') || strchr(filename, '\\'))
         filename = writeDirForRead(filename, redirected, sizeof(redirected));

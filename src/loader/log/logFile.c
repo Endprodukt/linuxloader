@@ -198,7 +198,7 @@ bool logFileStart(const char *writeRoot)
     WriteFile(fileHandle, "\r\n", 2, &written, NULL);
 
     // A handle of the copy's own: _dup2 below closes the one the standard output had, and Windows gives its number to
-    // the next handle made, the pipe's (the copy then wrote into what it reads, without end)
+    // the next handle made, the pipe's (the copy would then write into what it reads, without end)
     output = NULL;
     HANDLE standard = GetStdHandle(STD_OUTPUT_HANDLE);
     if (standard && standard != INVALID_HANDLE_VALUE &&

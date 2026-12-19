@@ -235,9 +235,6 @@ size_t MemoryManager::customStrxfrm(char *dest, const char *src, size_t n)
     return strxfrm(dest, src, n);
 }
 
-// Zeroed, like the memory a Linux process gets fresh from the system: games read fields they have not set yet. Dead
-// Heat's clTestMode reads its clock offsets while it is constructed: a year near 50000, and a Boost exception at
-// startup, in more than half of the MSVC runs.
 // What the game holds through these functions, in bytes (logAddressSpace)
 static volatile LONG64 liveBytes = 0;
 
@@ -253,7 +250,7 @@ static void liveRemove(void *ptr)
         InterlockedExchangeAdd64(&liveBytes, -(LONG64)_aligned_msize(ptr, 16, 0));
 }
 
-// An allocation that fails, or of more than 256 MB: said once in a while, with who asked (a size read wrong)
+// An allocation that fails, or of 256 MB or more (a size read wrong): the first 20 in the log, with who asked
 static void allocationNote(const char *what, size_t size, const void *ptr, const void *caller)
 {
     static volatile long notes = 0;
@@ -386,6 +383,9 @@ void MemoryManager::logAddressSpace(void)
                  biggest[i].type == MEM_IMAGE ? "image" : biggest[i].type == MEM_MAPPED ? "mapped" : "private");
 }
 
+// Zeroed, like the memory a Linux process gets fresh from the system: games read fields they have not set yet. Dead
+// Heat's clTestMode reads its clock offsets while it is constructed: anything else there gives a year near 50000, and a
+// Boost exception at startup.
 void *MemoryManager::customMalloc(size_t size)
 {
     void *ptr = _aligned_malloc(size, 16);

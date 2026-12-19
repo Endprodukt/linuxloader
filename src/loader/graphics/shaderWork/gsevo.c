@@ -111,9 +111,6 @@ int gsevoSetCount1 = sizeof(gsevoSet1) / sizeof(SearchReplace);
  * the flickering green speckle over characters, props and foliage, and the stray screen
  * crossing slivers that come with it. Dropping the write lets the rasteriser's own depth
  * stand, which is what the instruction was trying to reproduce anyway.
- *
- *   Verified by per-draw capture: the draw that contributed the most speckle went from +226 to
- * not registering at all, and the scene FBO came back pixel clean.
  */
 SearchReplace gsevoIntelFs[] = {{"MOV\t\toDepth.z,\tiPos.z;", "# depth passthrough dropped, see gsevoIntelFs"}};
 

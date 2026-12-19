@@ -65,7 +65,7 @@ SearchReplace vf5FsMesa[] = {
     {"DP2 ds.w, ds, ds;", "MUL _tmp0.x, ds.x, ds.x;MUL _tmp0.y, ds.y, ds.y;ADD ds.w, _tmp0.x, _tmp0.y;"},
     {"DP2 du.w, du, du;", "MUL _tmp1.x, du.x, du.x;MUL _tmp1.y, du.y, du.y;ADD du.w, _tmp1.x, _tmp1.y;"},
     // Second texture layer blend: SUBC sets _tmp2.xyz = mode - {0, 1, 2} and only the (EQ) line matching the mode
-    // runs. Stripping the conditions ran all three, adding the layer on top and washing Ruins' scenery to white.
+    // runs. Stripping the conditions alone would run all three and wash Ruins' scenery to white (the layer added on top).
     // CMP keeps the result only where |_tmp2| is zero. _tmp1 is free here in every shader that uses this.
     {"LRP tex_col.xyz (EQ.x), _tmp0.w, _tmp0, tex_col;",
      "LRP _tmp1.xyz, _tmp0.w, _tmp0, tex_col;ABS _tmp1.w, _tmp2.x;CMP tex_col.xyz, -_tmp1.w, tex_col, _tmp1;"},
@@ -87,7 +87,7 @@ SearchReplace vf5FsMesa[] = {
      "ADD _tmp1.xyz, _tmp0, col0;ABS _tmp1.w, _tmp2.z;CMP col0.xyz, -_tmp1.w, col0, _tmp1;"},
     // Ruins sand: settle only where SUBC left sand.x positive. sand.z is spent after the DP4 above it.
     {"MUL sand.w (GT.x), sand.y, p.w;", "MUL sand.z, sand.y, p.w;CMP sand.w, -sand.x, sand.z, sand.w;"},
-    // Post flare: MOVC col.w, exposure.z gates the add, so the glow layer was always added. No temp is free in
+    // Post flare: MOVC col.w, exposure.z gates the add: without it the glow layer is always added. No temp is free in
     // every variant, so it declares its own - ARBfp allows declarations between instructions.
     {"ADD sum.xyz (GT.w), sum, col;", "TEMP _flare;ADD _flare.xyz, sum, col;CMP sum.xyz, -col.w, _flare, sum;"},
     // Height fog density, moved here from the vertex program (see "TEX _tmp1, _tmp0, texture[14]" there). Rebuild
@@ -172,16 +172,16 @@ SearchReplace vf5VsMesa[] = {
 
     // Height fog reads its density map here, which vertex programs cannot do on Mesa. Pass a density of 1 so the
     // fog coordinate carries only the height factor; the fragment rules for p_height_fog_color multiply in the
-    // density per pixel. It used to be 0, which turned height fog off entirely.
+    // density per pixel. A density of 0 would turn height fog off entirely.
     {"TEX _tmp1, _tmp0, texture[14], 2D;", "MOV _tmp1, 1;"}, // fog
     //{"TEX displace, tmp, texture[14], 2D;", "MOV displace, { 0.0, 0.0, 0.0, 0.0};"}, // snow
     {"TEX displace, tmp, texture[14], 2D;", "MOV tmp, a_position;FRC displace.x, tmp.x;FRC displace.y, tmp.z;MUL "
                                             "displace, displace, {0.15, 0.15, 0.15, 0};"}, // snow
     {"TEX displace, a_tex0, texture[14], 2D;", "MOV displace, { 0.0, 0.0, 0.0, 0.0};"},    // water
     {"TEX tmp, { 0.0, 0.0 }, texture[3], 2D;", "MOV tmp, { 0.4, 0.4, 0.4, 0.4};"},         // tone X
-    // Skinning: index 255 marks an unused bone and the BRA (EQ) that skipped it is stripped below, so the bone ran
-    // anyway and read _mtxpal[255], past the 193-entry palette - undefined, zero on Intel, garbage on AMD. Weights
-    // go through _tmp1 with unused bones zeroed, and each index is clamped to the last valid matrix (190).
+    // Skinning: index 255 marks an unused bone and the BRA (EQ) that skips it is stripped above, so the bone runs
+    // anyway and reads _mtxpal[255], past the 193-entry palette - undefined, zero on Intel, garbage on AMD. Weights
+    // go through _tmp1 with unused bones zeroed; the index of bones 2 to 4 is clamped to the last valid matrix (190).
     {"SUBC _tmp1, _a_mtxidx, 255;", "SLT _tmp1, _a_mtxidx, 254.5;MUL _tmp1, _tmp1, _a_weight;"},
     {", _a_weight.", ", _tmp1."},
     // MOVC tmp, a_tex0 set these: GT.x is a_tex0.x > 0, EQ.y is a_tex0.y == 0. No CMP in vertex programs, so

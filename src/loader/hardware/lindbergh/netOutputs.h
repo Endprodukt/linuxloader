@@ -40,15 +40,16 @@ void netOutputsSetGpoBit(int output, int action);
 void netOutputsDrive(const uint8_t *bytes, size_t count);
 // A Sega servo board's 4-byte frame (84 torque, 85 sine...), made by the loader or written by the game to that board:
 // sent as netOutputsDrive sends it, and its torque and sine kept, so that the game's end sets them to none before
-// "mame_stop" (a Lindbergh drive board's own bytes, of another protocol, are left as they are)
+// "mame_stop" (nothing is sent at the end for the bytes given to netOutputsDrive alone)
 void netOutputsServo(const uint8_t frame[4]);
 
-// For the settings' list: whether the server runs, an output byte's last value and the last drive board byte, -1 if
-// the game gave none yet (kept while the server does not run)
+// For the settings' list: whether the server runs
 bool netOutputsRunning(void);
 // Every known output as a client gets it on connecting, "name = value\r" lines after "mame_start = GAME\r", kept
 // whether the server runs or not; the length written (0 before the game's start)
 size_t netOutputsState(char *buf, size_t size);
+// For the settings' list: an output byte's last value, the last drive board byte, -1 if the game gave none yet (kept
+// while the server does not run)
 int netOutputsGpo(int byteIndex);
 int netOutputsLastDrive(void);
 
