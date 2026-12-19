@@ -259,6 +259,7 @@ static void installControls(void)
 // --- the force feedback: Wheel_Set's force as the servo board's torque
 
 #define CB_WHEEL_MENU_FORCE 0x08babbac // float: the centring the menus ask for
+#define CB_WHEEL_TIMER 0x08babbb8      // float: the frames left of the force asked for (UpdateWheel)
 #define CB_WHEEL_IN_RACE 0x08babbc0    // int32: 1 in a race
 #define CB_WHEEL_EFFECTS 0x09c28504    // byte: the wheel effects on, which the game only clears
 
@@ -287,8 +288,9 @@ static int wheelSet(float force)
         *(volatile uint8_t *)(uintptr_t)CB_WHEEL_EFFECTS = (uint8_t)nowInRace;
         inRace = nowInRace;
         force = 0.0f;
+        *(volatile float *)(uintptr_t)CB_WHEEL_TIMER = 0.0f; // no crash's force left over in the menus
     }
-    else if (!inRace)
+    else if (!inRace && *(volatile float *)(uintptr_t)CB_WHEEL_TIMER <= 0.0f) // above 0: the operator's Wheel Test
         force = *(volatile float *)(uintptr_t)CB_WHEEL_MENU_FORCE * cruisnBlastFfbMenuScale();
     cruisnBlastFfbSample(inRace != 0); // the car read for FFB_PHYSICS
     lampsSend(); // once a frame, in the game's thread

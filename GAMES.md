@@ -662,9 +662,11 @@ whole Linux disk image: it reads absolute paths.
 |---|---|---|---|
 | Handlebar | `P1_Steer` | wheel axis | Leans and steers |
 | Throttle | `P1_Gas` | pedal | Accelerates; confirms in the menus |
-| Brake | `P1_Brake` | pedal | Brakes |
+| Brake | `P1_Brake` | pedal | Brakes; its contact closes past a quarter |
+| View | `ViewChange` | button | View; goes up in the test menu |
 | Start | `P1_Start` | button | Starts; goes down in the test menu |
-| Test menu | `P1_Service` (held about a second), `P1_Start`, `Left` | buttons | Opens it; down; up |
+| Volume up, volume down | `Up`, `Down` | buttons | Volume |
+| Test menu | `P1_Service` (held about a second), `P1_Start`, `ViewChange` or `Left` | buttons | Opens it; down; up |
 
 **Force feedback**: motor outputs: the handlebar's torque, back to the centre, and the shaker. In the wind zones the
 game adds gusts, always to the right (up to 75 %).
@@ -675,8 +677,8 @@ addresses. No `LINK = AUTO`.
 **Free play**: `switch.bin`, byte 48 (byte 52: the language, 0 English, 1 Spanish). Start held half a second goes down.
 
 **Lamps and outputs**: `LampStart` (`lamp8`), `LampView1` (`lamp13`), `LampBrake` (`lamp12`), `LampRing1` to `LampRing4`
-(`lamp7` to `lamp4`), `CoinMeter` (`lamp10`), read in the game; `lamp2` is the platform's security, `lamp15` the
-sound's mute.
+(`lamp7` to `lamp4`), `CoinMeter` (`lamp10`), read in the game; `lamp15` is the sound's mute. The
+platform's security (`lamp2`) is not sent.
 
 **Known limits**: the moving platform is not emulated. 48 to 57 frames per second on an Intel HD 4600.
 
@@ -759,7 +761,6 @@ quarter of the centring the game asks for.
 
 **Known limits**:
 
-- The operator's menu Wheel Test does not move the wheel.
 - 30 to 40 frames per second in a race on an Intel HD 4600.
 - The race's photo shows a test pattern: the camera is not emulated.
 - In 21:9 the menus stay 16:9 and the attract movies are stretched.

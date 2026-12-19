@@ -294,7 +294,7 @@ static std::vector<GameLamp> gameLamps(const GameData *data)
     }
     if (data->crc32 == RING_RIDERS) // the interface board's outputs 0 to 2
     {
-        static const char *const output0[8] = {lamp, lamp, lamp, lamp, NULL, N_("Platform security"), NULL, NULL};
+        static const char *const output0[8] = {lamp, lamp, lamp, lamp, NULL, NULL, NULL, NULL};
         static const char *const output1[8] = {mute, NULL, lamp, lamp, NULL, meter, NULL, lamp};
         for (int output = 0; output < 3; output++)
             gaelcoByte(lamps, output, formatText(tr("interface board output %d"), output),

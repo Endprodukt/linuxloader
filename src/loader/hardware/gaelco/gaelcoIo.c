@@ -53,8 +53,9 @@ static void logCommand(int command, const int *params)
 }
 
 // The registers from the loader's JVS state (controls.ini, the agent). Switches active low, but the emergency button.
-// Seen in Ring Riders: register 0 bit 1 Service (its test menu), bit 2 the volume, bit 5 Start (down in the test menu),
-// register 1 bit 0 up in the test menu. The test switch is on port 0x41, the coins are counters (commands 6 and 7)
+// Ring Riders' (UpdateControllersNew, test_io): register 0 bit 1 Service (its test menu), bits 2 and 3 the volume down
+// and up, bit 4 the brake lever's contact, bit 5 Start (down in the test menu); register 1 bit 0 the view (up in the test
+// menu, Left too). The test switch is on port 0x41, the coins are counters (commands 6 and 7)
 typedef struct
 {
     int player; // SYSTEM or PLAYER_1
@@ -62,9 +63,9 @@ typedef struct
 } SwitchSource;
 
 static const SwitchSource registerSwitches[2][8] = {
-    {{PLAYER_1, BUTTON_1}, {PLAYER_1, BUTTON_SERVICE}, {PLAYER_1, BUTTON_2}, {PLAYER_1, BUTTON_UP}, {PLAYER_1, BUTTON_5},
+    {{PLAYER_1, BUTTON_1}, {PLAYER_1, BUTTON_SERVICE}, {PLAYER_1, BUTTON_DOWN}, {PLAYER_1, BUTTON_UP}, {PLAYER_1, BUTTON_5},
      {PLAYER_1, BUTTON_START}, {-1, 0}, {PLAYER_1, BUTTON_DOWN}},
-    {{PLAYER_1, BUTTON_LEFT}, {PLAYER_1, BUTTON_RIGHT}, {PLAYER_1, BUTTON_3}, {PLAYER_1, BUTTON_4}, {PLAYER_1, BUTTON_6},
+    {{PLAYER_1, BUTTON_2 | BUTTON_LEFT}, {PLAYER_1, BUTTON_RIGHT}, {PLAYER_1, BUTTON_3}, {PLAYER_1, BUTTON_4}, {PLAYER_1, BUTTON_6},
      {PLAYER_1, BUTTON_7}, {PLAYER_1, BUTTON_8}, {PLAYER_1, BUTTON_9}},
 };
 #define EMERGENCY_BIT 6 // register 0, active high (Ring Riders' "BOTON DE EMERGENCIA APRETADO" when set)
@@ -99,7 +100,7 @@ static const SwitchSource tokyoCopSwitches[2][8] = {
     {{-1, 0}, {-1, 0}, {-1, 0}, {-1, 0}, {-1, 0}, {PLAYER_1, BUTTON_START}, {-1, 0}, {-1, 0}},
     {{PLAYER_1, BUTTON_2}, {PLAYER_1, BUTTON_1}, {-1, 0}, {-1, 0}, {-1, 0}, {-1, 0}, {-1, 0}, {-1, 0}},
 };
-#define TOKYO_COP_BRAKE_BIT 4 // port 0x40, from the brake's analogue channel past a quarter
+#define BRAKE_BIT 4 // Tokyo Cop's port 0x40, Ring Riders' register 0: from the brake's analogue channel past a quarter
 
 static int readSwitchesValue(int index)
 {
@@ -115,11 +116,11 @@ static int readSwitchesValue(int index)
     }
     if (index == 0)
         value &= ~(1 << EMERGENCY_BIT); // the emergency button, active high: released
-    if (gId == TOKYO_COP && index == 0)
+    if ((gId == TOKYO_COP || gId == RING_RIDERS) && index == 0)
     {
         int bits = io->capabilities.analogueInBits ? io->capabilities.analogueInBits : 10;
         if (io->state.analogueChannel[ANALOGUE_3] > (1 << bits) / 4)
-            value &= ~(1 << TOKYO_COP_BRAKE_BIT);
+            value &= ~(1 << BRAKE_BIT);
     }
     return value;
 }
@@ -222,13 +223,15 @@ static int readRegister(int index)
 // (setVibrador). They become the Sega servo board's frames of the loader's FFB model (forceFeedback.c), as Dead Heat's
 // Kickback board's (hardware/namco/deadHeatIo.c). Outputs 0 to 3 are bytes of bits (G3Dintf_ports::setOutBits80000,
 // 80001 and 80002): the network outputs' RawLamps to RawLamps3. Seen in Ring Riders: on output 0 the cabinet's lamps
-// on bits 0 to 3, the platform's security on bit 5; on output 1 the cabinet's lamps on bits 7, 2 and 3, the coin
+// on bits 0 to 3, the platform's security on bit 5 (not sent: no lamp, and the game drops it for some microseconds at
+// each read of the emergency button, getButtonStop); on output 1 the cabinet's lamps on bits 7, 2 and 3, the coin
 // meter's pulses on bit 5, the sound's mute on bit 0. In Championship Tuning Race (IOFrontal): on output 0 the coin
 // meter on bit 0, the lamps (procesaBombillas) on bits 1 and 2, the sound's mute on bit 3
 #define OUTPUT_LAMP_BYTES 4
 #define OUTPUT_MOTOR_A 4
 #define OUTPUT_MOTOR_B 5
 #define OUTPUT_VIBRATOR 6
+#define RING_RIDERS_SECURITY 0x20 // output 0
 
 static int outputs[16];
 
@@ -318,7 +321,10 @@ static int gaelcoIntfCommand(int command, int *params)
         if (params[0] >= OUTPUT_MOTOR_A && params[0] <= OUTPUT_VIBRATOR)
             feedbackUpdate();
         if (params[0] < OUTPUT_LAMP_BYTES)
-            netOutputsSetGpo(params[0], (uint8_t)params[1]);
+        {
+            bool security = gId == RING_RIDERS && params[0] == 0;
+            netOutputsSetGpo(params[0], (uint8_t)(security ? params[1] & ~RING_RIDERS_SECURITY : params[1]));
+        }
         return 0;
     }
     if (command == COMMAND_COIN_COUNTER_1 || command == COMMAND_COIN_COUNTER_2)

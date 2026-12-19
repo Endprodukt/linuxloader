@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Lindbergh Loader\n"
 "Report-Msgid-Bugs-To: https://github.com/njz3/linuxloader/issues\n"
-"POT-Creation-Date: 2026-12-11 13:41+0100\n"
+"POT-Creation-Date: 2026-12-19 10:16+0100\n"
 "PO-Revision-Date: 2026-10-28 15:00+0100\n"
 "Last-Translator: njz3\n"
 "Language-Team: French\n"
@@ -18,7 +18,8 @@ msgstr ""
 #: src/loader/gui/guiCommon.cpp
 msgid ""
 "Games whose render size is patched:\n"
-"  OutRun 2 SP SDX: any size above 800x480 (640x480 is the Chihiro mode), wider than 16:9 with the aspect ratio 21:9\n"
+"  OutRun 2 SP SDX: any size above 800x480 (640x480 is the Chihiro mode), "
+"wider than 16:9 with the aspect ratio 21:9\n"
 "  Sega Race TV: any size, with black bars of its own beyond 4:3\n"
 "  R-Tuned: any size\n"
 "  Initial D 4: any size (the service menu stays at 1360x768)\n"
@@ -83,6 +84,10 @@ msgid "Internal resolution"
 msgstr "Résolution interne"
 
 #: src/loader/gui/guiCommon.cpp
+msgid "Wider than 16:9: not tested with this game yet."
+msgstr "Plus large que 16:9 : pas encore testé avec ce jeu."
+
+#: src/loader/gui/guiCommon.cpp
 msgid ""
 "The size the game computes and draws its frame at, when it can be patched "
 "to; then fitted to the aspect ratio and shown by the display mode. Takes "
@@ -95,14 +100,6 @@ msgstr ""
 #: src/loader/gui/guiCommon.cpp
 msgid "Hover the list for the games it works with."
 msgstr "Survolez la liste pour voir les jeux concernés."
-
-#: src/loader/gui/guiCommon.cpp
-msgid "Wider than 16:9: not tested with this game yet."
-msgstr "Plus large que 16:9 : pas encore testé avec ce jeu."
-
-#: src/loader/gui/guiCommon.cpp
-msgid "Not tested with this game yet."
-msgstr "Pas encore testé avec ce jeu."
 
 #: src/loader/gui/guiCommon.cpp
 msgid "Original"
@@ -135,6 +132,21 @@ msgstr "16:9, recadré"
 #: src/loader/gui/guiCommon.cpp
 msgid "Aspect ratio"
 msgstr "Rapport d'aspect"
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Not tested with this game yet."
+msgstr "Pas encore testé avec ce jeu."
+
+#: src/loader/gui/guiCommon.cpp
+msgid ""
+"Cruis'n Blast, with an internal resolution wider than 16:9 (2560 x 1080, "
+"3440 x 1440...): more shown on the sides, the HUD at the edges. Otherwise as "
+"Original, the internal resolution made 16:9. Takes effect at the next start."
+msgstr ""
+"Cruis'n Blast, avec une résolution interne plus large que 16:9 (2560 x 1080, "
+"3440 x 1440...) : plus d'image sur les côtés, le HUD aux bords. Sinon comme "
+"Original, la résolution interne ramenée à 16:9. Prend effet au prochain "
+"démarrage."
 
 #: src/loader/gui/guiCommon.cpp
 msgid "Crop position"
@@ -258,8 +270,13 @@ msgid "Vertical sync"
 msgstr "Synchronisation verticale"
 
 #: src/loader/gui/guiCommon.cpp
-msgid "Removes tearing. Keep the target frame rate at the screen's rate (60 Hz); on a faster screen turn the limit off, or the game may run slow."
-msgstr "Supprime le déchirement de l'image. Gardez la fréquence cible à celle de l'écran (60 Hz) ; sur un écran plus rapide, désactivez la limite, sinon le jeu peut ralentir."
+msgid ""
+"Removes tearing. Keep the target frame rate at the screen's rate (60 Hz); on "
+"a faster screen turn the limit off, or the game may run slow."
+msgstr ""
+"Supprime le déchirement de l'image. Gardez la fréquence cible à celle de "
+"l'écran (60 Hz) ; sur un écran plus rapide, désactivez la limite, sinon le "
+"jeu peut ralentir."
 
 #: src/loader/gui/guiCommon.cpp
 msgid "Show the frame rate (F12)"
@@ -306,21 +323,6 @@ msgstr ""
 "Windows : les sorties comme les envoie la version Windows de MAME, pour les "
 "outils plus anciens qui ne lisent que celles-ci (MAMEHooker...). Version "
 "Windows uniquement. L'un ou l'autre, pas les deux."
-
-#: src/loader/gui/guiCommon.cpp
-#, c-format
-msgid "[Outputs] OUTPUTS_MODE = %s, saved to %s"
-msgstr "[Outputs] OUTPUTS_MODE = %s, enregistré dans %s"
-
-#: src/loader/gui/guiCommon.cpp
-#, c-format
-msgid "Windows outputs on: window MAMEOutput, %d tool(s) registered."
-msgstr "Sorties Windows actives : fenêtre MAMEOutput, %d outil(s) inscrit(s)."
-
-#: src/loader/gui/guiCommon.cpp
-msgid "Windows outputs off: the MAMEOutput window could not be made."
-msgstr ""
-"Sorties Windows inactives : la fenêtre MAMEOutput n'a pas pu être créée."
 
 #: src/loader/gui/guiCommon.cpp
 msgid "TCP port"
@@ -408,7 +410,7 @@ msgstr ""
 "Page des contrôles organisée comme celle de Flycast, l'émulateur Dreamcast, "
 "Naomi et Atomiswave :"
 
-#: src/loader/gui/guiCommon.cpp src/loader/gui/picker.cpp
+#: src/loader/gui/guiCommon.cpp
 msgid "Save"
 msgstr "Sauvegarder"
 
@@ -417,7 +419,7 @@ msgstr "Sauvegarder"
 msgid "Saved to %s and controls.ini"
 msgstr "Sauvegardé dans %s et controls.ini"
 
-#: src/loader/gui/guiCommon.cpp src/loader/gui/picker.cpp
+#: src/loader/gui/guiCommon.cpp
 #, c-format
 msgid "Saved to %s"
 msgstr "Sauvegardé dans %s"
@@ -431,8 +433,11 @@ msgstr "Sauvegarder pour ce jeu"
 msgid "Saved to %s (this game only)"
 msgstr "Sauvegardé dans %s (ce jeu seulement)"
 
+#: src/loader/gui/guiCommon.cpp
+msgid "Nothing is saved: the write folder cannot be written."
+msgstr "Rien n'est sauvegardé : le dossier d'écriture ne peut pas être écrit."
+
 #: src/loader/gui/guiCommon.cpp src/loader/gui/guiControls.cpp
-#: src/loader/gui/picker.cpp
 msgid "Close"
 msgstr "Fermer"
 
@@ -440,6 +445,21 @@ msgstr "Fermer"
 #, c-format
 msgid "[Outputs] OUTPUTS_NETWORK = %s, saved to %s"
 msgstr "[Outputs] OUTPUTS_NETWORK = %s, enregistré dans %s"
+
+#: src/loader/gui/guiCommon.cpp
+#, c-format
+msgid "[Outputs] OUTPUTS_MODE = %s, saved to %s"
+msgstr "[Outputs] OUTPUTS_MODE = %s, enregistré dans %s"
+
+#: src/loader/gui/guiCommon.cpp
+#, c-format
+msgid "Windows outputs on: window MAMEOutput, %d tool(s) registered."
+msgstr "Sorties Windows actives : fenêtre MAMEOutput, %d outil(s) inscrit(s)."
+
+#: src/loader/gui/guiCommon.cpp
+msgid "Windows outputs off: the MAMEOutput window could not be made."
+msgstr ""
+"Sorties Windows inactives : la fenêtre MAMEOutput n'a pas pu être créée."
 
 #: src/loader/gui/guiCommon.cpp
 #, c-format
@@ -1135,14 +1155,6 @@ msgid "Kickback board lamp %d"
 msgstr "Lampe %d de la carte Kickback"
 
 #: src/loader/gui/guiGameOptions.cpp
-msgid "brightness, 0 to 255"
-msgstr "luminosité, de 0 à 255"
-
-#: src/loader/gui/guiGameOptions.cpp
-msgid "A cabinet lamp, named as the game's light test shows it"
-msgstr "Une lampe de la borne, nommée comme le test des lumières du jeu l'affiche"
-
-#: src/loader/gui/guiGameOptions.cpp
 msgid "Cabinet lamp"
 msgstr "Lampe de la cabine"
 
@@ -1166,10 +1178,6 @@ msgstr "Lampe du bouton de sirène"
 #, c-format
 msgid "port 0x%X"
 msgstr "port 0x%X"
-
-#: src/loader/gui/guiGameOptions.cpp
-msgid "Platform security"
-msgstr "Sécurité de la plateforme"
 
 #: src/loader/gui/guiGameOptions.cpp
 #, c-format
@@ -1232,6 +1240,15 @@ msgstr "%s, sous le nom de Supermodel (BackForceFeeder)"
 #, c-format
 msgid "%s, by its name"
 msgstr "%s, sous son nom"
+
+#: src/loader/gui/guiGameOptions.cpp
+msgid "brightness, 0 to 255"
+msgstr "luminosité, de 0 à 255"
+
+#: src/loader/gui/guiGameOptions.cpp
+msgid "A cabinet lamp, named as the game's light test shows it"
+msgstr ""
+"Une lampe de la borne, nommée comme le test des lumières du jeu l'affiche"
 
 #: src/loader/gui/guiGameOptions.cpp
 msgid "byte, 0 to 255, one line each"
@@ -1303,12 +1320,29 @@ msgid "Partially working"
 msgstr "Fonctionne en partie"
 
 #: src/loader/gui/picker.cpp
+#, c-format
+msgid "Launch file created: %s"
+msgstr "Fichier de lancement créé : %s"
+
+#: src/loader/gui/picker.cpp
 msgid "Select a game"
 msgstr "Choisissez un jeu"
 
 #: src/loader/gui/picker.cpp
-msgid "Enter: launch   O: game options   Right click: menu   Tab: settings   F9: quit"
-msgstr "Entrée : lancer   O : options du jeu   Clic droit : menu   Tab : paramètres   F9 : quitter"
+msgid ""
+"Enter: launch   O: game options   Right click: menu   Tab: settings   F9: "
+"quit"
+msgstr ""
+"Entrée : lancer   O : options du jeu   Clic droit : menu   Tab : "
+"paramètres   F9 : quitter"
+
+#: src/loader/gui/picker.cpp
+#, c-format
+msgid ""
+"No game was found in %s. Set the games folder in Settings (Tab) > Picker."
+msgstr ""
+"Aucun jeu trouvé dans %s. Réglez le dossier des jeux dans Paramètres (Tab) > "
+"Catalogue."
 
 #: src/loader/gui/picker.cpp
 msgid "Create launch file"
@@ -1319,28 +1353,12 @@ msgid "Launch game"
 msgstr "Lancer le jeu"
 
 #: src/loader/gui/picker.cpp
-msgid "Launch file created: %s"
-msgstr "Fichier de lancement créé : %s"
-
-#: src/loader/gui/picker.cpp
 msgid "Open game folder"
 msgstr "Ouvrir le dossier du jeu"
 
 #: src/loader/gui/picker.cpp
 msgid "Open game ini"
 msgstr "Ouvrir l'ini du jeu"
-
-#: src/loader/gui/guiCommon.cpp
-msgid "Nothing is saved: the write folder cannot be written."
-msgstr "Rien n'est sauvegardé : le dossier d'écriture ne peut pas être écrit."
-
-#: src/loader/gui/picker.cpp
-#, c-format
-msgid ""
-"No game was found in %s. Set the games folder in Settings (Tab) > Picker."
-msgstr ""
-"Aucun jeu trouvé dans %s. Réglez le dossier des jeux dans Paramètres (Tab) > "
-"Catalogue."
 
 #: src/loader/gui/picker.cpp
 msgid "Unknown version of the game"
@@ -1427,10 +1445,6 @@ msgstr ""
 "[Cards] CARDFILE_01 (la touche carte l'insère), et le démarrage attend la "
 "liaison entre bornes (environ 5 minutes)."
 
-#: src/loader/gui/guiCommon.cpp
-msgid "Cruis'n Blast, with an internal resolution wider than 16:9 (2560 x 1080, 3440 x 1440...): more shown on the sides, the HUD at the edges. Otherwise as Original, the internal resolution made 16:9. Takes effect at the next start."
-msgstr "Cruis'n Blast, avec une résolution interne plus large que 16:9 (2560 x 1080, 3440 x 1440...) : plus d'image sur les côtés, le HUD aux bords. Sinon comme Original, la résolution interne ramenée à 16:9. Prend effet au prochain démarrage."
-
 #: src/loader/config/gameOptions.c
 msgid "Stereoscopic 3D"
 msgstr "Relief 3D"
@@ -1478,6 +1492,7 @@ msgid "Sound: music"
 msgstr "Son : musique"
 
 #: src/loader/config/gameOptions.c
+#, no-c-format
 msgid ""
 "The music's volume, in % of the game's own. No sound goes above the full "
 "scale: a raise stops there."
@@ -1490,19 +1505,21 @@ msgid "Sound: effects"
 msgstr "Son : effets"
 
 #: src/loader/config/gameOptions.c
+#, no-c-format
 msgid ""
 "The other effects' volume (the menus, the race's sounds that are not the "
 "cars'), in % of the game's own. Up to about 140 % before the full scale."
 msgstr ""
 "Le volume des autres effets (les menus, les sons de la course qui ne sont "
-"pas ceux des voitures), en % de celui du jeu. Jusqu'à environ 140 % avant "
-"la pleine échelle."
+"pas ceux des voitures), en % de celui du jeu. Jusqu'à environ 140 % avant la "
+"pleine échelle."
 
 #: src/loader/config/gameOptions.c
 msgid "Sound: voices"
 msgstr "Son : voix"
 
 #: src/loader/config/gameOptions.c
+#, no-c-format
 msgid ""
 "The voices' volume (the girl, the announcer), in % of the game's own, which "
 "plays them as quietly as the effects. 140 %: the full scale, the most they "
@@ -1517,6 +1534,7 @@ msgid "Sound: cars"
 msgstr "Son : voitures"
 
 #: src/loader/config/gameOptions.c
+#, no-c-format
 msgid ""
 "The cars' volume (the engines, the tyres, the road), in % of the game's own. "
 "No sound goes above the full scale."
@@ -1535,18 +1553,18 @@ msgid ""
 "of a drift, the kerbs and the grass, the engine, the gear changes, the "
 "impacts from their side, and the menus. Works with every cabinet type; the "
 "drive board's own forces and its start-up movements are left out while it is "
-"on, and on at the game's start, the drive board's start-up (the black screen) "
-"is skipped. Unticked: the drive board's force feedback."
+"on, and on at the game's start, the drive board's start-up (the black "
+"screen) is skipped. Unticked: the drive board's force feedback."
 msgstr ""
-"Le retour de force propre au chargeur, calculé à partir de la voiture "
-"elle-même au lieu de la carte de direction : la traction des pneus qui croît "
-"avec la vitesse, le contre-braquage d'une dérive, les vibreurs et l'herbe, "
-"le moteur, les changements de rapport, les chocs selon leur côté, et les "
-"menus. Fonctionne avec tous les types de borne ; les forces propres de la "
-"carte de direction et ses mouvements de démarrage sont ignorés tant qu'il "
-"est actif, et s'il l'est au lancement du jeu, le démarrage de la carte de "
-"direction (l'écran noir) est sauté. Décoché : le retour de force de la carte "
-"de direction."
+"Le retour de force propre au chargeur, calculé à partir de la voiture elle-"
+"même au lieu de la carte de direction : la traction des pneus qui croît avec "
+"la vitesse, le contre-braquage d'une dérive, les vibreurs et l'herbe, le "
+"moteur, les changements de rapport, les chocs selon leur côté, et les menus. "
+"Fonctionne avec tous les types de borne ; les forces propres de la carte de "
+"direction et ses mouvements de démarrage sont ignorés tant qu'il est actif, "
+"et s'il l'est au lancement du jeu, le démarrage de la carte de direction "
+"(l'écran noir) est sauté. Décoché : le retour de force de la carte de "
+"direction."
 
 #: src/loader/config/gameOptions.c
 msgid "Physics: steering weight"
@@ -1726,8 +1744,8 @@ msgstr ""
 "La force de ce jeu, en pourcentage, en plus de l'intensité du retour de "
 "force. 0 (Auto) : le gain que le jeu demande à sa carte servo est compensé, "
 "comme le moteur puissant d'une vraie borne le rendrait : un jeu qui demande "
-"50 % reçoit 200 % (OutRun 2, Hummer), un jeu qui demande tout son gain, 100 %. "
-"Le plafond de force du jeu s'applique toujours."
+"50 % reçoit 200 % (OutRun 2, Hummer), un jeu qui demande tout son gain, 100 "
+"%. Le plafond de force du jeu s'applique toujours."
 
 #: src/loader/config/gameOptions.c
 msgid "Fix the flickering"
@@ -1789,10 +1807,10 @@ msgstr ""
 "Émulé : la touche de carte et les fichiers de cartes, comme avant. Les "
 "autres : une vraie carte (Aime, Banapass, FeliCa) posée sur un vrai lecteur "
 "du PC choisit la carte de ce joueur (un fichier propre à chaque code "
-"d'accès, ou celle d'ArcServer si [Cards] ARCSERVER est défini) et "
-"l'insère ; retirée du lecteur, elle est éjectée. PC/SC : ACR122U, Sony "
-"RC-S300/RC-S380 ; PN532 et Sega : leur port série dans "
-"CARD_READER_DEVICE ; AIC Pico : trouvé tout seul."
+"d'accès, ou celle d'ArcServer si [Cards] ARCSERVER est défini) et l'insère ; "
+"retirée du lecteur, elle est éjectée. PC/SC : ACR122U, Sony RC-S300/RC-"
+"S380 ; PN532 et Sega : leur port série dans CARD_READER_DEVICE ; AIC Pico : "
+"trouvé tout seul."
 
 #: src/loader/config/gameOptions.c
 msgid "Render with the Mesa patches"
