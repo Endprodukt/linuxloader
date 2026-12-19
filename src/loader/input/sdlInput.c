@@ -209,7 +209,7 @@ const struct
 
 const int NUM_ACTION_NAMES = sizeof(gActionNameMap) / sizeof(gActionNameMap[0]);
 
-// An action's name in controls.ini, for the journal
+// An action's name in controls.ini, for the log
 static const char *actionName(LogicalAction action)
 {
     for (int i = 0; i < NUM_ACTION_NAMES; i++)
@@ -786,7 +786,7 @@ void initActionProperties()
     gActionProperties[PLAYER_1][LA_Flying_X].isCentering = true;
     gActionProperties[PLAYER_1][LA_Flying_Y].isCentering = true;
     gActionProperties[PLAYER_1][LA_Throttle].isCentering = true;
-    // Namco's cabinets have a test switch that stays on: the test menu lasts while it is on
+    // Namco's cabinets have a test switch that stays on: the test menu lasts while it is on.
     // Maximum Tune 3's and 3DX+'s Test is a button, their menu's Enter
     if (gGrp == GROUP_DEAD_HEAT && gId != WANGAN_MIDNIGHT_MT3 && gId != WANGAN_MIDNIGHT_MT3DX)
         gActionProperties[SYSTEM][LA_Test].isToggle = true;
@@ -1024,10 +1024,12 @@ void addBinding(ControlBinding binding)
     }
 }
 
+JVSPlayer fixPlayerForAction(LogicalAction action, int player);
+
 /**
  * @brief Adds an array of default bindings. Their combinations (ExitGame: JOY0_BUTTON_11 + JOY0_BUTTON_10...) number
  * their groups locally; each gets a group of its own here, as parseAndApplyBindings does for controls.ini. Without
- * it the group stayed empty, its action LA_Test for SYSTEM, and releasing one of its inputs pressed Test.
+ * it the group would stay empty, its action LA_Test for SYSTEM, and releasing one of its inputs would press Test.
  */
 static void addDefaultBindings(const ControlBinding *bindings, size_t count)
 {
@@ -1038,6 +1040,9 @@ static void addDefaultBindings(const ControlBinding *bindings, size_t count)
     for (size_t i = 0; i < count; i++)
     {
         ControlBinding binding = bindings[i];
+        // The tables give player 2's buttons, the Lindbergh games'; the player depends on the game, as with a controls.ini
+        if (binding.action == LA_Boost || binding.action == LA_GearUp || binding.action == LA_GearDown)
+            binding.player = fixPlayerForAction(binding.action, PLAYER_1);
         if (binding.comboGroupId >= 0 && binding.comboGroupId < MAX_COMBINATION_GROUPS)
         {
             int *group = &groups[binding.comboGroupId];
@@ -1449,8 +1454,8 @@ static void parseAndApplyBindings(const char *value, JVSPlayer player, LogicalAc
     free(value_copy);
 }
 
-// The keypad's keys came after the controls.ini files already written: those without them get the numeric keypad's,
-// as a new file has them (controlIniGen.c)
+// A controls.ini without the keypad's keys (an older version's) gets the numeric keypad's, as a new file has them
+// (controlIniGen.c)
 static const char *const gKeypadDefaults[] = {"KEY_KP_0", "KEY_KP_1", "KEY_KP_2", "KEY_KP_3",        "KEY_KP_4",
                                               "KEY_KP_5", "KEY_KP_6", "KEY_KP_7", "KEY_KP_8",        "KEY_KP_9",
                                               "KEY_KP_MULTIPLY", "KEY_KP_ENTER, KEY_KP_PERIOD"};
@@ -2626,7 +2631,7 @@ void saveGuidsToIni()
     }
 
     // Into the controls.ini that was loaded. With none (the built-in bindings), nothing is written: a file holding
-    // only the GUIDs, in the game's folder, was then found by the settings' Controls page, without a binding to map.
+    // only the GUIDs, in the game's folder, would be the one the settings' Controls page reads, with no binding to map.
     if (!gLoadedControlsPath[0])
         return;
     // A write folder refused: controls.ini is the loader's own, only read

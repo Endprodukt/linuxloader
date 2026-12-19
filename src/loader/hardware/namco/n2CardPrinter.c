@@ -100,13 +100,15 @@ static SDL_Mutex *serverLock = NULL; // a switch of player (a real card) and an 
 // access code's on ArcServer
 static bool realReader = false;
 static char realCard[MAX_PATH_LENGTH];
+static bool realCardHeld = false;
+static bool realCardOver = false; // a card was awaited since with none held: the next player may be another one
 
-// The card the key offers: the real card's player's, the access code's, else CARDFILE_01
+// The card the key offers: the real card's player's while it is held, the access code's, else CARDFILE_01
 static const char *playerCard(void)
 {
-    if (realReader)
+    if (realReader && realCardHeld)
         return realCard;
-    return serverGame[0] ? serverCard : getConfig()->cardFile1;
+    return serverGame[0] && !realReader ? serverCard : getConfig()->cardFile1;
 }
 
 static int readWhole(const char *path, uint8_t *buffer, int size)
@@ -311,15 +313,16 @@ static bool cardLoad(const char *path)
     return found != 0;
 }
 
-// A new card's file: CARDFILE_01, else the first of its name numbered that is free
+// A new card's file: the player's, else CARDFILE_01 or the first of its name numbered that is free (with a real reader
+// too, for a player who held no card to it: the last one's card would be overwritten)
 static void newCardPath(void)
 {
-    if (realReader)
+    if (realReader && realCard[0] && (!realCardOver || !fileExists(realCard)))
     {
         snprintf(cardPath, sizeof(cardPath), "%s", realCard); // the real card's player's card
         return;
     }
-    if (serverGame[0])
+    if (serverGame[0] && !realReader)
     {
         snprintf(cardPath, sizeof(cardPath), "%s", serverCard); // the access code's card, made again
         return;
@@ -471,6 +474,8 @@ static void commandRead(void)
     }
     if (place != CARD_INSIDE)
     {
+        if (waitInsert && !realCardHeld)
+            realCardOver = true;
         // Waiting for the player's card: no card yet, the read still pending; the card inside: none to read
         answer(waitInsert ? '0' : '3', '0', NULL, 0);
         commandPending = waitInsert;
@@ -683,8 +688,16 @@ bool n2CardPrinterSelectPlayer(const char *code)
 // it in (one inside stays until the game ejects it)
 void n2CardPrinterRealCard(bool onReader)
 {
+    realCardHeld = onReader;
+    if (onReader)
+        realCardOver = false;
     if (onReader ? place == CARD_NONE : place == CARD_OFFERED)
         keyPressed();
+}
+
+bool n2CardPrinterCardInside(void)
+{
+    return place == CARD_INSIDE;
 }
 
 // clSerialN2's open, close, send and receive, found by their symbols (Maximum Tune 3 and 3DX+)

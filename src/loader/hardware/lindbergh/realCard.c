@@ -73,6 +73,20 @@ static int selectThread(void *unused)
     return 0;
 }
 
+// A card the game may still write: another player's picked now would take its place, and its data
+static bool cardInGame(void)
+{
+    switch (current)
+    {
+        case GAME_INITIAL_D:
+            return idCardInGame();
+        case GAME_MT3:
+            return n2CardPrinterCardInside();
+        default:
+            return false;
+    }
+}
+
 // The card in the game (true) or out of it, as the card key puts it
 static void insert(bool in)
 {
@@ -128,6 +142,17 @@ void realCardPoll(void)
         // Another card (or the same one held again): the one in the game taken out, this one's player picked
         if (inserted)
             insert(false);
+        static unsigned waitingSerial = 0;
+        if (cardInGame())
+        {
+            if (card.serial != waitingSerial)
+            {
+                waitingSerial = card.serial;
+                log_warn("nfc: a card held to the reader while the game has one in: picked once the game ejects it");
+                overlayShowMessage("A card is in the game: wait for its end", 3000, OVERLAY_BOTTOM_LEFT);
+            }
+            return;
+        }
         lastSerial = card.serial;
         nfcAccessDigits(&card, code);
         log_warn("nfc: card %s held to the reader: its player's card picked, then inserted", code);

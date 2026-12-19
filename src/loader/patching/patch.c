@@ -19,6 +19,7 @@
 
 #include "../mainShared.h"
 #include "../hardware/lindbergh/cardReader.h"
+#include "../hardware/lindbergh/idCardServer.h"
 #include "../config/config.h"
 #include "../hardware/lindbergh/securityBoard.h"
 #include "../hardware/namco/deadHeatIo.h"
@@ -47,12 +48,12 @@
 #include "../log/log.h"
 #include <time.h>
 
-// House of the Dead 4 has the TSC frequency (2,992,610,000 Hz) hard-coded
+// House of the Dead 4 has the TSC frequency (2,992,610,000 Hz) hard-coded.
 // On any other CPU the value is wrong and everything driven by
 // FrameRateMgr - including the cutscene event scripts - runs fast or slow in proportion.
 //
-// We measure the TSC once against a monotonic clock gives us a stable answer that does not move with boost clocks.
-// if CPU_FREQ is 0.0 we measure it, if not, the value set in the ini is used.
+// The TSC's rate does not move with the boost clocks: measured once, against a monotonic clock, when CPU_FREQ_GHZ is
+// 0.0; any other value of the ini is used instead.
 
 #ifdef _MSC_VER
 #include <intrin.h>
@@ -145,8 +146,8 @@ static uint64_t getPatchCpuFrequency(void)
 }
 
 // IzTimerInitialize keeps the frequency as a 64-bit value, but only the low dword is an immediate (+0x2f), the high
-// dword is stored from a zeroed ECX. TSCs above 4.295 GHz (e.g. Ryzen 9950X) need it set, so we turn
-// "xor ecx,ecx; mov [start_lo],ecx" (+0x0f, 9 bytes) into "mov ecx,hi; nop x4". The start count stores of ECX are
+// dword is stored from a zeroed ECX. TSCs above 4.295 GHz (e.g. Ryzen 9950X) need it set:
+// "xor ecx,ecx; mov [start_lo],ecx" (+0x0f, 9 bytes) becomes "mov ecx,hi; nop x4". The start count stores of ECX are
 // dead anyway, rdtsc's EAX/EDX overwrite them right after.
 static void patchHod4CpuFrequency(uint32_t izTimerInitialize)
 {
@@ -174,7 +175,7 @@ extern void (*idWriteFileHeader)(void *);
 
 // Namco's Dead Heat (US DRIVE rev. 6273): its HASP dongle answered as Team HackItUp's dh_emu.c does (logged in, a
 // serial in what is read or decrypted) and its link group fixed to 1. Its PCB ID is the test menu's: dh_emu.c's fixed
-// one (1, where clNet counts from 0) made a cabinet alone on its link see a duplicate since this PC answers for the
+// one (1, where clNet counts from 0) makes a cabinet alone on its link see a duplicate since this PC answers for the
 // game's own address (networkBridge.cpp)
 static void dhSerial(unsigned char *buffer, int length)
 {
@@ -299,13 +300,6 @@ static void idFeedbackInstall(void)
         log_warn("Initial D: _sSCI::send not found, no force feedback");
 }
 
-// Maximum Tune 3 and 3DX+, story mode: the real-time movie before a race is a period without a race, whose rival has
-// no character (NONE). CConfigLoader::GetStoryRivalFeature finds no "ECharacter_NONE" in
-// data/carconfig/ytConfigStory.txt, reads on to its end and, when its "%d%d%d" sscanf of the start position fails,
-// prints a message then stores three locals it never set anyway. On the cabinet the stack happens to hold harmless
-// values there; here it holds the loader's leftovers (pointers read as floats): the rival starts at 1e12, the race
-// thread loops on a NaN odometer (Maximum Tune 3, MSVC) or crashes in the movie (3DX+). The failed read now keeps
-// the zeros the function begins with, as a found "StartConfig" would have overwritten.
 // [Game.mt3] LINK = AUTO: clTestMode::getPcbId (0 for cabinet 1, the field the test menu sets) and
 // clTestMode::getTotalMachine (the cabinets linked now) from the link found on the network (lanLink.c)
 static int mt3LinkPcbId(void)
@@ -614,6 +608,13 @@ static void or2SoundMixer(void)
     or2IcsVolumeOriginal = trampolineHook(ics, or2IcsVolume, sizeof(icsStart));
 }
 
+// Maximum Tune 3 and 3DX+, story mode: the real-time movie before a race is a period without a race, whose rival has
+// no character (NONE). CConfigLoader::GetStoryRivalFeature finds no "ECharacter_NONE" in
+// data/carconfig/ytConfigStory.txt, reads on to its end and, when its "%d%d%d" sscanf of the start position fails,
+// prints a message then stores three locals it never set anyway. On the cabinet the stack happens to hold harmless
+// values there; here it holds the loader's leftovers (pointers read as floats): the rival starts at 1e12, the race
+// thread loops on a NaN odometer (Maximum Tune 3, MSVC) or crashes in the movie (3DX+). Without the stores, a failed
+// read keeps the zeros the function begins with.
 static void mt3RivalFeatureFix(void)
 {
     const uint8_t *function = findStaticFnAddr("_ZN2yt13CConfigLoader20GetStoryRivalFeatureEPKc10ECharacteri");
@@ -922,8 +923,12 @@ extern bool gTriggerInsertKey;
 int idCardSize = 0;
 bool idTwoDigitsCardCount = false;
 
+// cFileCardIF::emulation asks each frame for the key that inserts a card (0x1000) while it has none, for another one
+// (0x20000) from the insertion to the end of the ejection
 bool checkTrgOn(int param_1, long param_2)
 {
+    if (param_2 == 0x1000 || param_2 == 0x20000)
+        idCardAsked(param_2 == 0x20000);
     if (param_2 == 0x1000 && (gTriggerInsertKey || getConfig()->idCardFileAutoload))
     {
         if (idCardFileExists(getConfig()->idCardFolder, idCardSize, idTwoDigitsCardCount))
@@ -957,8 +962,8 @@ static int harleyAnalogRemapHook(void *a, void *b, uint32_t channel, void *d)
     return originalAmJvspAckAnalogInput(a, b, remappedChannel, d);
 }
 
-// Rambo has no reload button, on the cabinet you reload by aiming off-screen. Every reload
-// check in the game calls GunMgr_GetReloadOn(), so we also return true while Reload (BUTTON_2) is held.
+// Rambo has no reload button: on the cabinet the gun reloads when aimed off-screen. Every reload
+// check in the game calls GunMgr_GetReloadOn(), hence the true answer while Reload (BUTTON_2) is held.
 static uint32_t ramboGunMgrAddr;
 static int ramboGetReloadOn(unsigned char player)
 {
@@ -1002,7 +1007,7 @@ int patchSO(uintptr_t base, const char *soPath)
 // Initial D 5, a new card's home area (seqCreateCard::tickHomeAreaInfo): with the server box in use, the screen
 // shows the home area at this+0x98, an index into the areas from region 0x2f (CHN) to 0x35 ("***", the export's
 // default). The constructor sets it (ALL.Net region - 0x2f) only when ALL.Net is authorized at that moment, and
-// checkAuthResponce leaves the region unset for country JPN: the index was then garbage and the game crashed
+// checkAuthResponce leaves the region unset for country JPN: the index is then garbage and the game crashes
 // reading the area's name right after the driver's name. An index out of 0..6 becomes 6, "***".
 #define ID5_HOME_AREA_OFFSET 0x98
 #define ID5_HOME_AREAS 7
@@ -1051,9 +1056,9 @@ static int idGetSeatNumber(void *eeprom)
     return idSeatValue;
 }
 
-// Initial D 4 Export Rev B to D and Initial D 5 Export 2.0, [Game.<short name>] LINK = AUTO (redirections/lanLink.c): two seats. The link's
-// number is the seat (ID_SEAT 1 or 2), the two cabinets' addresses ID_IP_SEAT_1 and 2; a cabinet started alone plays
-// alone (ID_SEAT S), whatever the test menu says
+// Initial D 4 Export Rev B to D and Initial D 5 Export 2.0, [Game.<short name>] LINK = AUTO (redirections/lanLink.c):
+// two seats. The link's number is the seat (ID_SEAT 1 or 2), the two cabinets' addresses ID_IP_SEAT_1 and 2; a
+// cabinet started alone plays alone (ID_SEAT S), whatever the test menu says
 static void idLinkAuto(void)
 {
     EmulatorConfig *config = getConfig();
@@ -3222,7 +3227,7 @@ int initPatch()
             if (*(volatile uint8_t *)0x081053a0 != 0x90)
                 patchMemoryFromString(0x081053a0, "ff");
 
-            // HMM allocator: fixes the amemory allocator on modern linux distributions
+            // HMM allocator: fixes the memory allocator on modern Linux distributions
             patchMemoryFromString(0x081095ff, "9090");
             patchMemoryFromString(0x08109603, "9090");
             patchMemoryFromString(0x08109609, "77");
@@ -3282,7 +3287,7 @@ int initPatch()
             if (*(volatile uint8_t *)0x08105334 != 0x90)
                 patchMemoryFromString(0x08105334, "ff");
 
-            // HMM allocator: fixes the amemory allocator on modern linux distributions
+            // HMM allocator: fixes the memory allocator on modern Linux distributions
             patchMemoryFromString(0x08109593, "9090");
             patchMemoryFromString(0x08109597, "9090");
             patchMemoryFromString(0x0810959D, "77");
@@ -3320,8 +3325,8 @@ int initPatch()
             }
 
             // Only apply these patches if skipOutrunCabinetCheck is enabled, for a cabinet without a drive board. The
-            // emulated board passes the checks: skipping the steering wheel's as well left the wheel without force
-            // feedback (a user's report, 30/10)
+            // emulated board passes the checks: skipping the steering wheel's as well leaves the wheel without force
+            // feedback
             if (config->skipOutrunCabinetCheck && getConfig()->emulateDriveboard)
                 log_warn("SKIP_OUTRUN_CABINET_CHECK ignored: the emulated drive board passes the cabinet checks, and "
                          "skipping them leaves the wheel without force feedback");
@@ -3708,8 +3713,7 @@ int initPatch()
         break;
         case MAXIMUM_HEAT_3D:
         {
-            // Dead Heat's engine (US DRIVE rev. 8807): the same patches, at its addresses, but its PCB ID: clNet's is
-            // 0-based here (the test menu's minus one), and the one of the test menu is kept, as on a cabinet
+            // Dead Heat's engine (US DRIVE rev. 8807): the same patches, at its addresses
             detourFunction(0x08592BF0, dhHaspLogin);
             detourFunction(0x085939E8, dhHaspRead);
             detourFunction(0x08592E68, dhHaspDecrypt);

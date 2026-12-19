@@ -25,6 +25,10 @@ extern "C"
     // A real card held to the reader (nfcReader.h): that access code's card becomes the game's (ArcServer's with
     // ARCSERVER, else <ID_CARDFOLDER>/nfc-cards/<family>-<code>); blocking. false when no real reader is chosen
     bool idCardSelectPlayer(const char *code);
+    // The game's file card reader asks for a card to take (false), or has one inside (true): checkTrgOn (patch.c)
+    void idCardAsked(bool inside);
+    // A card is inside: the game may still write its file
+    bool idCardInGame(void);
 
     // One HTTP request to [Cards] ARCSERVER for another game's card (Maximum Tune 3's, n2CardPrinter.c): the status,
     // -1 when the server is not set or did not answer; the answer's body in out (*outLen bytes, at most outMax)

@@ -411,7 +411,7 @@ static uint32_t lanAddressOf(uint32_t gameAddress)
 
 // Dead Heat Riders takes another cabinet's packets only from a source whose last number has its two last digits at 4
 // or less (clNet::isResionCheck: .4, .41, .42 pass, .5 not): its cabinets' own addresses, 192.168.G.(10 * TOTAL + PCB
-// ID), always do, the PCs' not (racecab2, 192.168.1.5). An other cabinet is shown to it under its game address, learnt
+// ID), always do, the PCs' not (192.168.1.5). Another cabinet is shown to it under its game address, learnt
 // from its status packets (36 bytes, type 0x1903 at +0x14, its PCB ID - 1 at +0x1a and TOTAL at +0x1b), and that
 // address taken back to its PC's for what the game sends it or connects to
 #define LINK_PEERS 8
@@ -461,7 +461,7 @@ static void linkPeerLearn(const struct sockaddr_in *from, const WSABUF *bufs, DW
     ReleaseSRWLockExclusive(&linkPeerLock);
 }
 
-// An other cabinet's address, its PC's to the game's (toGame) or back
+// Another cabinet's address, its PC's to the game's (toGame) or back
 static uint32_t linkPeerSwap(uint32_t address, bool toGame)
 {
     uint32_t swapped = address;
@@ -527,8 +527,10 @@ static const struct sockaddr *toServer(const void *address, struct sockaddr_in *
         return via;
     const struct sockaddr_in *in = (const struct sockaddr_in *)via;
     // The shop's server box is looked for by a broadcast to STORE_NETMONITOR_PORT + 1 (13346): ArcServer answers
-    // as the box (Id45ServerBox), so that one goes to it even when sent to the store LAN
-    bool serverBox = in && in->sin_family == AF_INET && ntohs(in->sin_port) == 13346;
+    // as the box (Id45ServerBox), so that one goes to it even when sent to the store LAN. Only the broadcast: the two
+    // seats talk to each other on the same port
+    bool serverBox = in && in->sin_family == AF_INET && ntohs(in->sin_port) == 13346 &&
+                     (ntohl(in->sin_addr.s_addr) & 0xFF) == 0xFF;
     if (!in || in->sin_family != AF_INET || (!serverBox && idKeepLocal(ntohl(in->sin_addr.s_addr))))
         return via;
     uint16_t port = ntohs(in->sin_port);
@@ -579,11 +581,11 @@ static void bindToLocalLink(SOCKET s)
         log_warn("Local link: socket not bound to its copy's address (%d)", WSAGetLastError());
 }
 
+static const char *addressText(const void *address, char *text, size_t size);
+
 // Gaelco's link broadcasts to the .255 of its Base IP, 90.0.0.255 as the cabinets came (Ring Riders always to that
 // one), which is no network of this PC's: Windows would send it to its gateway. Between cabinets it goes to the
 // broadcast of this PC's network
-static const char *addressText(const void *address, char *text, size_t size);
-
 static const struct sockaddr *toLanBroadcast(const struct sockaddr *address, struct sockaddr_in *copy)
 {
     const struct sockaddr_in *in = (const struct sockaddr_in *)address;
@@ -1303,9 +1305,9 @@ extern "C" int bridgeGetsockopt(SOCKET fd, int level, int optname, char *optval,
     return ret;
 }
 
-// Linux i386's struct hostent: int h_addrtype and h_length, where Windows' are shorts. Copying Windows' as it is
-// gave the game h_addrtype 0x40002 instead of AF_INET: Initial D 5's ALL.Net thread refused naominet.jp's answer
-// and asked again forever, so it never sent PowerOn.
+// Linux i386's struct hostent: int h_addrtype and h_length, where Windows' are shorts. Windows' copied as it is has
+// h_addrtype 0x40002 for the game instead of AF_INET: Initial D 5's ALL.Net thread then refuses naominet.jp's answer
+// and asks again forever, never sending PowerOn.
 struct LinuxHostent
 {
     char *h_name;
@@ -1315,7 +1317,7 @@ struct LinuxHostent
     char **h_addr_list;
 };
 
-// Windows' answer laid out in buf as Linux's: the addresses, their list, an empty alias list, the name
+// Windows' answer laid out in buf as Linux's: the list of the addresses, an empty alias list, the addresses, the name
 static bool toLinuxHostent(const struct hostent *he, LinuxHostent *out, char *buf, size_t buflen)
 {
     int count = 0;
@@ -1370,7 +1372,7 @@ int NetworkBridge::bridgeGethostbyname_r(const char *name, void *ret, char *buf,
     return 0;
 }
 
-// gethostbyname: one argument, a static answer (it shared gethostbyname_r's bridge, a six-argument function)
+// gethostbyname: one argument and a static answer, where gethostbyname_r takes six
 static struct hostent *bridgeGethostbyname(const char *name)
 {
     static LinuxHostent answer;

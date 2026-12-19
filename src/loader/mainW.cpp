@@ -57,8 +57,8 @@ extern "C" { uint32_t partialElfCrc = 0; } // read from C (config.c)
 
 extern SDLControllers sdlJoysticks;
 
-extern int gGrp;
-extern uint32_t gId;
+extern "C" int gGrp;
+extern "C" uint32_t gId;
 
 extern "C" { HMODULE hGlDLL = NULL; } // read from C (gpuVendor.c)
 

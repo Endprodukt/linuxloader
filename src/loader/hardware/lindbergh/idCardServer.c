@@ -312,7 +312,7 @@ static void currentDir(char *out, size_t size)
         snprintf(out, size, ".");
 }
 
-// The server's host and port, its upload thread; with a real reader, no card until one is held to it
+// The server's host and port, its upload thread; no card loaded yet
 static void serverStart(void)
 {
     EmulatorConfig *config = getConfig();
@@ -503,6 +503,18 @@ void idCardServerClosed(FILE *file)
         setPending(true);
         SDL_SignalSemaphore(uploadWanted);
     }
+}
+
+static SDL_AtomicInt cardInside; // in the game's file card reader (cFileCardIF), as the game last asked
+
+void idCardAsked(bool inside)
+{
+    SDL_SetAtomicInt(&cardInside, inside);
+}
+
+bool idCardInGame(void)
+{
+    return SDL_GetAtomicInt(&cardInside) != 0;
 }
 
 // A real card held to the reader (realCard.c, on a thread of its own: the server may take seconds): that access code's

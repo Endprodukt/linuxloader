@@ -34,6 +34,7 @@
 #define LINUX_AF_INET6 10
 #define LINUX_EPOLLIN 0x001
 #define LINUX_EPOLLOUT 0x004
+#define LINUX_EPOLLET 0x80000000u
 #define LINUX_EPOLL_CTL_ADD 1
 #define LINUX_EPOLL_CTL_DEL 2
 #define LINUX_EPOLL_CTL_MOD 3
@@ -55,6 +56,7 @@ struct LinuxEpollEvent // packed on i386: 12 bytes
 struct EventFd
 {
     uint64_t counter = 0;
+    uint64_t writes = 0;
     int flags = 0;
 };
 
@@ -65,6 +67,8 @@ struct Epoll
         int fd;
         uint32_t events;
         uint64_t data;
+        uint32_t seen = 0;       // what was ready at the last look
+        uint64_t seenWrites = 0; // an eventfd's writes then
     };
     std::vector<Entry> entries;
 };
@@ -79,7 +83,7 @@ struct VirtualFd
 static std::mutex virtualLock;
 static std::map<int, VirtualFd> virtualFds;
 static int nextVirtualFd = VIRTUAL_FD_BASE;
-static HANDLE eventFdChanged = NULL; // set at each eventfd write: an epoll_wait or a blocking read looks again
+static HANDLE eventFdChanged = NULL; // set at each eventfd write: an epoll_wait or a blocking read looks again at once
 
 static int newVirtualFd(bool isEpoll)
 {
@@ -153,6 +157,7 @@ extern "C" int sysVirtualWrite(int fd, const void *buffer, size_t count)
     uint64_t value;
     memcpy(&value, buffer, 8);
     it->second.eventFd.counter += value;
+    it->second.eventFd.writes++;
     SetEvent(eventFdChanged);
     return 8;
 }
@@ -204,11 +209,16 @@ extern "C" int bridgeEpollCtl(int epfd, int op, int fd, LinuxEpollEvent *event)
             {
                 list[i].events = event->events;
                 list[i].data = event->data;
+                list[i].seen = 0; // what is ready counts as new again: boost's reactor interrupts its wait this way
+                SetEvent(eventFdChanged);
             }
             return 0;
         }
     if (op == LINUX_EPOLL_CTL_ADD && event)
+    {
         list.push_back({fd, event->events, event->data});
+        SetEvent(eventFdChanged);
+    }
     return 0;
 }
 
@@ -217,8 +227,9 @@ static bool isSocket(int fd)
     return sharedSocketOf(fd) != INVALID_SOCKET;
 }
 
-// What is ready among an epoll's descriptors: eventfds by their counter, sockets by select, pipes by what they hold
-static int epollReady(int epfd, LinuxEpollEvent *events, int maxevents)
+// What is ready among an epoll's descriptors: eventfds by their counter, sockets by select, pipes by what they hold.
+// *fresh: not only edge-triggered descriptors in the state already reported
+static int epollReady(int epfd, LinuxEpollEvent *events, int maxevents, bool *fresh)
 {
     std::vector<Epoll::Entry> list;
     {
@@ -229,11 +240,13 @@ static int epollReady(int epfd, LinuxEpollEvent *events, int maxevents)
         list = it->second.epoll.entries;
     }
     int ready = 0;
+    *fresh = false;
     for (const Epoll::Entry &entry : list)
     {
         if (ready >= maxevents)
             break;
         uint32_t got = 0;
+        uint64_t writes = 0;
         if (entry.fd >= VIRTUAL_FD_BASE)
         {
             std::lock_guard<std::mutex> lock(virtualLock);
@@ -243,6 +256,7 @@ static int epollReady(int epfd, LinuxEpollEvent *events, int maxevents)
                 if (it->second.eventFd.counter)
                     got |= LINUX_EPOLLIN;
                 got |= LINUX_EPOLLOUT;
+                writes = it->second.eventFd.writes;
             }
         }
         else if (isSocket(entry.fd))
@@ -276,6 +290,20 @@ static int epollReady(int epfd, LinuxEpollEvent *events, int maxevents)
             got |= LINUX_EPOLLOUT;
         }
         got &= entry.events | 0x18; // EPOLLERR and EPOLLHUP are always reported
+        {
+            std::lock_guard<std::mutex> lock(virtualLock);
+            auto it = virtualFds.find(epfd);
+            if (it == virtualFds.end())
+                return -1;
+            for (Epoll::Entry &stored : it->second.epoll.entries)
+                if (stored.fd == entry.fd)
+                {
+                    if (got && (!(entry.events & LINUX_EPOLLET) || (got & ~stored.seen) || writes != stored.seenWrites))
+                        *fresh = true;
+                    stored.seen = got;
+                    stored.seenWrites = writes;
+                }
+        }
         if (got)
         {
             events[ready].events = got;
@@ -289,10 +317,18 @@ static int epollReady(int epfd, LinuxEpollEvent *events, int maxevents)
 extern "C" int bridgeEpollWait(int epfd, LinuxEpollEvent *events, int maxevents, int timeout)
 {
     ULONGLONG start = GetTickCount64();
-    for (;;)
+    for (bool waited = false;; waited = true)
     {
-        int ready = epollReady(epfd, events, maxevents);
-        if (ready != 0)
+        // Reset before looking, not after: a write in between sets it again and is not missed. Left set, the wait below
+        // would never sleep
+        if (eventFdChanged)
+            ResetEvent(eventFdChanged);
+        bool fresh = false;
+        int ready = epollReady(epfd, events, maxevents, &fresh);
+        // An edge-triggered state already reported (a socket that can be written, an eventfd left unread) would end each
+        // wait at once and keep a core busy. It is reported again after a wait, not never: polling cannot tell an edge
+        // that came and went between two looks
+        if (ready < 0 || (ready > 0 && (fresh || waited || timeout == 0)))
         {
             if (ready < 0)
                 errno = LINUX_EINVAL;

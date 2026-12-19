@@ -86,17 +86,18 @@ extern "C" int guiOverlayProcessEvent(const SDL_Event *event)
     if (!g_open)
         return 0;
 
+    // A release goes to the game too: an input held when the settings opened would stay pressed in it
+    const bool release = event->type == SDL_EVENT_KEY_UP || event->type == SDL_EVENT_MOUSE_BUTTON_UP ||
+                         event->type == SDL_EVENT_GAMEPAD_BUTTON_UP || event->type == SDL_EVENT_JOYSTICK_BUTTON_UP;
     if (gui::controlsCaptureEvent(event)) // an input being bound: not for the game
-        return 1;
+        return !release;
     gui::processEvent(event);
     switch (event->type)
     {
         case SDL_EVENT_KEY_DOWN:
-        case SDL_EVENT_KEY_UP:
         case SDL_EVENT_TEXT_INPUT:
         case SDL_EVENT_MOUSE_MOTION:
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        case SDL_EVENT_MOUSE_BUTTON_UP:
         case SDL_EVENT_MOUSE_WHEEL:
             return 1;
         default:

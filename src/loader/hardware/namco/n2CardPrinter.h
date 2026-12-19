@@ -10,3 +10,5 @@ void n2CardPrinterKey(void);
 bool n2CardPrinterSelectPlayer(const char *code);
 // The real card on the reader (true), or taken off it: offered at the slot, or taken back
 void n2CardPrinterRealCard(bool onReader);
+// A card is in the reader-printer: the game may still write it
+bool n2CardPrinterCardInside(void);
