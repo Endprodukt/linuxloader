@@ -34,6 +34,7 @@
 #include "../hardware/lindbergh/netOutputs.h"
 #include "../hardware/lindbergh/hummerFfb.h"
 #include "../hardware/lindbergh/outrunFfb.h"
+#include "../hardware/lindbergh/srtvFfb.h"
 #include "../agent/agent.h"
 #include "../log/log.h"
 #include "../graphics/shaderCache.h"
@@ -3837,6 +3838,7 @@ int initPatch()
             patchMemoryFromString(0x0804edb2, "9090909090"); //__intel_new_proc_init_P
             detourFunction(0x08178e6c, stubRetOne);          // _ZN7am_ctrl18SetNetworkAddrEth0Ejj.
             srtvLinkAuto();                                  // [Game.srtv] LINK = AUTO
+            srtvFfbInstall();                                // the car read for FFB_PHYSICS
 
             detourFunction(0x0804e594, gl_XGetProcAddressARB);
             srtvElfShaderPatcher();

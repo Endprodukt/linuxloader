@@ -26,6 +26,7 @@
 #include "../log/log.h"
 #include "flowControl.h"
 #include "patchResolution.h"
+#include "srtvWide.h"
 
 extern uint32_t gId;
 extern int gGrp;
@@ -285,6 +286,7 @@ void glDrawArrays(GLenum mode, GLint first, GLsizei count)
 #endif
 
 static GLuint srtvFbo = 0;
+static GLuint srtvCopyFbo = 0;
 static GLuint srtvScratchTex = 0;
 static bool srtvScratchBound = false;
 
@@ -315,9 +317,34 @@ static void srtvBindScratch(GLsizei width, GLsizei height)
     srtvScratchBound = true;
 }
 
+// The screen textures SRTV copies its picture into (640x480, for the drive filter's glare and blur, drawn back over
+// the whole screen): made as large as the scene the first time one is copied into, its own picture would otherwise
+// be shown at 640x480. Only the copies' textures: the movies' 640x480 ones are filled with glTexSubImage2D at that
+// size. Sampled with 0..1 coordinates, so the game's drawing needs no change. The depth ones too (the boost's blur
+// reads the scene's depth), in their own format. Gives the bound texture's size, and whether it holds a depth.
+static bool srtvGrowScreenTexture(GLenum target, GLint level, GLint *width, GLint *height)
+{
+    GLint format = 0;
+    glad_glGetTexLevelParameteriv(target, level, GL_TEXTURE_WIDTH, width);
+    glad_glGetTexLevelParameteriv(target, level, GL_TEXTURE_HEIGHT, height);
+    glad_glGetTexLevelParameteriv(target, level, GL_TEXTURE_INTERNAL_FORMAT, &format);
+    bool depth = format == GL_DEPTH_COMPONENT || format == GL_DEPTH_COMPONENT16 || format == GL_DEPTH_COMPONENT24 ||
+                 format == GL_DEPTH_COMPONENT32;
+    if (*width == 640 && *height == 480 && (srtvW != 640 || srtvH != 480))
+    {
+        if (depth)
+            glad_glTexImage2D(target, level, format, srtvW, srtvH, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, NULL);
+        else
+            glad_glTexImage2D(target, level, GL_RGBA8, srtvW, srtvH, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+        *width = srtvW;
+        *height = srtvH;
+    }
+    return depth;
+}
+
 // SRTV grabs the screen as a 640x480 read from the back buffer origin, but the scene is stretched
 // to srtvW x srtvH at srtvX, so the copy would land on a crop of it. glCopyTexSubImage2D cannot
-// scale, so blit the real scene rect in instead.
+// scale, so blit the real scene rect in instead, into the whole of its texture made as large as the scene.
 #ifdef __linux__
 #undef glCopyTexSubImage2D
 void glCopyTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint x, GLint y, GLsizei width, GLsizei height)
@@ -328,7 +355,23 @@ void bridgeglCopyTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint 
 #endif
     if (srtvScratchBound)
     {
-        glad_glCopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
+        // The blur drawn into the 640x480 scratch (its matrices are worked out for the screen texture's 640x480):
+        // scaled into its texture made as large as the scene
+        GLint texWidth = 0, texHeight = 0, tex = 0;
+        if (target == GL_TEXTURE_2D && x == 0 && y == 0 && width == 640 && height == 480)
+            srtvGrowScreenTexture(target, level, &texWidth, &texHeight);
+        glad_glGetIntegerv(GL_TEXTURE_BINDING_2D, &tex);
+        if (texWidth == srtvW && texHeight == srtvH && srtvW > 0 && tex != 0)
+        {
+            if (srtvCopyFbo == 0)
+                glad_glGenFramebuffers(1, &srtvCopyFbo);
+            glad_glBindFramebuffer(GL_READ_FRAMEBUFFER, srtvFbo);
+            glad_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, srtvCopyFbo);
+            glad_glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, level);
+            glad_glBlitFramebuffer(0, 0, 640, 480, 0, 0, srtvW, srtvH, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        }
+        else
+            glad_glCopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
         glad_glBindFramebuffer(GL_FRAMEBUFFER, blitRedirectFramebuffer(0));
         srtvScratchBound = false;
         return;
@@ -346,10 +389,24 @@ void bridgeglCopyTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint 
             if (srtvFbo == 0)
                 glad_glGenFramebuffers(1, &srtvFbo);
 
+            GLint texWidth = 0, texHeight = 0;
+            if (srtvGrowScreenTexture(target, level, &texWidth, &texHeight))
+            {
+                // The scene's depth: copied whole and unscaled (a depth cannot be blitted into a texture of another
+                // format), into its texture made as large
+                if (texWidth == srtvW && texHeight == srtvH)
+                    glad_glCopyTexSubImage2D(target, level, 0, 0, srtvX, 0, srtvW, srtvH);
+                else
+                    glad_glCopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
+                return;
+            }
             glad_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, srtvFbo);
             glad_glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, level);
-            glad_glBlitFramebuffer(srtvX, 0, srtvX + srtvW, srtvH, xoffset, yoffset, xoffset + width, yoffset + height, GL_COLOR_BUFFER_BIT,
-                                   GL_LINEAR);
+            if (texWidth == srtvW && texHeight == srtvH) // the whole scene into the whole texture, unscaled
+                glad_glBlitFramebuffer(srtvX, 0, srtvX + srtvW, srtvH, 0, 0, srtvW, srtvH, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            else
+                glad_glBlitFramebuffer(srtvX, 0, srtvX + srtvW, srtvH, xoffset, yoffset, xoffset + width, yoffset + height,
+                                       GL_COLOR_BUFFER_BIT, GL_LINEAR);
             glad_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFbo);
             return;
         }
@@ -419,6 +476,7 @@ void bridgeglViewport(GLint x, GLint y, GLsizei width, GLsizei height)
             }
             else if (width == 640 && height == 480 && addr == (void *)0x083c6575) // CDriveFilter::PixelBlur()
             {
+                // Drawn at its 640x480 into the scratch, scaled out to its texture (bridgeglCopyTexSubImage2D)
                 srtvBindScratch(width, height);
             }
             else if (width > 640)
@@ -4164,7 +4222,13 @@ int initResolutionPatches()
             // is invisible at 640x480 but leaves debris in the corner once the scene is stretched,
             // so re-enable the engine's own render buffer path.
             patchMemoryFromString(0x08299a1d, "01");
-            if (getConfig()->keepAspectRatio)
+            if (srtvWideActive())
+            {
+                // Its own wide picture (srtvWide.c): the frame's whole width, the 2D in the middle
+                srtvW = gWidth;
+                srtvWidescreen();
+            }
+            else if (getConfig()->keepAspectRatio)
             {
                 srtvX = (gWidth - (gHeight / 3) * 4) / 2;
                 srtvW = (gHeight / 3) * 4;

@@ -116,6 +116,26 @@ The follow list of games are supported. It is worth noting that there are multip
   `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS`, `_MENU` (percent, 0 to 200) weigh each part; `FFB_STRENGTH` and
   `FFB_INVERT` still apply. Off: the game's force feedback alone.
 
+### SEGA Race TV
+
+- Wide screen through the aspect ratio, as Cruis'n Blast's 21:9 (`[Display] ASPECT_RATIO`, Tab window, Display; at the
+  next start): `16:9` with a 16:9 internal resolution (1920x1080, 2560x1440...) or `21:9` with a 21:9 one (2560x1080,
+  3440x1440...) draws the race wider than its 4:3: the 3D view shows more on the sides (its height kept) and the HUD
+  moves out to the screen's corners, its shape kept: the time, the position and the lap top right, the speedometer
+  and the boost bottom right, the course map, the order of the cars, the driver and the TV inset on the left. The
+  menus, the movies, the championship's screens and the results keep their 4:3 picture in the middle with black bars
+  at the sides. A 21:9 internal resolution without `ASPECT_RATIO = 21:9` falls back to the next 16:9 one. The other
+  aspect ratios as before: the 4:3 picture stretched, or kept at 4:3.
+- Physics force feedback, as Cruis'n Blast's: `[Game.srtv]` `FFB_PHYSICS = true` (off by default; Tab window, Game
+  options, switched on and off at once) keeps the game's own force feedback (its drive board's torque) and adds
+  effects worked out from the player's car on top: the steering's weight and resistance growing with the speed, the
+  wheel drawn towards the counter-steer while the car slides and the tyres' scrub while they squeal, the engine's
+  shake with its revs, the rev limiter and a knock at each gear change, the asphalt's grain and the dirt rumbling
+  (lighter to steer), the bumps and a knock when a front wheel goes onto another ground, a knock from the side of each
+  hit (a wall, another car) with its rattle, the landings of the jumps, and a shake at each crash. Nothing is added
+  while the game drives the car itself (a crash and its restart) nor in the attract's demo race. `FFB_PHYSICS_STEERING`,
+  `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` (percent, 0 to 200) weigh each part; `FFB_STRENGTH` and
+  `FFB_INVERT` still apply. Off: the game's force feedback alone.
 
 ### Hummer Extreme
 

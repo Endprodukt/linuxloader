@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Lindbergh Loader\n"
 "Report-Msgid-Bugs-To: https://github.com/njz3/linuxloader/issues\n"
-"POT-Creation-Date: 2026-12-20 00:05+0100\n"
+"POT-Creation-Date: 2026-12-20 15:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,7 +22,8 @@ msgid ""
 "Games whose render size is patched:\n"
 "  OutRun 2 SP SDX: any size above 800x480 (640x480 is the Chihiro mode), "
 "wider than 16:9 with the aspect ratio 21:9\n"
-"  Sega Race TV: any size, with black bars of its own beyond 4:3\n"
+"  Sega Race TV: any size, 4:3 with black bars of its own; the race wider "
+"with the aspect ratio 16:9 or 21:9\n"
 "  R-Tuned: any size\n"
 "  Initial D 4: any size (the service menu stays at 1360x768)\n"
 "  Hummer, Hummer Extreme: any size, TeknoParrot's 2560x1440 in kernel.nut "
@@ -118,9 +119,18 @@ msgstr ""
 
 #: src/loader/gui/guiCommon.cpp
 msgid ""
-"Cruis'n Blast, with an internal resolution wider than 16:9 (2560 x 1080, "
-"3440 x 1440...): more shown on the sides, the HUD at the edges. Otherwise as "
-"Original, the internal resolution made 16:9. Takes effect at the next start."
+"Cruis'n Blast and SEGA Race TV, with an internal resolution wider than 16:9 "
+"(2560 x 1080, 3440 x 1440...): more shown on the sides, the HUD at the "
+"edges. Otherwise as Original, the internal resolution made 16:9. Takes "
+"effect at the next start."
+msgstr ""
+
+#: src/loader/gui/guiCommon.cpp
+msgid ""
+"SEGA Race TV, with a 16:9 internal resolution (1920 x 1080...): the race "
+"drawn at 16:9, more shown on the sides, the HUD in the corners; the menus "
+"and the screens between the races at 4:3 with black bars. Takes effect at "
+"the next start."
 msgstr ""
 
 #: src/loader/gui/guiCommon.cpp
@@ -1678,6 +1688,50 @@ msgstr ""
 msgid ""
 "In the menus: the wheel held lightly in the centre with some resistance, and "
 "a notch at each change of the choice, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid ""
+"On top of the game's own force feedback (kept as it is): effects worked out "
+"from the car, the steering's weight growing with the speed, the counter-"
+"steer of a slide and the tyres' scrub, the engine's revs and the gear "
+"changes, the road, the dirt and the bumps, the impacts from their side, the "
+"landings and the crashes. Unticked: the game's force feedback alone."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The wheel drawn towards the counter-steer while the car slides, and the "
+"tyres' scrub while they squeal, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The asphalt's grain, and the dirt rumbling, pulling the wheel about and "
+"lighter to steer, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The engine's shake with its revs, the rev limiter, and the knock of each "
+"gear change, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The road's bumps, and a knock to its side when a front wheel goes onto "
+"another ground, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"A knock from the side of each hit (a wall, another car) and its rattle, the "
+"landings of the jumps, and a shake at each crash, in %."
 msgstr ""
 
 #: src/loader/config/gameOptions.c

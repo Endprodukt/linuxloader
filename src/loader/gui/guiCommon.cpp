@@ -59,7 +59,7 @@ SettingsForGame *g_forGame = nullptr; // the picker's window for one game, while
 const char *internalResolutionGames = N_(
     "Games whose render size is patched:\n"
     "  OutRun 2 SP SDX: any size above 800x480 (640x480 is the Chihiro mode), wider than 16:9 with the aspect ratio 21:9\n"
-    "  Sega Race TV: any size, with black bars of its own beyond 4:3\n"
+    "  Sega Race TV: any size, 4:3 with black bars of its own; the race wider with the aspect ratio 16:9 or 21:9\n"
     "  R-Tuned: any size\n"
     "  Initial D 4: any size (the service menu stays at 1360x768)\n"
     "  Hummer, Hummer Extreme: any size, TeknoParrot's 2560x1440 in kernel.nut too\n"
@@ -623,7 +623,13 @@ void drawSettings(bool *open, std::string &configFile, bool inGame, SettingsForG
             if (cfg->aspectRatio == ASPECT_ULTRA_WIDE)
             {
                 ImGui::PushTextWrapPos(0.0f);
-                ImGui::TextDisabled("%s", tr("Cruis'n Blast, with an internal resolution wider than 16:9 (2560 x 1080, 3440 x 1440...): more shown on the sides, the HUD at the edges. Otherwise as Original, the internal resolution made 16:9. Takes effect at the next start."));
+                ImGui::TextDisabled("%s", tr("Cruis'n Blast and SEGA Race TV, with an internal resolution wider than 16:9 (2560 x 1080, 3440 x 1440...): more shown on the sides, the HUD at the edges. Otherwise as Original, the internal resolution made 16:9. Takes effect at the next start."));
+                ImGui::PopTextWrapPos();
+            }
+            else if (cfg->aspectRatio == ASPECT_16_9 && cfg->crc32 == SEGA_RACE_TV_SBPF)
+            {
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextDisabled("%s", tr("SEGA Race TV, with a 16:9 internal resolution (1920 x 1080...): the race drawn at 16:9, more shown on the sides, the HUD in the corners; the menus and the screens between the races at 4:3 with black bars. Takes effect at the next start."));
                 ImGui::PopTextWrapPos();
             }
             if (cfg->aspectRatio == ASPECT_4_3_CROP || cfg->aspectRatio == ASPECT_16_9_CROP)

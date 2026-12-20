@@ -39,6 +39,11 @@ static bool outrunMixer(void)
     return crc() == OUTRUN_2_SP_SDX_SBMB_REVA;
 }
 
+static bool raceTv(void)
+{
+    return crc() == SEGA_RACE_TV_SBPF;
+}
+
 static bool cruisnBlast(void)
 {
     return crc() == CRUISN_BLAST;
@@ -331,6 +336,37 @@ const GameOption gameOptionTable[] = {
      N_("In the menus: the wheel held lightly in the centre with some resistance, and a notch at each change of the "
         "choice, in %."),
      GAME_OPTION_RANGE, FIELD(cbFfbMenu), false, NULL, NULL, 0, 200, false, hummerExtreme},
+    {"FFB_PHYSICS", N_("Physics force feedback"),
+     N_("On top of the game's own force feedback (kept as it is): effects worked out from the car, the steering's "
+        "weight growing with the speed, the counter-steer of a slide and the tyres' scrub, the engine's revs and the "
+        "gear changes, the road, the dirt and the bumps, the impacts from their side, the landings and the crashes. "
+        "Unticked: the game's force feedback alone."),
+     GAME_OPTION_SWITCH, FIELD(cbFfbPhysics), false, NULL, NULL, 0, 1, false, raceTv},
+    {"FFB_PHYSICS_STEERING", N_("Physics: steering weight"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The wheel heavier with the speed, and the tyres' resistance, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbSteering), false, NULL, NULL, 0, 200, false, raceTv},
+    {"FFB_PHYSICS_DRIFT", N_("Physics: drift"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The wheel drawn towards the counter-steer while the car slides, and the tyres' scrub while they squeal, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbDrift), false, NULL, NULL, 0, 200, false, raceTv},
+    {"FFB_PHYSICS_ROAD", N_("Physics: road"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The asphalt's grain, and the dirt rumbling, pulling the wheel about and lighter to steer, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbRoad), false, NULL, NULL, 0, 200, false, raceTv},
+    {"FFB_PHYSICS_ENGINE", N_("Physics: engine and gears"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The engine's shake with its revs, the rev limiter, and the knock of each gear change, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbEngine), false, NULL, NULL, 0, 200, false, raceTv},
+    {"FFB_PHYSICS_KERBS", N_("Physics: kerbs and bumps"),
+     // xgettext:no-c-format (shown as it is)
+     N_("The road's bumps, and a knock to its side when a front wheel goes onto another ground, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbKerbs), false, NULL, NULL, 0, 200, false, raceTv},
+    {"FFB_PHYSICS_IMPACTS", N_("Physics: impacts"),
+     // xgettext:no-c-format (shown as it is)
+     N_("A knock from the side of each hit (a wall, another car) and its rattle, the landings of the jumps, and a "
+        "shake at each crash, in %."),
+     GAME_OPTION_RANGE, FIELD(cbFfbImpacts), false, NULL, NULL, 0, 200, false, raceTv},
     {"FFB_GAIN", N_("Force feedback gain"),
      N_("This game's force, in percent, on top of the Force feedback strength. 0 (Auto): the gain the game asks of its "
         "servo board made up for, as a real cabinet's strong motor would give it: a game asking 50 % gets 200 % (OutRun 2, "

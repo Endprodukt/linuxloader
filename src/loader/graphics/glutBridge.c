@@ -22,6 +22,7 @@
 #include "../graphics/sdlCalls.h"
 #include "../hardware/lindbergh/touchScreen.h"
 #include "../elfLoader/elfCall.h"
+#include "../patching/srtvWide.h"
 
 extern uint32_t gId;
 extern int gGrp;
@@ -106,6 +107,9 @@ void bridgeGlutSwapBuffers(void)
 
     if ((p1CrossHairInitialized || p2CrossHairInitialized) || (gId == GHOST_SQUAD_EVOLUTION_SBNJ && config->borderEnabled))
         renderCrosshairs();
+
+    if (gId == SEGA_RACE_TV_SBPF)
+        srtvWideFrameEnd();
 
     blitStretch();
 

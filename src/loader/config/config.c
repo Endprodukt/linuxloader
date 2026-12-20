@@ -38,7 +38,7 @@ int ultraWideGame(void)
     uint32_t crc = getConfig()->crc32;
     if (crc == OUTRUN_2_SP_SDX_SBMB || crc == OUTRUN_2_SP_SDX_SBMB_REVA)
         return getConfig()->outrunWideScreen; // its wide picture (patchResolution.c), WIDE_SCREEN
-    return crc == CRUISN_BLAST;
+    return crc == CRUISN_BLAST || crc == SEGA_RACE_TV_SBPF; // SEGA Race TV: srtvWide.c
 }
 
 // In a game whose ultra wide picture was tested (ultraWideGame), an internal resolution wider than 16:9 (the

@@ -249,7 +249,15 @@ read in the game. The other versions are assumed to have the same.
 Lindbergh Yellow, 2008, DVP-0044, `drive.elf` (CRC-32 `F99E5635`), 640x480. It plays: whole games, alone and
 linked.
 
-**Own options**: `FFB_GAIN`, `LINK`, `LINK_WAIT`.
+**Own options**, with `FFB_GAIN`, `LINK` and `LINK_WAIT`:
+
+| Option | Values (default) | What it does |
+|---|---|---|
+| `FFB_PHYSICS` | `true` / `false` (`false`) | Force feedback worked out from the car by the loader, on top of the drive board's. Switched on and off at once. |
+| `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` | 0 to 200 % (100) | The strength of each part of `FFB_PHYSICS`. Applied at once. |
+
+**Picture**: `[Display] ASPECT_RATIO` `16:9` or `21:9`, with an internal resolution of that shape, draws the race wider
+with the HUD in the corners; the menus and the screens between the races stay 4:3 with black bars.
 
 **Controls**:
 
