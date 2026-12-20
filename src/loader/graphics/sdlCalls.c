@@ -642,6 +642,7 @@ void pollEvents()
 #ifdef _WIN32
     frozenWatchPoll();
 #endif
+    sdlFfbGameAlive();
     SDL_Event event;
     while (SDL_PollEvent(&event))
     {

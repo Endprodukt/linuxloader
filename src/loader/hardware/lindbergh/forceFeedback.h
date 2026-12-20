@@ -19,6 +19,8 @@ void ffbStopAtExit(void);
 void sdlFfbRumble(float left, float right, int duration_ms);
 void sdlFfbDriveboard(const unsigned char *buffer, size_t count);
 void sdlFfbPause(int paused);
+// The game reads its events, at each picture it draws: without it for 300 ms, the wheel is let go
+void sdlFfbGameAlive(void);
 void sdlFfbOutput(const unsigned char *buffer, size_t count);
 // The agent mode: the board model's effects now (constant, spring, damper, sine strengths, the device's -1..1; the
 // spring's centre), or FFB_PHYSICS's, or the board's with Cruis'n Blast's on top

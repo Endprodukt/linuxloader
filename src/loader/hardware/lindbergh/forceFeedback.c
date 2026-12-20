@@ -40,6 +40,7 @@ static SDL_Thread *wheelThread = NULL;
 static bool wheelQuit = false;
 static bool wheelPaused = false; // Tab settings open: the game waits, the wheel goes limp
 static bool agentBoard = false;  // the agent mode with no device touched: the board model kept for its journal only
+static SDL_AtomicInt gameAlive;  // SDL_GetTicks at the last picture of the game (sdlFfbGameAlive), 0 before the first
 static SDL_AtomicInt ffbStopped; // the game ends (sdlFfbStop): no device opened or played again
 
 static int SDLCALL wheelThreadMain(void *data);
@@ -535,6 +536,63 @@ static WheelEffects cruisnBlastEffects(Uint64 now)
     return effects;
 }
 
+// The effects are infinite: a game that freezes (Championship Tuning Race, 5 s when the other cabinet leaves a linked
+// race) would leave its last torque on the wheel, up to the full force. Without a picture for SILENT_MS, about the
+// board's own delay in its short mode, the wheel is let go; the force then comes back over RETURN_MS, as the game may
+// resume with its strongest torque
+#define SILENT_MS 300
+#define RETURN_MS 400
+#define RETURN_STEP_MS 10
+static bool gameSilent = false;
+static Uint64 returnStart = 0;
+static float forceShare = 1.0f; // of every effect sent to the wheel
+
+// The share of the force at now; returns the milliseconds until it is to be looked at again
+static Sint32 silenceTimer(Uint64 now)
+{
+    Uint32 alive = (Uint32)SDL_GetAtomicInt(&gameAlive);
+    if (alive == 0)
+        return SILENT_MS;
+    Sint32 silent = (Sint32)((Uint32)now - alive); // below 0: a picture since now was read
+    float share = 1.0f;
+    Sint32 wait = SILENT_MS - SDL_max(silent, 0);
+    if (silent >= SILENT_MS)
+    {
+        if (!gameSilent)
+            log_info("FFB: no picture from the game for %d ms: the wheel let go", silent);
+        gameSilent = true;
+        share = 0.0f;
+        wait = RETURN_STEP_MS;
+    }
+    else
+    {
+        if (gameSilent)
+            returnStart = now;
+        gameSilent = false;
+        Uint64 since = now - returnStart;
+        if (returnStart != 0 && since < RETURN_MS)
+        {
+            share = (float)(since / RETURN_STEP_MS * RETURN_STEP_MS) / (float)RETURN_MS;
+            wait = (Sint32)(RETURN_STEP_MS - since % RETURN_STEP_MS);
+        }
+    }
+    if (share != forceShare)
+    {
+        forceShare = share;
+        board.dirty = true;
+    }
+    return wait;
+}
+
+static void effectsScale(WheelEffects *effects, float share)
+{
+    effects->constant = SDL_clamp(effects->constant, -1.0f, 1.0f) * share;
+    effects->springStrength = SDL_clamp(effects->springStrength, 0.0f, 1.0f) * share;
+    effects->springSaturation = SDL_clamp(effects->springSaturation, 0.0f, 1.0f) * share;
+    effects->damperStrength = SDL_clamp(effects->damperStrength, 0.0f, 1.0f) * share;
+    effects->sineStrength = SDL_clamp(effects->sineStrength, 0.0f, 1.0f) * share;
+}
+
 static void wheelSend(const WheelEffects *effects)
 {
     wheelConstant(effects->constant);
@@ -557,6 +615,9 @@ static int SDLCALL wheelThreadMain(void *data)
     {
         Uint64 now = SDL_GetTicks();
         Sint32 wait = boardTimers(now);
+        Sint32 silenceWait = silenceTimer(now);
+        if (wait < 0 || silenceWait < wait)
+            wait = silenceWait;
         // FFB_PHYSICS can be switched at any time: once off, the board's state must be sent again. OutRun's and
         // Hummer's leave the board's effects out; Cruis'n Blast's is added to them, so the board's
         // changes do not wait for the next tick
@@ -593,6 +654,8 @@ static int SDLCALL wheelThreadMain(void *data)
         }
         else
             effects = boardEffects();
+        if (forceShare < 1.0f)
+            effectsScale(&effects, forceShare);
         SDL_UnlockMutex(boardLock);
         // SDL's joystick lock first: SDL_UpdateJoysticks holds it while it reads the controllers, the same
         // DirectInput device as the wheel's effects on Windows. An effect sent during that read hung both threads
@@ -1122,6 +1185,12 @@ void sdlFfbPause(int paused)
     board.dirty = true;
     SDL_SignalCondition(boardChanged);
     SDL_UnlockMutex(boardLock);
+}
+
+void sdlFfbGameAlive(void)
+{
+    Uint32 now = (Uint32)SDL_GetTicks();
+    SDL_SetAtomicInt(&gameAlive, (int)(now ? now : 1));
 }
 
 // A lock taken within ms milliseconds, false when it was not: the end of a game never waits for long
