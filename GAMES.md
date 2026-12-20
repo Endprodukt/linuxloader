@@ -209,6 +209,9 @@ Lindbergh Yellow, 1280x768.
 | Option | Values (default) | What it does |
 |---|---|---|
 | `HUMMER_FLICKER_FIX` | `true` / `false` (`false`) | A shader patch for the flickering some graphics cards show. |
+| `FFB_CENTRING_SPRING` | 0 to 400 % (100) | How strongly the servo board holds the wheel at the position the game asks. 100 is 3.5 times the game's own curve, as the cabinet feels; 0 is none. Applied at once. |
+| `FFB_PHYSICS` | `true` / `false` (`false`) | Hummer Extreme (`hummer-ext`) only. Force feedback worked out from the car by the loader, instead of the drive board's. Switched on and off at once. |
+| `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS`, `_MENU` | 0 to 200 % (100) | Hummer Extreme only. The strength of each part of `FFB_PHYSICS`: `_ENGINE` is the boost too, `_KERBS` the road's waves and bumps. Applied at once. |
 
 **Controls**:
 
@@ -221,6 +224,9 @@ Lindbergh Yellow, 1280x768.
 
 **Force feedback**: Sega servoboard. Damper and vibration (up to 50 Hz), almost no torque. The game sets neither
 gain nor cap: the board's 50 % applies, which the automatic `FFB_GAIN` makes up for.
+
+With `FFB_PHYSICS` (Hummer Extreme), the loader's effects take the board's place in the races and the menus; the test
+menu keeps the board's. `FFB_STRENGTH` and `FFB_INVERT` apply to them, not `FFB_GAIN` nor `FFB_CENTRING_SPRING`.
 
 **Link**: up to 4 (Hummer Extreme). Proven (16 December 2026).
 

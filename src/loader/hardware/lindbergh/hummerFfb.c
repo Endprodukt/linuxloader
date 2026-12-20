@@ -383,6 +383,7 @@ static void sample(const uint8_t *race)
     {
         memset(&game, 0, sizeof(game));
         game.car = car;
+        game.status = *status; // a crash from before is not a new one
     }
 
     Telemetry t = telemetryNow();
@@ -454,10 +455,14 @@ static void sample(const uint8_t *race)
     telemetryShare(&t);
 }
 
-// Each frame of a race, where the game drives its own devices: the car read first
+// Each frame of a race, where the game drives its own devices: the car read first. Not with the option off: nobody takes
+// the totals then, and they would all come at once when it is switched on
 static void updateDeviceHook(void *race)
 {
-    sample(race);
+    if (hummerFfbActive())
+        sample(race);
+    else
+        game.car = NULL; // no contacts either, and all read anew at the next start
     updateDeviceOri(race);
 }
 
@@ -513,7 +518,7 @@ static int soundHook(void *manager, int sound, int loop)
 {
     const uint8_t *core = global(MENU_CORE);
     uintptr_t caller = (uintptr_t)__builtin_return_address(0);
-    if (core && sound >= 0)
+    if (core && sound >= 0 && hummerFfbActive())
     {
         if (sound == *(const int *)(core + MENU_SOUND_MOVE))
             SDL_AddAtomicInt(&menuMoves, 1);
@@ -752,6 +757,7 @@ static void menuEffects(Uint64 now, float level, HummerFfbEffects *out)
 bool hummerFfbEffects(uint64_t nowMs, HummerFfbEffects *out)
 {
     memset(out, 0, sizeof(*out));
+    bool resumed = nowMs - fx.lastMs > 250; // switched on again, or after a pause: what is left from before is old
     float dt = fx.lastMs ? SDL_clamp((float)(nowMs - fx.lastMs) / 1000.0f, 0.0f, 0.1f) : 0.01f;
     fx.lastMs = nowMs;
     if (!fx.seed)
@@ -774,7 +780,7 @@ bool hummerFfbEffects(uint64_t nowMs, HummerFfbEffects *out)
     fx.played = fx.played || play;
     bool instead = fx.played && !test;
     ease(&fx.menuLevel, play && !race ? 1.0f : 0.0f, dt, 0.30f);
-    if (race && t.valid)
+    if (race && t.valid && !resumed)
         raceEffects(&t, nowMs, dt, out);
     else
     {
