@@ -56,6 +56,9 @@ static char gLoadedControlsPath[1024] = ""; // the controls.ini the bindings cam
 ChangedAction gChangedActions[NUM_LOGICAL_ACTIONS * MAX_ENTITIES];
 LogicalActionProperties gActionProperties[MAX_ENTITIES][NUM_LOGICAL_ACTIONS];
 int gNumChangedActions = 0;
+// ExitGame pressed since the last processChangedActions. A frozen or loading game reads the press and the release
+// together, and the action's state alone no longer shows the press
+static bool gExitPressed = false;
 SDLControllers sdlJoysticks;
 float gLastGunNormX[MAX_ENTITIES];
 float gLastGunNormY[MAX_ENTITIES];
@@ -1750,6 +1753,8 @@ void loadGlobalConfig(const IniConfig *ini)
  */
 void addActionToDirtyList(JVSPlayer player, LogicalAction action)
 {
+    if (action == LA_ExitGame && gActionStates[player][action].isActive)
+        gExitPressed = true;
     for (int i = 0; i < gNumChangedActions; i++)
     {
         if (gChangedActions[i].player == player && gChangedActions[i].action == action)
@@ -2457,17 +2462,17 @@ bool keyExitsGame(SDL_Scancode key)
  */
 void processChangedActions()
 {
+    // Exit game triggers a clean shutdown via sdlQuit()
+    if (gExitPressed)
+    {
+        gExitPressed = false;
+        sdlQuit();
+    }
+
     for (int i = 0; i < gNumChangedActions; i++)
     {
         JVSPlayer player = gChangedActions[i].player;
         LogicalAction actionId = gChangedActions[i].action;
-
-        // Exit game triggers a clean shutdown via sdlQuit()
-        if (actionId == LA_ExitGame && gActionStates[player][actionId].isActive)
-        {
-            sdlQuit();
-            continue;
-        }
 
         JVSActionMapping *map = &gJvsMap[player][actionId];
         ActionState *state = &gActionStates[player][actionId];
