@@ -8,6 +8,13 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
 (linuxloader.exe --create config <folder>).
 
 
+3.0.15 -29 (2026-12-20)
+-----------------------
+- A short Escape on a frozen or loading game is no longer lost: the game ends once it draws again.
+- Wheel: let go while the game draws nothing for 0.3 s, the force back over 0.4 s (Tuning Race: 5 s when the
+  other cabinet leaves a linked race).
+Not tried on a cabinet, on a real wheel, nor on Linux.
+
 3.0.15 -28 (2026-12-20)
 -----------------------
 - Hummer: the wheel is held where the game asks, as on the cabinet; FFB_CENTRING_SPRING sets the strength
