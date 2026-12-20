@@ -138,7 +138,7 @@ static CarState readCar(void)
 }
 
 // The steering as the game reads it, -1 (left) .. 1
-static float steeringNow(void)
+float outrunFfbSteering(void)
 {
     if (steerPlayer < 0)
     {
@@ -243,7 +243,7 @@ static void raceEffects(const CarState *car, uint64_t now, float dt, const Outru
     else if (!leftOut)
         phys.outside = 0;
     else if (!phys.outside)
-        phys.outside = steeringNow() < 0.0f ? -1 : 1;
+        phys.outside = outrunFfbSteering() < 0.0f ? -1 : 1;
     if (phys.outside)
         *right += road * roll * 0.10f * (float)phys.outside;
     else
@@ -305,7 +305,7 @@ static void menuEffects(const CarState *car, uint64_t now, OutrunFfbEffects *out
     phys.decides = decides;
     if (click || decide)
     {
-        float position = steeringNow();
+        float position = outrunFfbSteering();
         phys.notchMs = now;
         phys.notchDecide = decide;
         // Against the turn: a wheel turned right is knocked left; at the centre, every other one each way

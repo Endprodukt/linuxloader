@@ -32,6 +32,7 @@
 #include "../hardware/rawthrills/cruisnBlast.h"
 #include "../hardware/lindbergh/forceFeedback.h"
 #include "../hardware/lindbergh/netOutputs.h"
+#include "../hardware/lindbergh/hummerFfb.h"
 #include "../hardware/lindbergh/outrunFfb.h"
 #include "../agent/agent.h"
 #include "../log/log.h"
@@ -1605,6 +1606,7 @@ int initPatch()
             // Set IPs
             hummerSetIPs(0x09c2fe90);
             hummerLinkAuto(0x09c2fe90); // [Game.hummer-ext] LINK = AUTO
+            hummerFfbInstall();         // the car and the menus read for FFB_PHYSICS
 
             // Forces FFB command output
             if (getConfig()->emulateDriveboard)

@@ -117,6 +117,20 @@ The follow list of games are supported. It is worth noting that there are multip
   `FFB_INVERT` still apply. Off: the game's force feedback alone.
 
 
+### Hummer Extreme
+
+- Physics force feedback, as OutRun's: `[Game.hummer-ext]` `FFB_PHYSICS = true` (off by default; Tab window, Game
+  options, switched on and off at once) works the wheel's forces out from the car instead of the drive board: the pull
+  back to the centre growing with the speed and the steering thick at a standstill, the counter-steer of a slide,
+  stronger the faster, the road's waves (the steering heavier in a dip, lighter over a crest, loose in the air) and each
+  front wheel's bumps to its side, the ground under each wheel (dirt, mud, grass, water, wood, snow, ice, asphalt, iron,
+  rubble, rock...) and the road's slope, a strong sway from side to side during the boost, the hits of the other cars
+  from the left, the right, the front or the rear and as hard as they are, the walls, the landings and the crashes. In
+  the menus a lightly centred wheel with a notch at each change of the choice. Nothing in the attract.
+  `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE` (the boost too), `_KERBS` (the waves and the bumps), `_IMPACTS`,
+  `_MENU` (percent, 0 to 200) weigh each part; `FFB_STRENGTH` and `FFB_INVERT` still apply. Off: the game's force
+  feedback alone. Hummer Extreme only, not the other Hummer versions.
+
 
 ## Configuration File : linuxloader.ini
 

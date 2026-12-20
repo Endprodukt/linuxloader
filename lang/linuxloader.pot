@@ -1613,6 +1613,74 @@ msgid ""
 msgstr ""
 
 #: src/loader/config/gameOptions.c
+msgid ""
+"Instead of the game's own force feedback, in the races and the menus: "
+"effects worked out from the car, the steering's weight growing with the "
+"speed and thick at a standstill, the counter-steer of a slide, the road's "
+"waves and each wheel's bumps, the ground under the wheels, the boost's sway, "
+"the hits of the other cars from their side, and a notch at each change in "
+"the menus. Unticked: the game's force feedback alone."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The pull back to the centre, heavier with the speed, and the steering's "
+"resistance, strong at a standstill, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The wheel drawn towards the counter-steer while the car slides, the more the "
+"faster, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The ground under each wheel (dirt, mud, grass, water, wood, snow, ice, "
+"asphalt, iron, rubble, rock...), each with its own grain, weight and pull, "
+"and the road's slope pulling downhill, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: engine and boost"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The boost's strong sway from side to side, and the engine's light shake, in "
+"%."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Physics: waves and bumps"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The road's waves, the wheel heavier in a dip and lighter over a crest, and "
+"the knock of each front wheel's bumps to its side, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"The hits of the other cars, from the left, the right, the front or the rear "
+"and as hard as they are, the walls, the landings and the crashes, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"In the menus: the wheel held lightly in the centre with some resistance, and "
+"a notch at each change of the choice, in %."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
 msgid "Force feedback gain"
 msgstr ""
 

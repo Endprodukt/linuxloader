@@ -35,5 +35,7 @@ bool outrunFfbActive(void);
 void outrunFfbSound(int cue);
 // The effects at nowMs: the car read, the forces worked out; called at about 100 Hz by one thread at a time
 void outrunFfbEffects(uint64_t nowMs, const OutrunFfbPage *page, OutrunFfbEffects *out);
+// The steering as the game reads it, -1 (left) .. 1, any JVS game's (Hummer's menus too); from the effects' thread
+float outrunFfbSteering(void);
 
 #endif
