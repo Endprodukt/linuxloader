@@ -8,6 +8,18 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
 (linuxloader.exe --create config <folder>).
 
 
+3.0.15 -28 (2026-12-20)
+-----------------------
+- Hummer: the wheel is held where the game asks, as on the cabinet; FFB_CENTRING_SPRING sets the strength
+  (Endprodukt).
+- Hummer Extreme: FFB_PHYSICS, a physics force feedback as an option, off by default (Endprodukt).
+- Servo board output (RawDrive) of Gaelco, Namco N2 and Cruis'n Blast: right checksum.
+- Controls: a trigger bound to a button works from the start (Namco, Gaelco).
+- WIDTH and HEIGHT kept after F11. CROP_BARREL and Cruis'n Blast's render scaling fixed.
+- Fixed: Sega games' sound code without a sound device; ArcServer's cards no longer make the game wait.
+- The games' network and file calls answer as on Linux.
+Not tried on a cabinet, nor on Linux.
+
 3.0.15 -27 (2026-12-19)
 -----------------------
 - Tuning Race: LINK = AUTO links the cabinets. Nirin: LINK_ID links them after a first start alone
