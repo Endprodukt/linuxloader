@@ -25,6 +25,8 @@
 #ifdef _WIN32
 #include <windows.h>
 
+void controllersOpening(int opening); // mainW.cpp
+
 // LL_ALLOCS=1: each allocation of address space of 4 MB or more, by whatever asks for it (the game's, a driver's, the
 // C runtime's heap), with the modules on its stack: where a 32-bit process's 4 GB go
 typedef LONG(NTAPI *NtAllocateVirtualMemoryFn)(HANDLE, PVOID *, ULONG_PTR, PSIZE_T, ULONG, ULONG);
@@ -182,6 +184,9 @@ void initMain(char *configPath, char *controlsPath)
     }
     log_info("Card reader initialized");
 
+#ifdef _WIN32
+    controllersOpening(1);
+#endif
     if (initSdlInput(controlsPath) != 0)
         exit(1);
     log_info("SDL input initialized");
@@ -195,6 +200,9 @@ void initMain(char *configPath, char *controlsPath)
     // EVDEV mode: initSdlInput() skips sdlFfbInit(), so init FFB here
     if (getConfig()->inputMode == 2)
         sdlFfbInit();
+#ifdef _WIN32
+    controllersOpening(0);
+#endif
 
     netOutputsInit();
     atexit(netOutputsShutdown);
