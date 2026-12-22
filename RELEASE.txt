@@ -8,6 +8,16 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
 (linuxloader.exe --create config <folder>).
 
 
+3.0.15 -30 (2026-12-22)
+-----------------------
+- Wheel boards: Namco's Kickback, Gaelco's and Cruis'n Blast's each emulated on its own, no longer as Sega's.
+- Network outputs: their own messages, untranslated, as RawKickback, RawGaelco and RawCruisnBlast; RawDrive is
+  Sega's servo board alone.
+- Cruis'n Blast: no force in the attract mode and the operator's menus, as on the cabinet.
+- Controls: [Driving.<short name>] changes some keys for one game (docs/Controls-Guide.md).
+- FFB_SPRING_GAIN for one game.
+Tried on this PC with a simulated wheel; not on the cabinets, a real wheel nor Linux.
+
 3.0.15 -29 (2026-12-20)
 -----------------------
 - A short Escape on a frozen or loading game is no longer lost: the game ends once it draws again.
