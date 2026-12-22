@@ -8,6 +8,12 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
 (linuxloader.exe --create config <folder>).
 
 
+3.0.15 -32 (2026-12-22)
+-----------------------
+- Windows: a game stuck on a black screen at its start, while the controllers are opened, is ended after 15 s and
+  started again, once; stuck again, the run ends. Written in linuxloader.log.
+Tried on a PC with a simulated block; not on a cabinet, nor with a real wheel.
+
 3.0.15 -31 (2026-12-22)
 -----------------------
 - Sega servo board: vibration 3 times stronger, dampers as the game asks them (Initial D, Race TV).
