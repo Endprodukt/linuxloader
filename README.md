@@ -63,14 +63,14 @@ version on one line (`linuxloader v3.0.15-ffbedition-20261216-23-njz3 FFB Editio
 
 ### Force feedback
 
-On the menu's force feedback page, or in `[ForceFeedback]`:
+In `[ForceFeedback]`; the device, the strength and the direction also on the menu's force feedback page:
 
 - `FFB_DEVICE`: `AUTO` (the first controller) or a device's name. It may be another device than the one the steering is
   read from.
 - `FFB_STRENGTH`: in percent, for all the effects. `FFB_INVERT = true` when the wheel pushes the wrong way.
 - `FFB_CONSTANT_GAIN` (torque), `FFB_SPRING_GAIN`, `FFB_DAMPER_GAIN` and `FFB_SINE_GAIN` (vibration) set each kind of
   effect.
-- `FFB_GAIN`, in a game's own options, sets that game alone.
+- `FFB_GAIN` and the four gains above, in a game's own options, set that game alone.
 
 ### Write folder
 

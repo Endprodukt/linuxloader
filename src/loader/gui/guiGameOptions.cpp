@@ -434,7 +434,7 @@ void gameOptionsIniValues(std::vector<IniValue> &values)
     for (int i = 0; section[0] && i < gameOptionCount; i++)
     {
         const GameOption *option = &gameOptionTable[i];
-        if (!option->applies())
+        if (!option->applies() || !gameOptionToSave(option))
             continue;
         char text[64];
         gameOptionFormat(option, text, sizeof(text));

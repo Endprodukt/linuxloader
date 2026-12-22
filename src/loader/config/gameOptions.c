@@ -70,10 +70,28 @@ static bool driveBoard(void)
     return outrun() || hummer() || initialD() || crc() == SEGA_RACE_TV_SBPF || crc() == R_TUNED_SBQW;
 }
 
-// The games whose force feedback goes through the loader's servo board model (forceFeedback.c)
+// Namco's Kickback board (kickbackBoard.c); Nirin has none
+static bool kickbackBoard(void)
+{
+    return group() == GROUP_DEAD_HEAT && crc() != NIRIN;
+}
+
+// The games whose force feedback goes through the loader's model of their wheel board (forceFeedback.c)
 static bool servoBoard(void)
 {
-    return driveBoard() || group() == GROUP_DEAD_HEAT || group() == GROUP_GAELCO || crc() == CRUISN_BLAST;
+    return driveBoard() || kickbackBoard() || group() == GROUP_GAELCO || crc() == CRUISN_BLAST;
+}
+
+// The boards with a spring and a damper: the others drive their motor's torque alone
+static bool springBoard(void)
+{
+    return driveBoard() || kickbackBoard();
+}
+
+// The boards with a vibration of their own
+static bool vibrationBoard(void)
+{
+    return driveBoard() || group() == GROUP_GAELCO;
 }
 
 // The Lindbergh games: their JVS I/O board through the base board (not Namco's N2 games, not Gaelco's,
@@ -340,7 +358,21 @@ const GameOption gameOptionTable[] = {
      // xgettext:no-c-format (shown as it is)
      N_("This game's spring, in %: its stiffness and the most force it gives, the shocks left as they are. Read "
         "instead of FFB_SPRING_GAIN of [ForceFeedback]."),
-     GAME_OPTION_RANGE, FIELD(ffbSpringGain), false, NULL, NULL, 0, 400, false, servoBoard},
+     GAME_OPTION_RANGE, FIELD(ffbSpringGain), false, NULL, NULL, 0, 400, false, springBoard},
+    {"FFB_CONSTANT_GAIN", N_("Torque gain"),
+     // xgettext:no-c-format (shown as it is)
+     N_("This game's torque, in %: the wheel's pull in bends, and the shocks most games send as a torque. Read instead "
+        "of FFB_CONSTANT_GAIN of [ForceFeedback]."),
+     GAME_OPTION_RANGE, FIELD(ffbConstantGain), false, NULL, NULL, 0, 400, false, servoBoard},
+    {"FFB_DAMPER_GAIN", N_("Damper gain"),
+     // xgettext:no-c-format (shown as it is)
+     N_("This game's damper, in %: how much the wheel resists being turned. Read instead of FFB_DAMPER_GAIN of "
+        "[ForceFeedback]."),
+     GAME_OPTION_RANGE, FIELD(ffbDamperGain), false, NULL, NULL, 0, 400, false, springBoard},
+    {"FFB_SINE_GAIN", N_("Vibration gain"),
+     // xgettext:no-c-format (shown as it is)
+     N_("This game's vibration, in %. Read instead of FFB_SINE_GAIN of [ForceFeedback]."),
+     GAME_OPTION_RANGE, FIELD(ffbSineGain), false, NULL, NULL, 0, 400, false, vibrationBoard},
     {"FFB_CENTRING_SPRING", N_("Centring spring"),
      // xgettext:no-c-format (shown as it is)
      N_("Hummer asks its servo board to hold the wheel at a position (the centre in a race), with a force curve of its "
@@ -386,6 +418,7 @@ const GameOption gameOptionTable[] = {
 const int gameOptionCount = (int)(sizeof(gameOptionTable) / sizeof(gameOptionTable[0]));
 
 static int launchValues[sizeof(gameOptionTable) / sizeof(gameOptionTable[0])];
+static bool generalChanged[sizeof(gameOptionTable) / sizeof(gameOptionTable[0])];
 
 // The drive board on the game's first serial port; OutRun's deluxe cabinet (SP SDX) has its motion board on the
 // second
@@ -474,7 +507,10 @@ bool gameOptionParse(const GameOption *option, const char *text)
 void gameOptionsRemember(void)
 {
     for (int i = 0; i < gameOptionCount; i++)
+    {
         launchValues[i] = gameOptionValue(&gameOptionTable[i]);
+        generalChanged[i] = false;
+    }
     for (int i = 0; i < gameBoardCount; i++)
     {
         launchBoards[i].emulated = gameBoardEmulated(&gameBoardTable[i]);
@@ -485,6 +521,17 @@ void gameOptionsRemember(void)
 int gameOptionLaunchValue(const GameOption *option)
 {
     return launchValues[option - gameOptionTable];
+}
+
+bool gameOptionToSave(const GameOption *option)
+{
+    if (option->field != FIELD(ffbConstantGain) && option->field != FIELD(ffbSpringGain) &&
+        option->field != FIELD(ffbDamperGain) && option->field != FIELD(ffbSineGain))
+        return true;
+    // Once written, a value put back to the first one is written too
+    bool *changed = &generalChanged[option - gameOptionTable];
+    *changed = *changed || gameOptionValue(option) != gameOptionLaunchValue(option);
+    return *changed;
 }
 
 bool gameBoardEmulated(const GameBoard *board)
