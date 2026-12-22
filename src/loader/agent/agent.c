@@ -271,6 +271,24 @@ void agentDriveboard(const unsigned char *bytes, size_t count)
     SDL_UnlockMutex(journalLock);
 }
 
+void agentBoardMessage(const unsigned char *bytes, size_t count)
+{
+    if (!active || count == 0)
+        return;
+    SDL_LockMutex(journalLock);
+    for (size_t i = 0; i < count; i++)
+        journalAdd(&driveBytes, " %02X", bytes[i]);
+    if (servoOn)
+    {
+        char line[100]; // a journal's entry is one line
+        int length = snprintf(line, sizeof(line), "%llu", (unsigned long long)frames);
+        for (size_t i = 0; i < count && length + 4 < (int)sizeof(line); i++)
+            length += snprintf(line + length, sizeof(line) - (size_t)length, " %02X", bytes[i]);
+        journalAdd(&servoLines, "%s\n", line);
+    }
+    SDL_UnlockMutex(journalLock);
+}
+
 // The board model's effects, a line for each one that changed since the last frame
 static void sampleForceFeedback(void)
 {

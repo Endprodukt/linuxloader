@@ -1,7 +1,9 @@
 #ifndef FFB_H
 #define FFB_H
 
+#include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C"
@@ -18,6 +20,26 @@ void sdlFfbStop(void);
 void ffbStopAtExit(void);
 void sdlFfbRumble(float left, float right, int duration_ms);
 void sdlFfbDriveboard(const unsigned char *buffer, size_t count);
+
+// A wheel board other than Sega's servo board (Namco's Kickback, Gaelco's interface, Raw Thrills' driver board): its
+// own module works out its effects from what the game sends it, on that board's full scale. FFB_STRENGTH, FFB_GAIN,
+// the effects' gains, FFB_INVERT and the wheel let go while the game is frozen are applied here, as for Sega's
+typedef struct
+{
+    float constant;       // -1..1 of the board's torque, + pushing the wheel to the left
+    float springStrength; // 0..1
+    float springCentre;   // -1..1 of the wheel's half travel, + to the right (SDL's condition centre)
+    float damperStrength; // 0..1
+    float sineStrength;   // 0..1
+    int sinePeriodMs;
+} FfbBoardEffects;
+// The board's effects at now, read on the FFB thread under its lock
+typedef void (*FfbBoardEffectsFn)(uint64_t now, FfbBoardEffects *effects);
+// The game's board, given once its I/O is installed: Sega's servo board's emulation is then left aside
+void sdlFfbBoard(FfbBoardEffectsFn effects);
+// A change of the board's state, made by update(data) under the FFB thread's lock (true: the state changed), then sent
+// to the wheel; the board's writers may then run on several threads
+void sdlFfbBoardUpdate(bool (*update)(void *data), void *data);
 void sdlFfbPause(int paused);
 // The game reads its events, at each picture it draws: without it for 300 ms, the wheel is let go
 void sdlFfbGameAlive(void);

@@ -23,6 +23,8 @@ void agentFrame(unsigned int fbo, int width, int height);
 
 // The bytes the game writes to the drive board (driveBoard.c), for `step`'s answer and `servo`
 void agentDriveboard(const unsigned char *bytes, size_t count);
+// One message to another wheel board (Kickback, Gaelco, Raw Thrills): `servo` records it as one line, whatever its length
+void agentBoardMessage(const unsigned char *bytes, size_t count);
 
 #ifdef __cplusplus
 }

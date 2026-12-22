@@ -110,6 +110,10 @@ static int outputCount = 0;
 static bool servoSeen = false; // servo board frames sent (netOutputsServo)
 static int servoTorque = 0x80; // their last torque (84), 0x80 for none
 static int servoSine = 0;      // their last sine amplitude (85), 0 for none
+static const char *boardName = NULL; // another board's (netOutputsBoardRest)
+static uint8_t boardRest[32];
+static size_t boardRestCount = 0;
+static bool boardSent = false; // bytes sent to that board since the start
 
 // Lines produced since the server thread last ran. Protected by stateMutex.
 static char *pending = NULL;
@@ -836,6 +840,12 @@ static void stopServer(void)
         servoTorque = 0x80;
         servoSine = 0;
     }
+    if (boardSent && boardRestCount && boardName && running)
+    {
+        for (size_t i = 0; i < boardRestCount; i++)
+            pendingLine(boardName, boardRest[i]);
+        log_warn("Network outputs: the wheel board's motor set to rest before mame_stop (%s)", boardName);
+    }
     pendingAppend("mame_stop = 1\r", strlen("mame_stop = 1\r"));
     stopping = true;
     running = false;
@@ -1141,4 +1151,29 @@ void netOutputsDrive(const uint8_t *bytes, size_t count)
         lastDrive = bytes[i];
     }
     SDL_UnlockMutex(stateMutex);
+}
+
+void netOutputsBoard(const char *name, const uint8_t *bytes, size_t count)
+{
+    if (!stateMutex || !bytes || !name)
+        return;
+    SDL_LockMutex(stateMutex);
+    if (running)
+        for (size_t i = 0; i < count; i++)
+            pendingLine(name, bytes[i]);
+    boardSent = boardSent || count > 0;
+    SDL_UnlockMutex(stateMutex);
+}
+
+void netOutputsBoardRest(const char *name, const uint8_t *bytes, size_t count)
+{
+    if (!bytes || !name)
+        return;
+    if (stateMutex) // the boards are installed before the server starts
+        SDL_LockMutex(stateMutex);
+    boardName = name;
+    boardRestCount = count < sizeof(boardRest) ? count : sizeof(boardRest);
+    memcpy(boardRest, bytes, boardRestCount);
+    if (stateMutex)
+        SDL_UnlockMutex(stateMutex);
 }

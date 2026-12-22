@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Lindbergh Loader\n"
 "Report-Msgid-Bugs-To: https://github.com/njz3/linuxloader/issues\n"
-"POT-Creation-Date: 2026-12-20 00:05+0100\n"
+"POT-Creation-Date: 2026-12-22 13:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1011,7 +1011,7 @@ msgid "Controls on Raw Thrills I/O board (RIO2, USB)"
 msgstr ""
 
 #: src/loader/gui/guiGameOptions.cpp
-msgid "Motor board: USB H-Bridge"
+msgid "Motor board: wheel driver board on the parallel port"
 msgstr ""
 
 #: src/loader/gui/guiGameOptions.cpp
@@ -1691,6 +1691,17 @@ msgid ""
 "cabinet's strong motor would give it: a game asking 50 % gets 200 % (OutRun "
 "2, Hummer); one asking its full gain, 100 %. The game's own force cap still "
 "applies."
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+msgid "Spring gain"
+msgstr ""
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"This game's spring, in %: its stiffness and the most force it gives, the "
+"shocks left as they are. Read instead of FFB_SPRING_GAIN of [ForceFeedback]."
 msgstr ""
 
 #: src/loader/config/gameOptions.c

@@ -38,6 +38,16 @@ Key = Value1, Value2, ...
 
 - **Value** : One or more physical input strings, separated by commas, that will trigger the action. 
 
+A section followed by a game's short name (`--list-games`), `[Driving.deadheat]`, is read over that section for that game alone: each key it has replaces the section's own. For example, Dead Heat's test menu moves with Up and Down, which a panel without a hat can give from its shift paddles there only:
+
+```
+[Driving.deadheat]
+Up = KEY_I, JOY0_HAT0_UP, JOY0_BUTTON_8
+Down = KEY_K, JOY0_HAT0_DOWN, JOY0_BUTTON_9
+```
+
+The Controls page (Tab) shows and saves the section itself, not the game's.
+
 ## **3. Configuration Sections** 
 
 ## **[Config]** 

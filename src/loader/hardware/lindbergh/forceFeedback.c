@@ -462,6 +462,72 @@ static WheelEffects boardEffects(void)
     return effects;
 }
 
+static FfbBoardEffectsFn otherBoard = NULL; // the game's board when it is not Sega's (sdlFfbBoard)
+
+// Another board's effects, on its own full scale, as the servo board's are once its gain and cap applied
+static WheelEffects otherBoardEffects(Uint64 now)
+{
+    WheelEffects effects;
+    memset(&effects, 0, sizeof(effects));
+    if (wheelPaused || !otherBoard)
+        return effects;
+    FfbBoardEffects b;
+    memset(&b, 0, sizeof(b));
+    otherBoard(now, &b);
+    const EmulatorConfig *config = getConfig();
+    float strength = (float)SDL_max(config->ffbStrength, 0) / 100.0f *
+                     (config->ffbGameGain > 0 ? (float)config->ffbGameGain / 100.0f : 1.0f);
+    float sign = config->ffbInvert ? -1.0f : 1.0f;
+    float springGain = effectGain(config->ffbSpringGain);
+    effects.constant = sign * b.constant * strength * effectGain(config->ffbConstantGain);
+    effects.springStrength = b.springStrength * strength * springGain;
+    effects.springSaturation = strength * springGain;
+    effects.springCentre = b.springCentre; // as the servo board's 87: FFB_INVERT turns the torque, not the axis
+    effects.damperStrength = b.damperStrength * strength * effectGain(config->ffbDamperGain);
+    effects.sineStrength = b.sineStrength * strength * effectGain(config->ffbSineGain);
+    effects.sinePeriodMs = b.sinePeriodMs > 0 ? b.sinePeriodMs : 100;
+    return effects;
+}
+
+// The game's own board: Sega's servo board, or the one given to sdlFfbBoard
+static WheelEffects gameBoardEffects(Uint64 now)
+{
+    return otherBoard ? otherBoardEffects(now) : boardEffects();
+}
+
+void sdlFfbBoard(FfbBoardEffectsFn effects)
+{
+    otherBoard = effects;
+}
+
+void sdlFfbBoardUpdate(bool (*update)(void *data), void *data)
+{
+    if (!boardLock)
+    {
+        update(data);
+        return;
+    }
+    SDL_LockMutex(boardLock);
+    bool changed = update(data);
+    FfbBoardEffects b;
+    memset(&b, 0, sizeof(b));
+    if (changed)
+    {
+        board.dirty = true;
+        SDL_SignalCondition(boardChanged);
+        if (otherBoard)
+            otherBoard(SDL_GetTicks(), &b);
+    }
+    SDL_UnlockMutex(boardLock);
+    // A gamepad rumbles each change for a moment, as the servo board's 84 and 85 frames make it
+    if (changed && !wheelMode && !agentBoard && !wheelPaused)
+    {
+        float vibration = SDL_clamp(b.sineStrength, 0.0f, 1.0f);
+        sdlFfbRumble(SDL_min(SDL_max(b.constant, 0.0f) + vibration, 1.0f),
+                     SDL_min(SDL_max(-b.constant, 0.0f) + vibration, 1.0f), 100);
+    }
+}
+
 // A physics force feedback's effects in the board's stead, FFB_STRENGTH and FFB_INVERT applied
 static WheelEffects insteadEffects(const WheelEffects *car)
 {
@@ -511,7 +577,7 @@ static WheelEffects hummerEffects(Uint64 now)
 // torque kept, the car's effects added, FFB_STRENGTH and FFB_INVERT applied to them; under the board's lock
 static WheelEffects cruisnBlastEffects(Uint64 now)
 {
-    WheelEffects effects = boardEffects();
+    WheelEffects effects = gameBoardEffects(now);
     if (wheelPaused)
         return effects;
     CruisnBlastFfbEffects car;
@@ -653,7 +719,7 @@ static int SDLCALL wheelThreadMain(void *data)
             physicsNext = now + PHYSICS_TICK_MS;
         }
         else
-            effects = boardEffects();
+            effects = gameBoardEffects(now);
         if (forceShare < 1.0f)
             effectsScale(&effects, forceShare);
         SDL_UnlockMutex(boardLock);
@@ -787,7 +853,7 @@ int sdlFfbAgentEffects(float effects[5])
     WheelEffects now = cruisnBlastFfbActive() ? cruisnBlastEffects(ticks)
                        : outrunFfbActive()      ? physicsEffects(ticks)
                        : hummerFfbActive()      ? hummerEffects(ticks)
-                                                : boardEffects();
+                                                : gameBoardEffects(ticks);
     SDL_UnlockMutex(boardLock);
     effects[0] = now.constant;
     effects[1] = now.springStrength;

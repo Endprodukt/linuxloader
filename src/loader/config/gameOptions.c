@@ -336,6 +336,11 @@ const GameOption gameOptionTable[] = {
         "servo board made up for, as a real cabinet's strong motor would give it: a game asking 50 % gets 200 % (OutRun 2, "
         "Hummer); one asking its full gain, 100 %. The game's own force cap still applies."),
      GAME_OPTION_RANGE, FIELD(ffbGameGain), false, NULL, NULL, 0, 400, false, servoBoard},
+    {"FFB_SPRING_GAIN", N_("Spring gain"),
+     // xgettext:no-c-format (shown as it is)
+     N_("This game's spring, in %: its stiffness and the most force it gives, the shocks left as they are. Read "
+        "instead of FFB_SPRING_GAIN of [ForceFeedback]."),
+     GAME_OPTION_RANGE, FIELD(ffbSpringGain), false, NULL, NULL, 0, 400, false, servoBoard},
     {"FFB_CENTRING_SPRING", N_("Centring spring"),
      // xgettext:no-c-format (shown as it is)
      N_("Hummer asks its servo board to hold the wheel at a position (the centre in a race), with a force curve of its "

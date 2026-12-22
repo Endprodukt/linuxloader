@@ -17,22 +17,22 @@
 //
 // The Kickback wheel board: on its own serial port, left closed, and set to torque type 0 (no motor), for which its
 // functions skip their exchanges (the steering check at boot passes, as with a board that answers). The game sets
-// its spring, viscosity, reflect (a torque) and centre offset each frame of a race (clGameInput::update); they become
-// the Sega servo board's frames of the loader's FFB model (forceFeedback.c), so the wheel, the agent's journal and the
-// network outputs follow them as for the Lindbergh games. The cabinet's lamps are the Kickback board's too
+// its spring, viscosity, reflect (a torque) and centre offset each frame of a race (clGameInput::update): the
+// Kickback board's own emulation (kickbackBoard.c) plays them on the wheel and sends its frames to the network
+// outputs. The cabinet's lamps are the Kickback board's too
 // (clKickback::setLamp and its named setters): read in the instance each frame, they are the network outputs' lamps.
 // Nirin's are the I/O board's own outputs (clJVLamp), read where the game leaves them for the board.
 
+#include <SDL3/SDL_timer.h>
 #include <stdbool.h>
 #include <stdint.h>
 
 #include "deadHeatIo.h"
+#include "kickbackBoard.h"
 #include "v4l2Camera.h"
 #include "../../config/config.h"
-#include "../lindbergh/forceFeedback.h"
 #include "../lindbergh/jvs.h"
 #include "../lindbergh/netOutputs.h"
-#include "../../agent/agent.h"
 #include "../../log/log.h"
 #include "../../patching/flowControl.h"
 
@@ -323,32 +323,7 @@ static void n2Update(void)
     }
 }
 
-// --- the Kickback board as the servo board's frames
-
-typedef struct
-{
-    bool started;
-    int spring, viscosity, reflect, centre;
-} Kickback;
-
-static Kickback sent;
-
-// A frame of the Sega servo board: command, two 7-bit bytes, checksum
-static void servoFrame(uint8_t command, int first, int second)
-{
-    uint8_t frame[4] = {command, (uint8_t)(first & 0x7F), (uint8_t)(second & 0x7F), 0};
-    frame[3] = (uint8_t)((frame[0] ^ frame[1] ^ frame[2]) & 0x7F); // as the Sega games' own commands
-    netOutputsServo(frame);
-    agentDriveboard(frame, 4);
-    sdlFfbDriveboard(frame, 4);
-}
-
-// A centred value of the servo board (84 torque, 87 spring centre): 0x80 is 0, on 14 bits
-static void servoCentred(uint8_t command, int value)
-{
-    int raw = value + 0x80;
-    servoFrame(command, raw >> 7, raw);
-}
+// --- the Kickback board
 
 // The lamps as the network outputs' RawLamps, lamp0 the first (bit 7)
 static void kickbackLamps(const uint8_t *kickback)
@@ -392,39 +367,45 @@ static void boardLamps(void)
     netOutputsSetGpo(0, lamps);
 }
 
+// DEBUG_MSGS: what the game asks of its Kickback board, its least and most each second, to set the gains by
+static void kickbackLog(int spring, int viscosity, int reflect, int centre)
+{
+    static Uint64 since;
+    static int low[4], high[4];
+    int values[4] = {spring, viscosity, reflect, centre};
+    Uint64 now = SDL_GetTicks();
+    for (int i = 0; i < 4; i++)
+    {
+        if (!since || values[i] < low[i])
+            low[i] = values[i];
+        if (!since || values[i] > high[i])
+            high[i] = values[i];
+    }
+    if (!since)
+        since = now;
+    if (now - since < 1000)
+        return;
+    since = 0;
+    if (!low[0] && !high[0] && !low[1] && !high[1] && !low[2] && !high[2] && !low[3] && !high[3])
+        return; // the board idle, outside a race
+    log_warn("Kickback: spring %d..%d, viscosity %d..%d, reflect %d..%d, centre %d..%d", low[0], high[0], low[1],
+             high[1], low[2], high[2], low[3], high[3]);
+}
+
 static void kickbackUpdate(void)
 {
     const uint8_t *kickback = game->kickback ? KICKBACK_INSTANCE : NULL;
     if (!kickback)
         return;
     kickbackLamps(kickback);
-    if (!sent.started)
-    {
-        servoFrame(0x80, 0x00, 0x01); // effects on, permanent
-        servoFrame(0x81, 0x7F, 0x7F); // no cap
-        servoFrame(0x83, 0x7F, 0x00); // full gain: FFB_STRENGTH scales the whole
-        servoFrame(0x88, 0x00, 0x00); // spring on
-        sent.started = true;
-        sent.spring = sent.viscosity = sent.reflect = sent.centre = -1000;
-    }
     // Scales of clGameInput::update: spring, viscosity 0..127, reflect -127..127, centre offset -511..511
     int spring = kickback[game->kickbackSpring] & 0x7F;
     int viscosity = kickback[game->kickbackViscosity] & 0x7F;
     int reflect = (int8_t)kickback[game->kickbackReflect];
-    int centre = *(const int32_t *)(kickback + game->kickbackCentre) / 4;
-    centre = centre < -127 ? -127 : centre > 127 ? 127 : centre;
-    if (spring != sent.spring)
-        servoFrame(0x8B, spring, 0x00);
-    if (viscosity != sent.viscosity)
-        servoFrame(0x86, 0x10, viscosity);
-    if (reflect != sent.reflect)
-        servoCentred(0x84, reflect);
-    if (centre != sent.centre)
-        servoCentred(0x87, centre);
-    sent.spring = spring;
-    sent.viscosity = viscosity;
-    sent.reflect = reflect;
-    sent.centre = centre;
+    int centre = *(const int32_t *)(kickback + game->kickbackCentre);
+    if (getConfig()->showDebugMessages)
+        kickbackLog(spring, viscosity, reflect, centre);
+    kickbackBoardExec(spring, viscosity, reflect, centre);
 }
 
 // --- clSystemN2, replaced
@@ -507,5 +488,7 @@ void deadHeatIoInstall(void)
         patchMemoryFromString(game->torqueTypeRead, (char *)game->torqueTypePatch);
     if (game->ackTxVsync)
         detourFunction(game->ackTxVsync, n2AckNow);
+    if (game->kickback)
+        kickbackBoardInstall();
     log_info("Namco N2 I/O board emulated%s", game->kickback ? ", and the Kickback wheel board" : "");
 }

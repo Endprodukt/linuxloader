@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "gaelcoBoard.h"
 #include "gaelcoIo.h"
 #include "gaelcoSound.h"
 #include "../../config/config.h"
@@ -39,6 +40,8 @@ extern uint32_t gId;
 #define COMMAND_COIN_COUNTER_2 7
 #define COMMAND_READ_REGISTER 8
 #define COMMAND_WRITE_OUTPUT 9 // params[0] the output, params[1] its value (0 to 255)
+#define COMMAND_WHEEL_FIRST 0x10 // Championship Tuning Race's wheel timers (gaelcoBoard.c)
+#define COMMAND_WHEEL_LAST 0x13
 
 // The commands seen, logged once each to follow what the game asks for
 static bool commandSeen[256];
@@ -235,41 +238,6 @@ static int readRegister(int index)
 
 static int outputs[16];
 
-static void servoFrame(uint8_t command, int first, int second)
-{
-    uint8_t frame[4] = {command, (uint8_t)(first & 0x7F), (uint8_t)(second & 0x7F), 0};
-    frame[3] = (uint8_t)((frame[0] ^ frame[1] ^ frame[2]) & 0x7F); // as the Sega games' own commands
-    netOutputsServo(frame);
-    agentDriveboard(frame, 4);
-    sdlFfbDriveboard(frame, 4);
-}
-
-static void feedbackUpdate(void)
-{
-    static bool started = false;
-    static int sentTorque = -1000, sentVibration = -1;
-    if (!started)
-    {
-        servoFrame(0x80, 0x00, 0x01); // effects on, permanent
-        servoFrame(0x81, 0x7F, 0x7F); // no cap
-        servoFrame(0x83, 0x7F, 0x00); // full gain: FFB_STRENGTH scales the whole
-        started = true;
-    }
-    int torque = (outputs[OUTPUT_MOTOR_B] - outputs[OUTPUT_MOTOR_A]) / 2; // -127..127
-    if (torque != sentTorque)
-    {
-        int raw = torque + 0x80; // the servo board's centred value (84), on 14 bits
-        servoFrame(0x84, raw >> 7, raw);
-        sentTorque = torque;
-    }
-    int vibration = outputs[OUTPUT_VIBRATOR] / 4; // 0..63
-    if (vibration != sentVibration)
-    {
-        servoFrame(0x85, 0x10, vibration);
-        sentVibration = vibration;
-    }
-}
-
 static int soundCommand(int command, int *params)
 {
     float levels[4];
@@ -318,8 +286,7 @@ static int gaelcoIntfCommand(int command, int *params)
     if (command == COMMAND_WRITE_OUTPUT && params && params[0] >= 0 && params[0] < 16)
     {
         outputs[params[0]] = params[1];
-        if (params[0] >= OUTPUT_MOTOR_A && params[0] <= OUTPUT_VIBRATOR)
-            feedbackUpdate();
+        gaelcoBoardOutput(params[0], params[1]);
         if (params[0] < OUTPUT_LAMP_BYTES)
         {
             bool security = gId == RING_RIDERS && params[0] == 0;
@@ -327,6 +294,8 @@ static int gaelcoIntfCommand(int command, int *params)
         }
         return 0;
     }
+    if (command >= COMMAND_WHEEL_FIRST && command <= COMMAND_WHEEL_LAST)
+        gaelcoBoardCommand(command, params);
     if (command == COMMAND_COIN_COUNTER_1 || command == COMMAND_COIN_COUNTER_2)
         return getJVSIO()->state.coinCount[command - COMMAND_COIN_COUNTER_1] & 0xFF; // cumulative, on 8 bits
     return 0;
@@ -386,7 +355,7 @@ static int gaelcoOutport(int port, char *value)
     if (value && (port == 0x44 || port == 0x45))
     {
         outputs[port == 0x44 ? OUTPUT_MOTOR_A : OUTPUT_MOTOR_B] = (uint8_t)*value;
-        feedbackUpdate();
+        gaelcoBoardPort(port, (uint8_t)*value);
     }
     if (value && (port == PORT_OUT_BITS_40 || port == PORT_OUT_BITS_41))
         netOutputsSetGpo(port - PORT_OUT_BITS_40, (uint8_t)*value);
@@ -571,5 +540,6 @@ void gaelcoIoInstall(void)
     replaceIfThere("gaelco_dummy2__Fi", gaelcoSoundNothing);
     replaceIfThere("gaelco_dummy3__Fi", gaelcoSoundNothing);
     replaceVidMode();
+    gaelcoBoardInstall(gId == TOKYO_COP);
     log_info("Gaelco: interface board emulated");
 }

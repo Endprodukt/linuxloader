@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Lindbergh Loader\n"
 "Report-Msgid-Bugs-To: https://github.com/njz3/linuxloader/issues\n"
-"POT-Creation-Date: 2026-12-20 00:05+0100\n"
+"POT-Creation-Date: 2026-12-22 11:21+0100\n"
 "PO-Revision-Date: 2026-10-28 15:00+0100\n"
 "Last-Translator: njz3\n"
 "Language-Team: French\n"
@@ -1078,8 +1078,8 @@ msgid "Controls on Raw Thrills I/O board (RIO2, USB)"
 msgstr "Contrôles sur carte d'E/S Raw Thrills (RIO2, USB)"
 
 #: src/loader/gui/guiGameOptions.cpp
-msgid "Motor board: USB H-Bridge"
-msgstr "Carte moteur : pont en H USB"
+msgid "Motor board: wheel driver board on the parallel port"
+msgstr "Carte moteur : carte de commande du volant sur le port parallèle"
 
 #: src/loader/gui/guiGameOptions.cpp
 msgid "Controls on JVS board"
@@ -1880,6 +1880,20 @@ msgstr ""
 "comme le moteur puissant d'une vraie borne le rendrait : un jeu qui demande "
 "50 % reçoit 200 % (OutRun 2, Hummer), un jeu qui demande tout son gain, 100 "
 "%. Le plafond de force du jeu s'applique toujours."
+
+#: src/loader/config/gameOptions.c
+msgid "Spring gain"
+msgstr "Gain du ressort"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"This game's spring, in %: its stiffness and the most force it gives, the "
+"shocks left as they are. Read instead of FFB_SPRING_GAIN of [ForceFeedback]."
+msgstr ""
+"Le ressort de ce jeu, en % : sa raideur et la force maximale qu'il donne, "
+"les chocs restant tels quels. Lu à la place de FFB_SPRING_GAIN de "
+"[ForceFeedback]."
 
 #: src/loader/config/gameOptions.c
 msgid "Centring spring"
