@@ -1,4 +1,4 @@
-// SEGA Race TV drawn wider than its 4:3 (16:9, 21:9), [Game.srtv] WIDE_SCREEN: the 3D view shows more on the sides
+// SEGA Race TV drawn wider than its 4:3 (16:9, 21:9), [Display] ASPECT_RATIO: the 3D view shows more on the sides
 // (Hor+), the 2D keeps its 4:3 shape in the middle.
 #include <glad/gl.h>
 #include <math.h>
@@ -183,18 +183,39 @@ static void hudMove(float *matrix, int side)
         matrix[12] += (float)side * hudShift;
 }
 
-// A task's sprite over the whole 4:3 screen (the boost's speed lines, a klCSprAnimation): its quad's corners (the header's +0x64 points at its
-// vertices, 8 floats each from +0x2c: x, y, the colour, u, v), through its matrix, at 0 and 640, 0 and 480 (640 x 480
-// units). Stretched to the frame's width instead of moved.
+// A task's quad over the whole 4:3 screen: its corners, through its matrix, at 0 and 640, 0 and 480 (640 x 480
+// units). Stretched to the frame's width instead of moved. The header's +0x60 is what draws it, +0x64 its data: a
+// sprite's (klDrawPrimTriTex: the boost's speed lines, a klCSprAnimation) holds its vertices from +0x2c, 8 floats each
+// (x, y, the colour, u, v); a plain rectangle's (klDrawPrimTri: a klCSprRect, a fade) their count and a pointer to
+// them, 6 floats each (x, y, the colour)
+static void *spritePrim, *rectPrim;
+
 static bool hudFullScreen(uint8_t *header, float *matrix)
 {
-    const float *vertex = *(const float **)(header + 0x64);
+    const void *prim = *(void *const *)(header + 0x60);
+    const float *data = *(const float **)(header + 0x64);
+    if (!data)
+        return false;
+    const float *vertex;
+    int step;
+    if (rectPrim && prim == rectPrim)
+    {
+        vertex = *(const float *const *)((const uint8_t *)data + 4);
+        step = 6;
+    }
+    else if (!spritePrim || prim == spritePrim)
+    {
+        vertex = data + 11;
+        step = 8;
+    }
+    else
+        return false;
     if (!vertex)
         return false;
     float minX = 1e9f, maxX = -1e9f, minY = 1e9f, maxY = -1e9f;
     for (int v = 0; v < 4; v++)
     {
-        const float *p = vertex + 11 + v * 8;
+        const float *p = vertex + v * step;
         float x = matrix[0] * p[0] + matrix[4] * p[1] + matrix[12];
         float y = matrix[1] * p[0] + matrix[5] * p[1] + matrix[13];
         minX = fminf(minX, x);
@@ -377,6 +398,8 @@ static void taskInstall(void)
     orderDraw = findStaticFnAddr("_ZN10COrderInfo4DrawEv");
     creditDraw = findStaticFnAddr("_ZN15CCreditDispTask4DrawEv");
     animationDraw = findStaticFnAddr("_ZN4klib15klCSprAnimation4DrawEv");
+    spritePrim = findStaticFnAddr("_ZN4klib16klDrawPrimTriTexEPNS_17klCDrawPrimHeaderE");
+    rectPrim = findStaticFnAddr("_ZN4klib13klDrawPrimTriEPNS_17klCDrawPrimHeaderE");
     multiDrawOri = (MultiDrawFn)(multi + 5 + *(int32_t *)(multi + 1));
     patchMemoryFromString((size_t)(call + 5), "90");
     replaceCallAtAddress((size_t)(call + 1), (void *)taskDraw);

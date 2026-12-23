@@ -391,7 +391,8 @@ void srtvFfbEffects(uint64_t nowMs, SrtvFfbEffects *out)
     if (fx.crashMs && nowMs - fx.crashMs < 600)
         offerSine(out, impacts * 0.35f * SDL_expf(-(float)(nowMs - fx.crashMs) / 200.0f), 28.0f);
 
-    if (!t.valid || resumed || nowMs - t.sampledMs > 250)
+    // a sample taken after nowMs was read is a fresh one
+    if (!t.valid || resumed || (nowMs > t.sampledMs && nowMs - t.sampledMs > 250))
     {
         // Out of a race or the game driving: nothing more, the events since then not played at the next one
         fx.shifts = t.shifts;
