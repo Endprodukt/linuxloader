@@ -12,9 +12,10 @@
 //   the loader's JVS state (controls.ini): ANALOGUE_1 steers, ANALOGUE_2 is the gas pedal, ANALOGUE_3 the brake (or
 //   BUTTON_1), BUTTON_2 the view, BUTTON_3 the music, UP and DOWN the volume (and the menus), START, SERVICE, TEST and
 //   the two coins.
-// - The force feedback: the wheel's motor (Wheel_Set, -1..1, + turning left) as the Sega servo board's torque frames of
-//   the loader's force feedback; in the menus the centring they ask for, a quarter of it; in a race the game's, with
-//   its effects (bumps, crashes, off road) turned on. With FFB_PHYSICS, effects worked out from the car are played
+// - The force feedback: the wheel's driver board (cruisnBlastBoard.c), its motor set by Wheel_Set (-1..1, + turning
+//   left); the wheel plays, in the menus, the centring they ask for, a quarter of it; in a race the game's, with its
+//   effects (bumps, crashes, off road) turned on. RawCruisnBlast gets the bytes the game itself latches into the
+//   board. With FFB_PHYSICS, effects worked out from the car are played
 //   on top of it (cruisnBlastFfb.c).
 
 #include <windows.h>
@@ -26,12 +27,11 @@
 #include <string.h>
 
 #include "cruisnBlast.h"
+#include "cruisnBlastBoard.h"
 #include "cruisnBlastFfb.h"
-#include "../lindbergh/forceFeedback.h"
 #include "../lindbergh/jvs.h"
 #include "../lindbergh/netOutputs.h"
 #include "../../input/sdlInput.h"
-#include "../../agent/agent.h"
 #include "../../log/log.h"
 #include "../../patching/flowControl.h"
 #include "../../redirections/filesystemShared.h"
@@ -256,32 +256,30 @@ static void installControls(void)
         log_error("Cruis'n Blast: io_rio_loop not hooked, no controls");
 }
 
-// --- the force feedback: Wheel_Set's force as the servo board's torque
+// --- the force feedback: Wheel_Set's force to the wheel's driver board
 
 #define CB_WHEEL_MENU_FORCE 0x08babbac // float: the centring the menus ask for
 #define CB_WHEEL_TIMER 0x08babbb8      // float: the frames left of the force asked for (UpdateWheel)
 #define CB_WHEEL_IN_RACE 0x08babbc0    // int32: 1 in a race
 #define CB_WHEEL_EFFECTS 0x09c28504    // byte: the wheel effects on, which the game only clears
 
-static void servoFrame(uint8_t command, int first, int second)
+// Wheel_EnablePWM and Wheel_DisablePWM: the motor's drive switched on and off
+static int wheelEnablePwm(void)
 {
-    uint8_t frame[4] = {command, (uint8_t)(first & 0x7F), (uint8_t)(second & 0x7F), 0};
-    frame[3] = (uint8_t)((frame[0] ^ frame[1] ^ frame[2]) & 0x7F); // as the Sega games' own commands
-    netOutputsServo(frame);
-    agentDriveboard(frame, 4);
-    sdlFfbDriveboard(frame, 4);
+    cruisnBlastBoardDrive(true);
+    return 0;
+}
+
+static int wheelDisablePwm(void)
+{
+    cruisnBlastBoardDrive(false);
+    return 0;
 }
 
 static int wheelSet(float force)
 {
-    static int started = 0, inRace = 0, sent = -1000;
-    if (!started)
-    {
-        servoFrame(0x80, 0x00, 0x01); // effects on, permanent
-        servoFrame(0x81, 0x7F, 0x7F); // no cap
-        servoFrame(0x83, 0x7F, 0x00); // full gain: FFB_STRENGTH and the gains scale the whole
-        started = 1;
-    }
+    static int inRace = 0;
+    uint8_t sent = cruisnBlastBoardByte(force); // what the board latches; the menus' force below is the loader's
     int nowInRace = *(volatile int32_t *)(uintptr_t)CB_WHEEL_IN_RACE == 1;
     if (nowInRace != inRace)
     {
@@ -294,17 +292,7 @@ static int wheelSet(float force)
         force = *(volatile float *)(uintptr_t)CB_WHEEL_MENU_FORCE * cruisnBlastFfbMenuScale();
     cruisnBlastFfbSample(inRace != 0); // the car read for FFB_PHYSICS
     lampsSend(); // once a frame, in the game's thread
-    if (force > 1.0f)
-        force = 1.0f;
-    if (force < -1.0f)
-        force = -1.0f;
-    int torque = (int)(force * 127.0f); // + to the left, as the servo board's 84
-    if (torque != sent)
-    {
-        int raw = torque + 0x80;
-        servoFrame(0x84, raw >> 7, raw);
-        sent = torque;
-    }
+    cruisnBlastBoardMotor(sent, force);
     return 0;
 }
 
@@ -724,11 +712,14 @@ void cruisnBlastInstall(void)
     // The cabinet's boards: the wheel's driver board on the parallel port (its motor, Wheel_Set, the force feedback's),
     // and the USB I/O board (RIO), whose thread and reports are left out: their inputs come from the loader's
     hook("Wheel_Set", (void *)wheelSet);
+    hook("Wheel_EnablePWM", (void *)wheelEnablePwm);
+    hook("Wheel_DisablePWM", (void *)wheelDisablePwm);
+    cruisnBlastBoardInstall();
     cruisnBlastFfbInstall();
     installControls();
     installUltraWide();
-    static const char *const wheel[] = {"Wheel_Init",      "Wheel_EnablePWM",  "Wheel_DisablePWM", "Wheel_Shutdown", "Wheel_EnableWDT",
-                                        "Wheel_DisableWDT", "Wheel_TwiddleWDT", "Wheel_SetData",    "Wheel_SetControl"};
+    static const char *const wheel[] = {"Wheel_Init",       "Wheel_Shutdown",   "Wheel_EnableWDT", "Wheel_DisableWDT",
+                                        "Wheel_TwiddleWDT", "Wheel_SetData",    "Wheel_SetControl"};
     for (size_t i = 0; i < sizeof(wheel) / sizeof(wheel[0]); i++)
         hook(wheel[i], returnZero);
     hook("pmrt_usb_open", returnOne);

@@ -42,6 +42,12 @@ void netOutputsDrive(const uint8_t *bytes, size_t count);
 // sent as netOutputsDrive sends it, and its torque and sine kept, so that the game's end sets them to none before
 // "mame_stop" (nothing is sent at the end for the bytes given to netOutputsDrive alone)
 void netOutputsServo(const uint8_t frame[4]);
+// The bytes a game sends another wheel board than Sega's, in order, each a "name = byte" line: a name of that board's
+// own (RawKickback, RawGaelco, RawCruisnBlast), so that a client reading RawDrive as Sega's commands is not given them
+void netOutputsBoard(const char *name, const uint8_t *bytes, size_t count);
+// That board's bytes that leave its motor at rest (none of the game's own when it ends), sent under its name before
+// "mame_stop" once the game has sent it anything
+void netOutputsBoardRest(const char *name, const uint8_t *bytes, size_t count);
 
 // For the settings' list: whether the server runs
 bool netOutputsRunning(void);

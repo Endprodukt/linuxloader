@@ -251,6 +251,43 @@ static std::string quoteArg(const std::string &arg)
     return quoted + "\"";
 }
 
+// Opening a controller can hang for ever inside Windows' DirectInput, two of its own threads waiting for each other
+// (seen in a memory dump; a report sent by the device at the wrong moment is the likely cause). Nothing in that process
+// can undo it: only the one that waits for it can end it and start the game again.
+static const DWORD CONTROLLERS_LIMIT_MS = 15000; // an opening takes well under a second; a wheel just switched on, more
+static const DWORD ENDED_LIMIT_MS = 5000;
+
+static void controllersEventName(char *name, size_t size, DWORD processId, const char *stage)
+{
+    snprintf(name, size, "Local\\linuxloader-%lu-controllers-%s", (unsigned long)processId, stage);
+}
+
+// The game's program, around the opening of the controllers and of the wheel's force feedback (init.c)
+extern "C" void controllersOpening(int opening)
+{
+    if (!s_segabootChild)
+        return;
+    char name[64];
+    controllersEventName(name, sizeof(name), GetCurrentProcessId(), opening ? "opening" : "opened");
+    if (HANDLE event = OpenEventA(EVENT_MODIFY_STATE, FALSE, name))
+    {
+        SetEvent(event);
+        CloseHandle(event);
+    }
+}
+
+// Waits until the program ends or has its controllers open; true when it is stuck opening them
+static bool controllersStuck(HANDLE process, HANDLE opening, HANDLE opened)
+{
+    if (!opening || !opened)
+        return false;
+    HANDLE begun[] = {process, opening};
+    if (WaitForMultipleObjects(2, begun, FALSE, INFINITE) != WAIT_OBJECT_0 + 1)
+        return false;
+    HANDLE done[] = {process, opened};
+    return WaitForMultipleObjects(2, done, FALSE, CONTROLLERS_LIMIT_MS) == WAIT_TIMEOUT;
+}
+
 // What Sega's boot program does on a cabinet: it starts the game, the test menu when the game leaves on Test, and the
 // game again when the test menu ends. The process the front end started plays that part: each program runs in a
 // process of its own, and this one ends only with the last of them, with its exit code. A front end that waits for it
@@ -271,6 +308,7 @@ static int segabootSupervise(int argc, char **argv)
         limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
         SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof(limits));
     }
+    bool startedAgain = false; // after a program stuck opening the controllers: once, then the run ends
     while (true)
     {
         std::string command = quoteArg(exe);
@@ -301,8 +339,35 @@ static int segabootSupervise(int argc, char **argv)
         }
         if (job)
             AssignProcessToJobObject(job, process.hProcess);
+        char name[64];
+        controllersEventName(name, sizeof(name), process.dwProcessId, "opening");
+        HANDLE opening = CreateEventA(NULL, TRUE, FALSE, name);
+        controllersEventName(name, sizeof(name), process.dwProcessId, "opened");
+        HANDLE opened = CreateEventA(NULL, TRUE, FALSE, name);
         ResumeThread(process.hThread);
         CloseHandle(process.hThread);
+        bool stuck = controllersStuck(process.hProcess, opening, opened);
+        if (opening)
+            CloseHandle(opening);
+        if (opened)
+            CloseHandle(opened);
+        if (stuck)
+        {
+            // Gone before the next start: the wheel is held until then
+            TerminateProcess(process.hProcess, 1);
+            bool ended = WaitForSingleObject(process.hProcess, ENDED_LIMIT_MS) == WAIT_OBJECT_0;
+            CloseHandle(process.hProcess);
+            log_error("The controllers still not opened after %lu s: %s",
+                      (unsigned long)(CONTROLLERS_LIMIT_MS / 1000),
+                      !ended         ? "the game's program cannot be ended, the run stops here"
+                      : startedAgain ? "the second time in a row, the run stops here"
+                                     : "the game's program ended and started again");
+            if (!ended || startedAgain)
+                return 1;
+            startedAgain = true;
+            continue;
+        }
+        startedAgain = false;
         WaitForSingleObject(process.hProcess, INFINITE);
         DWORD code = 1;
         GetExitCodeProcess(process.hProcess, &code);

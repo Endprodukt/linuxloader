@@ -53,6 +53,9 @@ bool gameOptionParse(const GameOption *option, const char *text);
 // for the next start
 void gameOptionsRemember(void);
 int gameOptionLaunchValue(const GameOption *option);
+// Whether a save writes the option in the game's section: not a gain [ForceFeedback] also has while the player leaves
+// it, or the general one would no longer reach this game
+bool gameOptionToSave(const GameOption *option);
 
 // A board of the cabinet on one of the game's serial ports, emulated by the loader or passed to a real board on a
 // serial port of the PC (the page's "Boards" part, as windowsloader's): its EMULATE_ key and its port, the keys of

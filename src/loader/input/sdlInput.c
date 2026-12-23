@@ -243,6 +243,8 @@ extern const size_t gDefaultMahjongBindingsSize;
 // Forward declaration
 void saveGuidsToIni();
 
+static int loadProfileForGame(const IniConfig *ini, const char *name);
+
 /**
  * @brief Initializes the entire SDL input system.
  * This function initializes SDL subsystems, detects attached controllers,
@@ -319,17 +321,17 @@ int initSdlInput(const char *controlsPath)
     {
         printf("Found controls.ini, loading custom configuration...\n");
         loadGlobalConfig(ini);
-        loadProfileFromIni(iniGetSection(ini, "Common"));
+        loadProfileForGame(ini, "Common");
         if (gameType == DRIVING)
-            isProfileLoaded = loadProfileFromIni(iniGetSection(ini, "Driving"));
+            isProfileLoaded = loadProfileForGame(ini, "Driving");
         else if (gameType == DIGITAL)
-            isProfileLoaded = loadProfileFromIni(iniGetSection(ini, "Digital"));
+            isProfileLoaded = loadProfileForGame(ini, "Digital");
         else if (gameType == SHOOTING)
-            isProfileLoaded = loadProfileFromIni(iniGetSection(ini, "Shooting"));
+            isProfileLoaded = loadProfileForGame(ini, "Shooting");
         else if (gameType == FLYING)
-            isProfileLoaded = loadProfileFromIni(iniGetSection(ini, "Flying"));
+            isProfileLoaded = loadProfileForGame(ini, "Flying");
         else if (gameType == MAHJONG)
-            isProfileLoaded = loadProfileFromIni(iniGetSection(ini, "Mahjong"));
+            isProfileLoaded = loadProfileForGame(ini, "Mahjong");
 
         iniFree(ini);
     }
@@ -1551,6 +1553,55 @@ int loadProfileFromIni(const IniSection *section)
     return 1;
 }
 
+// A profile's section, then [<section>.<short name>] over it: a key there replaces the section's own for this game
+// alone, as windowsloader reads its controls.ini. The menus that need a button of their own (Dead Heat's test menu on
+// Up and Down) then leave the other games as they are
+static int loadProfileForGame(const IniConfig *ini, const char *name)
+{
+    IniSection *base = iniGetSection(ini, name);
+    const char *game = getConfig()->gameShortTitle;
+    char overName[96];
+    IniSection *over = NULL;
+    if (game && game[0])
+    {
+        snprintf(overName, sizeof(overName), "%s.%s", name, game);
+        for (int i = 0; ini && i < ini->numSections && !over; i++)
+            if (SDL_strcasecmp(ini->sections[i].name, overName) == 0)
+                over = &ini->sections[i];
+    }
+    // Without the section itself, the built-in controls stay: a game's few keys alone would leave it no wheel
+    if (!over || !base)
+        return loadProfileFromIni(base);
+
+    int baseCount = base->numPairs;
+    IniKeyValuePair *pairs = (IniKeyValuePair *)malloc(sizeof(*pairs) * (size_t)(baseCount + over->numPairs + 1));
+    if (!pairs)
+        return loadProfileFromIni(base);
+    int count = 0;
+    for (int i = 0; i < baseCount; i++)
+    {
+        pairs[count] = base->pairs[i];
+        for (int j = 0; j < over->numPairs; j++)
+            if (SDL_strcasecmp(over->pairs[j].key, base->pairs[i].key) == 0)
+                pairs[count].value = over->pairs[j].value;
+        count++;
+    }
+    for (int j = 0; j < over->numPairs; j++)
+    {
+        bool inBase = false;
+        for (int i = 0; i < baseCount && !inBase; i++)
+            inBase = SDL_strcasecmp(over->pairs[j].key, base->pairs[i].key) == 0;
+        if (!inBase)
+            pairs[count++] = over->pairs[j];
+    }
+    // The section's name, which loadProfileFromIni goes by (Driving's keypad, Common's Escape)
+    IniSection merged = {(char *)name, pairs, count};
+    log_warn("Controls: [%s] read over [%s]", overName, name);
+    int loaded = loadProfileFromIni(&merged);
+    free(pairs);
+    return loaded;
+}
+
 /**
  * @brief Loads global configuration settings from the [Config] section of the INI.
  * This now includes loading saved controller GUIDs for player mapping.
@@ -2742,17 +2793,17 @@ void sdlReloadBindings(const char *controlsPath)
     if (ini)
     {
         loadGlobalConfig(ini);
-        loadProfileFromIni(iniGetSection(ini, "Common"));
+        loadProfileForGame(ini, "Common");
         if (gameType == DRIVING)
-            isProfileLoaded = loadProfileFromIni(iniGetSection(ini, "Driving"));
+            isProfileLoaded = loadProfileForGame(ini, "Driving");
         else if (gameType == DIGITAL)
-            isProfileLoaded = loadProfileFromIni(iniGetSection(ini, "Digital"));
+            isProfileLoaded = loadProfileForGame(ini, "Digital");
         else if (gameType == SHOOTING)
-            isProfileLoaded = loadProfileFromIni(iniGetSection(ini, "Shooting"));
+            isProfileLoaded = loadProfileForGame(ini, "Shooting");
         else if (gameType == FLYING)
-            isProfileLoaded = loadProfileFromIni(iniGetSection(ini, "Flying"));
+            isProfileLoaded = loadProfileForGame(ini, "Flying");
         else if (gameType == MAHJONG)
-            isProfileLoaded = loadProfileFromIni(iniGetSection(ini, "Mahjong"));
+            isProfileLoaded = loadProfileForGame(ini, "Mahjong");
         iniFree(ini);
     }
     if (!isProfileLoaded)

@@ -101,7 +101,7 @@ static std::vector<std::string> boardLines(const GameData *data)
     if (crc == CRUISN_BLAST) // hardware/rawthrills/cruisnBlast.c
     {
         lines.push_back(tr("Controls on Raw Thrills I/O board (RIO2, USB)"));
-        lines.push_back(tr("Motor board: USB H-Bridge"));
+        lines.push_back(tr("Motor board: wheel driver board on the parallel port"));
         return lines;
     }
     // The Lindbergh games: the JVS I/O board through the base board (hardware/lindbergh/jvs.c), the serial boards
@@ -434,7 +434,7 @@ void gameOptionsIniValues(std::vector<IniValue> &values)
     for (int i = 0; section[0] && i < gameOptionCount; i++)
     {
         const GameOption *option = &gameOptionTable[i];
-        if (!option->applies())
+        if (!option->applies() || !gameOptionToSave(option))
             continue;
         char text[64];
         gameOptionFormat(option, text, sizeof(text));

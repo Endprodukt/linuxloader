@@ -35,7 +35,8 @@ The sheets describe release 3.0.15 -24 (17 December 2026).
   already exists in the write folder: save the test menu once first.
 - **Lamps and outputs**: the names sent by the outputs (`[Outputs]` of `linuxloader.ini`). `RawLamps` is the first
   byte of the game's outputs, `RawLamps1` the second, and so on; `lamp0` is bit 7 of `RawLamps`, `lamp7` its bit 0,
-  `lamp8` bit 7 of `RawLamps1`. `RawDrive` carries the servo board's commands. The lamps
+  `lamp8` bit 7 of `RawLamps1`. `RawDrive` carries the Sega servo board's commands; the other wheel boards'
+  own messages, untranslated, are `RawKickback`, `RawGaelco` and `RawCruisnBlast`. The lamps
   known are also sent by name, the same in every game: `LampStart`, `LampView1`, `LampBoost`, `LampBrake`...
 - **Not listened to**: most tests were run without speakers. Sound is said to be checked only where a sheet says so.
 
@@ -117,6 +118,10 @@ The game's kind chooses the section: `[Driving]` for all the games of the first 
 | Option | Values (default) | Games | What it does |
 |---|---|---|---|
 | `FFB_GAIN` | 0 to 400 % (0, Auto) | every driving game but Harley-Davidson and Nirin | This game's force, on top of `FFB_STRENGTH`. Auto makes up for the gain the game asks of its servo board, as a cabinet's strong motor would: a game asking 50 % gets 200 %. The game's own force cap still applies. Applied at once. |
+| `FFB_SPRING_GAIN` | 0 to 400 % (`[ForceFeedback]`'s) | the Sega and Kickback boards' | This game's spring: its stiffness and its most force, the shocks left as they are. |
+| `FFB_CONSTANT_GAIN` | 0 to 400 % (`[ForceFeedback]`'s) | as `FFB_GAIN` | This game's torque, with the shocks most games send as one. |
+| `FFB_DAMPER_GAIN` | 0 to 400 % (`[ForceFeedback]`'s) | as `FFB_SPRING_GAIN` | This game's damper. |
+| `FFB_SINE_GAIN` | 0 to 400 % (`[ForceFeedback]`'s) | the Sega and Gaelco boards' | This game's vibration. |
 | `LINK` | `OFF`, `AUTO` (`OFF`) | said in each sheet | `AUTO`: the cabinets that start the game find each other on the network (UDP 50766), the first started is cabinet 1, and the game's link settings follow, whatever its test menu says. `OFF`: the test menu and `[Network]` decide. |
 | `LINK_WAIT` | 500 to 30000 ms (10000) | as `LINK` | With `LINK = AUTO`: the cabinets started within this time of the first one play together. |
 | `CARD_READER` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`) | Initial D 4 and 5, R-Tuned, Maximum Tune 3 and 3DX+, Virtua Fighter 5, Virtua Tennis 3 | A real card reader of the PC instead of the card key: the card held to it picks the player's card. Its port is `CARD_READER_DEVICE` (in the file only). Contributed by Legired; no real reader was tried by this fork. |
@@ -167,7 +172,8 @@ SDX of the test menu; with STANDARD the wheel stays loose. DX is advised, as SDX
 
 With `FFB_PHYSICS` (contributed by Endprodukt, who set it on a Fanatec wheel), the cabinet type no longer matters: the
 wheel gets heavier with the speed, counter-steers in a drift, and plays the kerbs, the engine, the gears and the
-impacts. `FFB_STRENGTH` and `FFB_INVERT` apply to it, not `FFB_GAIN`. The game also starts about 12 seconds sooner.
+impacts. `FFB_STRENGTH` and `FFB_INVERT` apply to it, not `FFB_GAIN` nor the effects' gains. The game also starts
+about 12 seconds sooner.
 
 **Link**: up to 4. Proven (16 December 2026).
 
@@ -226,7 +232,8 @@ Lindbergh Yellow, 1280x768.
 gain nor cap: the board's 50 % applies, which the automatic `FFB_GAIN` makes up for.
 
 With `FFB_PHYSICS` (Hummer Extreme), the loader's effects take the board's place in the races and the menus; the test
-menu keeps the board's. `FFB_STRENGTH` and `FFB_INVERT` apply to them, not `FFB_GAIN` nor `FFB_CENTRING_SPRING`.
+menu keeps the board's. `FFB_STRENGTH` and `FFB_INVERT` apply to them, not `FFB_GAIN`, the effects' gains nor
+`FFB_CENTRING_SPRING`.
 
 **Link**: up to 4 (Hummer Extreme). Proven (16 December 2026).
 
@@ -457,7 +464,7 @@ other cabinets.
 | Nitro | `Boost` | button | Nitro |
 | View change | `ViewChange` | button | View |
 | Gear lever, four gears | `GearUp`, `GearDown` | buttons | Move the lever by one gear |
-| Test menu | `Test`, `Up`, `Down`, `P1_Start`, `P1_Service` | buttons | Test stays on until pressed again; Start is Enter, Service is back |
+| Test menu | `Test`, `Up`, `Down`, `P1_Start`, `P1_Service` | buttons | Test stays on until pressed again; Start is Enter, Service is back. Up and Down for this game alone: `[Driving.deadheat]` (docs/Controls-Guide.md) |
 
 **Force feedback**: Kickback board: spring, damper and torque.
 
@@ -756,7 +763,8 @@ such as 3440x1440, shows more of the race on the sides (contributed by Endproduk
 | Operator's menu | `Test`, held 1.5 seconds | button | Opens it; Test chooses, `P1_Service` goes back |
 
 **Force feedback**: the game's motor torque, with its effects (bumps, crashes, off road) in a race; in the menus, a
-quarter of the centring the game asks for.
+quarter of the centring the game asks for. None in the attract mode and the operator's menus, where the game turns
+its motor off.
 
 **Link**: up to 8. Proven (16 December 2026); a race of three players with three copies on one PC.
 

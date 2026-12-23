@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Lindbergh Loader\n"
 "Report-Msgid-Bugs-To: https://github.com/njz3/linuxloader/issues\n"
-"POT-Creation-Date: 2026-12-20 15:48+0100\n"
+"POT-Creation-Date: 2026-12-23 13:31+0100\n"
 "PO-Revision-Date: 2026-10-28 15:00+0100\n"
 "Last-Translator: njz3\n"
 "Language-Team: French\n"
@@ -1092,8 +1092,8 @@ msgid "Controls on Raw Thrills I/O board (RIO2, USB)"
 msgstr "Contrôles sur carte d'E/S Raw Thrills (RIO2, USB)"
 
 #: src/loader/gui/guiGameOptions.cpp
-msgid "Motor board: USB H-Bridge"
-msgstr "Carte moteur : pont en H USB"
+msgid "Motor board: wheel driver board on the parallel port"
+msgstr "Carte moteur : carte de commande du volant sur le port parallèle"
 
 #: src/loader/gui/guiGameOptions.cpp
 msgid "Controls on JVS board"
@@ -1954,6 +1954,59 @@ msgstr ""
 "comme le moteur puissant d'une vraie borne le rendrait : un jeu qui demande "
 "50 % reçoit 200 % (OutRun 2, Hummer), un jeu qui demande tout son gain, 100 "
 "%. Le plafond de force du jeu s'applique toujours."
+
+#: src/loader/config/gameOptions.c
+msgid "Spring gain"
+msgstr "Gain du ressort"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"This game's spring, in %: its stiffness and the most force it gives, the "
+"shocks left as they are. Read instead of FFB_SPRING_GAIN of [ForceFeedback]."
+msgstr ""
+"Le ressort de ce jeu, en % : sa raideur et la force maximale qu'il donne, "
+"les chocs restant tels quels. Lu à la place de FFB_SPRING_GAIN de "
+"[ForceFeedback]."
+
+#: src/loader/config/gameOptions.c
+msgid "Torque gain"
+msgstr "Gain du couple"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"This game's torque, in %: the wheel's pull in bends, and the shocks most "
+"games send as a torque. Read instead of FFB_CONSTANT_GAIN of [ForceFeedback]."
+msgstr ""
+"Le couple de ce jeu, en % : l'effort du volant dans les virages, et les "
+"chocs que la plupart des jeux envoient comme un couple. Remplace "
+"FFB_CONSTANT_GAIN de [ForceFeedback]."
+
+#: src/loader/config/gameOptions.c
+msgid "Damper gain"
+msgstr "Gain de l'amortisseur"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"This game's damper, in %: how much the wheel resists being turned. Read "
+"instead of FFB_DAMPER_GAIN of [ForceFeedback]."
+msgstr ""
+"L'amortisseur de ce jeu, en % : la résistance du volant quand on le tourne. "
+"Remplace FFB_DAMPER_GAIN de [ForceFeedback]."
+
+#: src/loader/config/gameOptions.c
+msgid "Vibration gain"
+msgstr "Gain des vibrations"
+
+#: src/loader/config/gameOptions.c
+#, no-c-format
+msgid ""
+"This game's vibration, in %. Read instead of FFB_SINE_GAIN of "
+"[ForceFeedback]."
+msgstr ""
+"Les vibrations de ce jeu, en %. Remplace FFB_SINE_GAIN de [ForceFeedback]."
 
 #: src/loader/config/gameOptions.c
 msgid "Centring spring"

@@ -61,6 +61,7 @@ typedef struct
     int springOffset;  // 87, centred encoder counts: + to the left, 128 is about 90 degrees
     int holdHalf;      // F1: Hummer's hold, its force at half the wheel's travel
     int holdFull;      // F1: its force at full travel
+    bool holdCurveSet; // an F1 since the reset
     bool springOn;     // 88 00 xx
     int springForce;   // 8B
     bool springForceSet; // an 8B since the reset
@@ -397,6 +398,10 @@ static float effectGain(int percent)
     return (float)SDL_max(percent, 0) / 100.0f;
 }
 
+// A sine is felt stronger on a real board than a torque of the same level, and the games ask for small ones (5 to 30
+// of 127 in Initial D). Not measured on a board: set by feel on a cabinet's wheel, in Initial D 4 and 5.
+#define SINE_SCALE 3.0f
+
 // Each effect is the board's output times its own gain; the wheel's calls then hold it within the device's range
 static WheelEffects boardEffects(void)
 {
@@ -431,22 +436,24 @@ static WheelEffects boardEffects(void)
     // menu, 128 again and again in a race) while its servo is on (80 01 01). In a race with the force curve of F1
     // (setTRQCurveHalfPoint: 0.10 and 0.15 of the motor's force, times the cabinet's force level, 0.9 by default:
     // F1 0B 11), read as the force at half the travel and at full travel, the name's "half point": a spring reaching
-    // the first at half travel, capped at the second. The test menu's INITIALIZE sends F1 00 00 and its LEFT, CENTER
-    // and RIGHT then move the wheel to 255, 128 and 0: no curve is the board's own full hold. FFB_CENTRING_SPRING
-    // scales it (Hummer 100 %, else 0); its 100 % is 3.5 times the curve, as strong as the cabinet's wheel feels
-    // (the user, on a Fanatec ClubSport V2.5); a spring the game sent itself (8B) is taken when stronger
+    // the first at half travel, capped at the second. F1 00 00 is no hold: the game sends it before it calibrates the
+    // wheel with torques, and fades to it when the other driver takes over. No F1 at all is taken as the board's own
+    // full hold, not measured. FFB_CENTRING_SPRING scales it (Hummer 100 %, else 0); its 100 % is 3.5 times the curve,
+    // as strong as the cabinet's wheel feels (the user, on a Fanatec ClubSport V2.5); a spring the game sent itself
+    // (8B) is taken when stronger
     float holdScale = (float)SDL_clamp(config->ffbCentringSpring, 0, 400) / 100.0f * 3.5f * springGain;
-    bool holdCurve = board.holdHalf > 0 || board.holdFull > 0;
-    float hold = boardOutput(holdCurve ? (float)board.holdHalf * 2.0f : 127.0f) * holdScale;
+    float hold = boardOutput(board.holdCurveSet ? (float)board.holdHalf * 2.0f : 127.0f) * holdScale;
     if (board.enabled && board.springAimed && hold > effects.springStrength)
     {
         effects.springStrength = hold;
-        effects.springSaturation = boardOutput(holdCurve ? (float)board.holdFull : 127.0f) * holdScale;
+        effects.springSaturation = boardOutput(board.holdCurveSet ? (float)board.holdFull : 127.0f) * holdScale;
         effects.springCentre = -(float)board.springOffset / 128.0f * (2.0f / 3.0f);
     }
 
-    // Behaves like the ratio of its two parameters: 86 10 7F strong, 86 40 40 light, 86 xx 00 none
-    float ratio = board.damperSpeed > 0x10 ? 16.0f / (float)board.damperSpeed : 1.0f;
+    // Behaves like the ratio of its two parameters: 86 10 7F strong, 86 40 40 light, 86 xx 00 none. The ratio is
+    // followed under 10 too: a damper that starts to oscillate under 08 (DRIVEBOARD.md) suggests one that still grows
+    // there. Not measured on a board
+    float ratio = 16.0f / (float)SDL_max(board.damperSpeed, 1);
     effects.damperStrength =
         board.enabled ? boardOutput((float)board.damperParam * ratio) * effectGain(config->ffbDamperGain) : 0.0f;
 
@@ -457,10 +464,76 @@ static WheelEffects boardEffects(void)
     }
     else
     {
-        effects.sineStrength = boardOutput((float)board.sineAmplitude) * effectGain(config->ffbSineGain);
+        effects.sineStrength = boardOutput((float)board.sineAmplitude * SINE_SCALE) * effectGain(config->ffbSineGain);
         effects.sinePeriodMs = 2000 / board.sineFrequency;
     }
     return effects;
+}
+
+static FfbBoardEffectsFn otherBoard = NULL; // the game's board when it is not Sega's (sdlFfbBoard)
+
+// Another board's effects, on its own full scale, as the servo board's are once its gain and cap applied
+static WheelEffects otherBoardEffects(Uint64 now)
+{
+    WheelEffects effects;
+    memset(&effects, 0, sizeof(effects));
+    if (wheelPaused || !otherBoard)
+        return effects;
+    FfbBoardEffects b;
+    memset(&b, 0, sizeof(b));
+    otherBoard(now, &b);
+    const EmulatorConfig *config = getConfig();
+    float strength = (float)SDL_max(config->ffbStrength, 0) / 100.0f *
+                     (config->ffbGameGain > 0 ? (float)config->ffbGameGain / 100.0f : 1.0f);
+    float sign = config->ffbInvert ? -1.0f : 1.0f;
+    float springGain = effectGain(config->ffbSpringGain);
+    effects.constant = sign * b.constant * strength * effectGain(config->ffbConstantGain);
+    effects.springStrength = b.springStrength * strength * springGain;
+    effects.springSaturation = strength * springGain;
+    effects.springCentre = b.springCentre; // as the servo board's 87: FFB_INVERT turns the torque, not the axis
+    effects.damperStrength = b.damperStrength * strength * effectGain(config->ffbDamperGain);
+    effects.sineStrength = b.sineStrength * strength * effectGain(config->ffbSineGain);
+    effects.sinePeriodMs = b.sinePeriodMs > 0 ? b.sinePeriodMs : 100;
+    return effects;
+}
+
+// The game's own board: Sega's servo board, or the one given to sdlFfbBoard
+static WheelEffects gameBoardEffects(Uint64 now)
+{
+    return otherBoard ? otherBoardEffects(now) : boardEffects();
+}
+
+void sdlFfbBoard(FfbBoardEffectsFn effects)
+{
+    otherBoard = effects;
+}
+
+void sdlFfbBoardUpdate(bool (*update)(void *data), void *data)
+{
+    if (!boardLock)
+    {
+        update(data);
+        return;
+    }
+    SDL_LockMutex(boardLock);
+    bool changed = update(data);
+    FfbBoardEffects b;
+    memset(&b, 0, sizeof(b));
+    if (changed)
+    {
+        board.dirty = true;
+        SDL_SignalCondition(boardChanged);
+        if (otherBoard)
+            otherBoard(SDL_GetTicks(), &b);
+    }
+    SDL_UnlockMutex(boardLock);
+    // A gamepad rumbles each change for a moment, as the servo board's 84 and 85 frames make it
+    if (changed && !wheelMode && !agentBoard && !wheelPaused)
+    {
+        float vibration = SDL_clamp(b.sineStrength, 0.0f, 1.0f);
+        sdlFfbRumble(SDL_min(SDL_max(b.constant, 0.0f) + vibration, 1.0f),
+                     SDL_min(SDL_max(-b.constant, 0.0f) + vibration, 1.0f), 100);
+    }
 }
 
 // A physics force feedback's effects in the board's stead, FFB_STRENGTH and FFB_INVERT applied
@@ -511,14 +584,15 @@ static WheelEffects hummerEffects(Uint64 now)
 // Cruis'n Blast's and SEGA Race TV's physics force feedback (FFB_PHYSICS, cruisnBlastFfb.c, srtvFfb.c) on top of the
 // board's: the game's own torque kept, the car's effects added, FFB_STRENGTH and FFB_INVERT applied to them; under
 // the board's lock
-static WheelEffects onTopEffects(const WheelEffects *car)
+static WheelEffects onTopEffects(const WheelEffects *car, Uint64 now)
 {
-    WheelEffects effects = boardEffects();
+    WheelEffects effects = gameBoardEffects(now);
     const EmulatorConfig *config = getConfig();
     float strength = (float)SDL_max(config->ffbStrength, 0) / 100.0f;
     float sign = config->ffbInvert ? -1.0f : 1.0f;
     effects.constant += sign * car->constant * strength;
-    // The game drives the torque alone, no spring, damper or sine of the board: the car's are taken when stronger
+    // The board's spring and sine (Cruis'n Blast's board plays neither) give way to the car's when these are
+    // stronger; its damper (Race TV's board sends one) is kept under the car's
     if (car->springStrength * strength > effects.springStrength)
     {
         effects.springStrength = car->springStrength * strength;
@@ -594,23 +668,23 @@ static void effectsScale(WheelEffects *effects, float share)
 static WheelEffects cruisnBlastEffects(Uint64 now)
 {
     if (wheelPaused)
-        return boardEffects();
+        return gameBoardEffects(now);
     CruisnBlastFfbEffects c;
     cruisnBlastFfbEffects(now, &c);
     WheelEffects car = {c.constant, c.springStrength, c.springSaturation, c.springCentre,
                         c.damperStrength, c.sineStrength, c.sinePeriodMs};
-    return onTopEffects(&car);
+    return onTopEffects(&car, now);
 }
 
 static WheelEffects srtvEffects(Uint64 now)
 {
     if (wheelPaused)
-        return boardEffects();
+        return gameBoardEffects(now);
     SrtvFfbEffects c;
     srtvFfbEffects(now, &c);
     WheelEffects car = {c.constant, c.springStrength, c.springSaturation, c.springCentre,
                         c.damperStrength, c.sineStrength, c.sinePeriodMs};
-    return onTopEffects(&car);
+    return onTopEffects(&car, now);
 }
 
 static void wheelSend(const WheelEffects *effects)
@@ -673,7 +747,7 @@ static int SDLCALL wheelThreadMain(void *data)
             physicsNext = now + PHYSICS_TICK_MS;
         }
         else
-            effects = boardEffects();
+            effects = gameBoardEffects(now);
         if (forceShare < 1.0f)
             effectsScale(&effects, forceShare);
         SDL_UnlockMutex(boardLock);
@@ -755,6 +829,7 @@ static void sdlFfbWheelDriveboard(const unsigned char *buffer)
         case 0xF1: // Hummer: the force curve its board holds 87's position with (setTRQCurveHalfPoint)
             board.holdHalf = buffer[1] & 0x7F;
             board.holdFull = buffer[2] & 0x7F;
+            board.holdCurveSet = true;
             board.dirty = true;
             break;
         case 0x9D: // select a parameter: index, page
@@ -808,7 +883,7 @@ int sdlFfbAgentEffects(float effects[5])
                        : cruisnBlastFfbActive() ? cruisnBlastEffects(ticks)
                        : outrunFfbActive()      ? physicsEffects(ticks)
                        : hummerFfbActive()      ? hummerEffects(ticks)
-                                                : boardEffects();
+                                                : gameBoardEffects(ticks);
     SDL_UnlockMutex(boardLock);
     effects[0] = now.constant;
     effects[1] = now.springStrength;

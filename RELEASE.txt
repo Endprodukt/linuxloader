@@ -8,12 +8,37 @@ Configuration: README.md (linking cabinets) and the comments of a new linuxloade
 (linuxloader.exe --create config <folder>).
 
 
+3.0.15 -32 (2026-12-22)
+-----------------------
+- Windows: a game stuck on a black screen at its start, while the controllers are opened, is ended after 15 s and
+  started again, once; stuck again, the run ends. Written in linuxloader.log.
+Tried on a PC with a simulated block; not on a cabinet, nor with a real wheel.
+
+3.0.15 -31 (2026-12-22)
+-----------------------
+- Sega servo board: vibration 3 times stronger, dampers as the game asks them (Initial D, Race TV).
+- Hummer Extreme: the wheel let go when the game asks for no hold.
+- FFB_CONSTANT_GAIN, FFB_DAMPER_GAIN and FFB_SINE_GAIN for one game, as FFB_SPRING_GAIN.
+- A gain -30 saved in a game's file stays there: delete the line to follow [ForceFeedback] again.
+Tried on a cabinet: Initial D 5 and Hummer Extreme at the real wheel; Initial D 4 and Race TV with a simulated
+one; not R-Tuned, nor Linux.
+
+3.0.15 -30 (2026-12-22)
+-----------------------
+- Wheel boards: Namco's Kickback, Gaelco's and Cruis'n Blast's each emulated on its own, no longer as Sega's.
+- Network outputs: their own messages, untranslated, as RawKickback, RawGaelco and RawCruisnBlast; RawDrive is
+  Sega's servo board alone.
+- Cruis'n Blast: no force in the attract mode and the operator's menus, as on the cabinet.
+- Controls: [Driving.<short name>] changes some keys for one game (docs/Controls-Guide.md).
+- FFB_SPRING_GAIN for one game.
+Tried on this PC with a simulated wheel; not on the cabinets, a real wheel nor Linux.
+
 3.0.15 -29 (2026-12-20)
 -----------------------
 - A short Escape on a frozen or loading game is no longer lost: the game ends once it draws again.
 - Wheel: let go while the game draws nothing for 0.3 s, the force back over 0.4 s (Tuning Race: 5 s when the
   other cabinet leaves a linked race).
-Not tried on a cabinet, on a real wheel, nor on Linux.
+Tried on the cabinets with a simulated wheel; not on a real wheel nor on Linux.
 
 3.0.15 -28 (2026-12-20)
 -----------------------

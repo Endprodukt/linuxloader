@@ -270,9 +270,13 @@ void logFileStop(void)
     CloseHandle(pipeWrite);
     pipeWrite = NULL;
     // The game's processes have ended: the pipe empties, then reads its end
-    WaitForSingleObject(copyThread, 3000);
+    bool copied = WaitForSingleObject(copyThread, 3000) == WAIT_OBJECT_0;
     CloseHandle(copyThread);
     copyThread = NULL;
+    // A game's process that Windows could not end keeps the pipe open: closing it under the copy's read would block
+    // for ever, and the front end would wait with it. The end of this process closes it all
+    if (!copied)
+        return;
     CloseHandle(pipeRead);
     pipeRead = NULL;
     CloseHandle(fileHandle);
