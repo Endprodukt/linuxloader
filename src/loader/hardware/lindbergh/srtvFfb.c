@@ -114,7 +114,7 @@ static struct
     int gear;
     uint32_t tyres[2]; // the front wheels' ground
     bool lastChange;   // the change below from the last frame
-    float change[2];   // the velocity's change in the last frame, across (+ to the left) and along
+    float change[3];   // the velocity's change in the last frame, across (+ to the left), along and up
     int quiet;         // frames left after an impact, its rebound not another
     float lastImpact;  // that impact's strength
 } game;
@@ -266,14 +266,17 @@ static void sample(void)
                 // A wall: pushed to the left, the hit came from the right, the wheel knocked to the right
                 impact(&t, SDL_clamp(0.3f + (flat - 1.5f) / 12.0f, 0.0f, 1.0f), sideways / flat);
             }
+            // A bump's is sudden too: a fall changes the vertical speed by as much every frame
+            float up = change[1];
+            float bump = game.lastChange ? SDL_min(SDL_fabsf(up), SDL_fabsf(up - game.change[2])) : 0.0f;
             game.change[0] = sideways;
             game.change[1] = lengthways;
+            game.change[2] = up;
             game.lastChange = true;
-            float up = change[1];
             if (up > 2.0f && up < 100.0f)
                 t.landTotal += SDL_min((up - 2.0f) / 10.0f, 1.0f);
-            else if (SDL_fabsf(up) > 0.4f && SDL_fabsf(up) <= 2.0f)
-                t.bumpTotal += SDL_fabsf(up) - 0.4f;
+            else if (bump > 0.4f && SDL_fabsf(up) <= 2.0f)
+                t.bumpTotal += bump - 0.4f;
         }
         memcpy(game.velocity, velocity, sizeof(game.velocity));
         game.last = true;
